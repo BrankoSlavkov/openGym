@@ -6,7 +6,7 @@ import { appendChat, recordTiming } from '../../lib/coach.ts'
 import { awaitedJob, settleAwaited } from '../../lib/coach-awaited.ts'
 import { jobErrorText } from '../../lib/coach-errors.ts'
 import { resolvePending, type CoachLiveStatus } from '../../components/coach/coach-requests.ts'
-import type { CoachState, CoachStatusView } from '../../components/coach/create-coach-status.solid.ts'
+import type { CoachState, CoachStatusView } from '../../components/coach/create-coach-status.ts'
 import { strOf } from './proposal-data.ts'
 
 type Job = NonNullable<CoachLiveStatus['job']>

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Importing a one-routine plan file toasted "Added 1 routines to your plan" (QA copy): the
 // sheet's summary line already picked the singular, the toast after the merge did not.
@@ -7,11 +6,11 @@ import { requiredTestValue } from '../../test-required.ts'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { planImportSheet } from '../../sheets.tsx'
+import { planImportSheet } from '../../sheets.ts'
 import { parsePlan } from '../../lib/plan-share.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const clone = (v: ProfileState) => JSON.parse(JSON.stringify(v))
@@ -38,7 +37,7 @@ const routine = (id: string, name: string) => ({
   ex: [{ id: ids[0], sets: 3, reps: 8, weight: 40 }],
 })
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''

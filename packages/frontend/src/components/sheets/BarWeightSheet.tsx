@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // Mid-workout sheet behind the ⋯ menu's "Plate loading": same values, same editor (migration-plan.md,
-// B1; was BarWeightSheet.tsx). The editors are Solid since B3 (config/*.solid.tsx).
+// B1; was BarWeightSheet.tsx). The editors are Solid since B3 (config/*.tsx).
 import { Show } from 'solid-js'
 import { exOr } from '../../lib/exercises.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { canHaveStack } from '../../lib/dumbbells.ts'
 import type { SlotCfg } from '../../lib/history.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import BarWeightEditor from './config/BarWeightEditor.solid.tsx'
-import StackEditor from './config/StackEditor.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import BarWeightEditor from './config/BarWeightEditor.tsx'
+import StackEditor from './config/StackEditor.tsx'
 
 function BarWeightSheet(props: { exId: string; cfg?: SlotCfg | null; close: () => void }) {
   const ex = exOr(props.exId)
@@ -32,4 +31,4 @@ function BarWeightSheet(props: { exId: string; cfg?: SlotCfg | null; close: () =
 }
 
 export const barWeightSheet = (exId: string, cfg?: SlotCfg | null) =>
-  openSolidSheet((close) => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
+  openSheet((close) => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)

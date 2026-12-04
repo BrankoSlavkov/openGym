@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Plan → Programmes (#159): the list, a starter added, a programme started and ended, the week sheet.
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 import { typeInto } from '../components/sheets/top-sheet.test-util.ts'
 
 const mocks = vi.hoisted(() => {
   const state = {
     S: null as import('../lib/domain-types.ts').AppState | null,
-    sheets: [] as ((close: () => void) => SolidElement)[],
+    sheets: [] as ((close: () => void) => JSXElement)[],
     navs: [] as string[],
-    confirm: null as Parameters<typeof import('../components/sheets/ConfirmSheet.solid.tsx').confirmSheet>[0] | null,
+    confirm: null as Parameters<typeof import('../components/sheets/ConfirmSheet.tsx').confirmSheet>[0] | null,
     toasts: [] as string[],
     snapshot: () => ({
       S: state.S,
@@ -36,7 +35,7 @@ vi.mock('../store/useStore.ts', () => {
 })
 vi.mock('../store/useUI.ts', () => {
   const api = {
-    openSheet: (view: (close: () => void) => SolidElement) => {
+    openSheet: (view: (close: () => void) => JSXElement) => {
       mocks.sheets.push(view)
       return { close: vi.fn() }
     },
@@ -47,15 +46,15 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (to: string) => mocks.navs.push(to) }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', () => ({
+vi.mock('../components/sheets/ConfirmSheet.tsx', () => ({
   confirmSheet: (o: typeof mocks.confirm) => {
     mocks.confirm = o
   },
 }))
 vi.mock('../components/sheets/plan-file.ts', () => ({ exportProgrammeFile: vi.fn() }))
 
-const { default: Programmes } = await import('./Programmes.solid.tsx')
-const { default: ProgrammeEdit } = await import('./ProgrammeEdit.solid.tsx')
+const { default: Programmes } = await import('./Programmes.tsx')
+const { default: ProgrammeEdit } = await import('./ProgrammeEdit.tsx')
 
 // A fixed clock (only Date is faked): Monday 00:30 local, the first minutes of a week, right after
 // the EU clock change, where a UTC date would still say Sunday.
@@ -93,7 +92,7 @@ afterEach(() => {
   host.remove()
 })
 
-const render = (view: SolidView) => interact(() => root.render(view))
+const render = (view: TestView) => interact(() => root.render(view))
 const edit = () => render(() => <ProgrammeEdit params={{ id: 'P' }} />)
 const button = (text: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes(text))

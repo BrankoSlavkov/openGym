@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import appCss from 'virtual:opengym-selector-css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -14,13 +13,13 @@ const cssSource = appCss
 const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
 const mocks = sheets
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 const clone = (
   value: Pick<

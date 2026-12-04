@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ weight picker (shared: body weight + goal) ============================ */
 // The read-out is a field you type into, with ±0.1 beside it, ±0.5 and ±1 chips under it, and the
 // slider over the fixed range (shared/body-weight.ts). migration-plan.md, B2; was in BwSheet.tsx.
@@ -6,9 +5,9 @@ import type { WeightUnit } from '../../lib/domain-types.ts'
 import { fmtNum } from '../../lib/format.ts'
 import { componentStyles, styles } from '../../sheets.styles.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../Icon.solid.tsx'
-import NumberField from '../ui/NumberField.solid.tsx'
-import Slider from '../ui/Slider.solid.tsx'
+import Icon from '../Icon.tsx'
+import NumberField from '../ui/NumberField.tsx'
+import Slider from '../ui/Slider.tsx'
 import { clampWeight, W_LO, wHi } from './shared/body-weight.ts'
 
 export interface WeightInputProps {

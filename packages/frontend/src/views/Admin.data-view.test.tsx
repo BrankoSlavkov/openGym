@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { requiredTestValue } from '../test-required.ts'
 // ADMIN_DATA_VIEW off (the default since 1.4.5): the drill-down shows counts and says honestly
 // where the data is, with no workout history and no "Download their data". And the Gyms card,
 // which shows only on a server with TRAINERS on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Admin from './Admin.solid.tsx'
+import Admin from './Admin.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({
@@ -47,11 +46,11 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../router/solid-location.solid.ts', () => ({ useAppLocation: () => () => ({ state: null }) }))
-vi.mock('./AdminCoach.solid.tsx', () => ({ default: () => null }))
+vi.mock('../router/location.ts', () => ({ useAppLocation: () => () => ({ state: null }) }))
+vi.mock('./AdminCoach.tsx', () => ({ default: () => null }))
 
 const mounted: TestRoot[] = []
-function render(el: () => SolidElement) {
+function render(el: () => JSXElement) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

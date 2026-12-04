@@ -9,7 +9,7 @@ import type { ActiveEntry, ActiveSession, SetRow } from '../../lib/domain-types.
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
-import FocusView from '../FocusView.solid.tsx'
+import FocusView from '../FocusView.tsx'
 import type { FocusProgress, LiveEntry, Side } from '../workout-block-types.ts'
 import { setToggles } from '../workout/set-toggle.ts'
 import { workoutEdits } from '../workout/workout-edits.ts'

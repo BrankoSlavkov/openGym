@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
-import { createSignal, onSettled, onCleanup, Show, Switch as SolidSwitch, Match } from 'solid-js'
+import { createSignal, onSettled, onCleanup, Show, Switch, Match } from 'solid-js'
 import { readMember, type MemberDetail } from '../../components/trainer-types.ts'
 import { useUI } from '../../store/useUI.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { loadTrainerMember } from '../../data/trainer.solid.ts'
-import { Button } from '../../components/ui.solid.ts'
-import { MemberActions } from './MemberActions.solid.tsx'
+import { loadTrainerMember } from '../../data/trainer.ts'
+import { Button } from '../../components/ui.ts'
+import { MemberActions } from './MemberActions.tsx'
 
 export function Detail(props: { id: string; onBack?: () => void; reloadList: () => void }) {
   const toast = useUI.getState().toast
@@ -65,7 +64,7 @@ export function Detail(props: { id: string; onBack?: () => void; reloadList: () 
   }
 
   return (
-    <SolidSwitch>
+    <Switch>
       <Match when={err()}>
         <div class="tr-detail">
           <p class="tr-empty" role="alert">
@@ -93,6 +92,6 @@ export function Detail(props: { id: string; onBack?: () => void; reloadList: () 
           />
         )}
       </Match>
-    </SolidSwitch>
+    </Switch>
   )
 }

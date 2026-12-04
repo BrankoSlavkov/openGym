@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The bar's controls for timed holds that run themselves (lib/auto-holds.js): the count-in with
 // Go now, Pause, Restart and Stop auto; a hold that runs itself trades Cancel for that row; the
 // rest before one names it and offers Stop auto; the polite announcement of 3, 2, 1, go.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import RestTimer from './RestTimer.solid.tsx'
+import RestTimer from './RestTimer.tsx'
 import { useUI, type UIState } from '../store/useUI.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

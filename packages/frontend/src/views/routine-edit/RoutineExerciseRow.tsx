@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import { styles } from '../RoutineEdit.styles.ts'
 import { sx } from '../../solid/sx.ts'
@@ -9,16 +8,16 @@ import { exerciseNameText } from '../../lib/format.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { nameIn, said } from '../../lib/a11y-name.ts'
 import { moveRoutineEntry, exLine } from '../../lib/history.ts'
-import Thumb from '../../components/Thumb.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import SwipeRow from '../../components/SwipeRow.solid.tsx'
+import Thumb from '../../components/Thumb.tsx'
+import Icon from '../../components/Icon.tsx'
+import SwipeRow from '../../components/SwipeRow.tsx'
 import { speedUnitOf } from '../../lib/speed.ts'
 import { viewTarget, exUnitOf } from '../../lib/ex-unit.ts'
 import type { Routine, RoutineSlot } from '../../lib/domain-types.ts'
 import type { DragView } from './reorder.ts'
 import { removeRoutineExercise } from './remove-exercise.ts'
 import { openSlotConfig, type RoutineEdits } from './routine-edits.ts'
-import SupersetLabel from './SupersetLabel.solid.tsx'
+import SupersetLabel from './SupersetLabel.tsx'
 
 interface RoutineExerciseRowProps {
   r: Routine

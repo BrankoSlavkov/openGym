@@ -3,7 +3,7 @@ import { requiredTestValue } from '../test-required.ts'
 // Tempo in the workout (#572): the exercise's tempo shows as a tag that opens the guide, and a
 // set can be given its own from its menu, which the tag then follows.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -19,7 +19,84 @@ vi.mock('../lib/sound.ts', () => ({
   queueTones: vi.fn(() => () => {}),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
+const clone = (
+  value: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(value))
 const BENCH = '0025'
 const mounted: TestRoot[] = []
 let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
@@ -35,7 +112,17 @@ afterEach(() => {
   container = null
   root = null
 })
-function mount(sets: { w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean; sides: { L: { w: number; r: number; done: boolean }; R: { w: number; r: number; done: boolean } } }[], target: import('../lib/domain-types.ts').EntryTarget = { mode: 'reps', sets: 2, reps: 8, tempo: '3-1-1-0' }) {
+function mount(
+  sets:
+    | { w: number; r: number; done: boolean }[]
+    | {
+        w: number
+        r: number
+        done: boolean
+        sides: { L: { w: number; r: number; done: boolean }; R: { w: number; r: number; done: boolean } }
+      }[],
+  target: import('../lib/domain-types.ts').EntryTarget = { mode: 'reps', sets: 2, reps: 8, tempo: '3-1-1-0' },
+) {
   const S = clone(DEF)
   Object.assign(S, { unit: 'kg', workoutView: 'list' })
   S.active = {
@@ -53,11 +140,7 @@ function mount(sets: { w: number; r: number; done: boolean }[]|{ w: number; r: n
   container = document.createElement('div')
   document.body.appendChild(container)
   root = mountRoot(container)
-  void interact(() =>
-    requiredTestValue(root).render(
-      workoutView(),
-    ),
-  )
+  void interact(() => requiredTestValue(root).render(workoutView()))
 }
 const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
@@ -70,7 +153,7 @@ const renderTop = () => {
 }
 
 // The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 describe('tempo in the workout', () => {
   it('shows the exercise’s tempo and opens the guide for the set up next', () => {
@@ -96,7 +179,9 @@ describe('tempo in the workout', () => {
       side: true,
       tempo: '3-1-1-0',
     })
-    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).click())
+    void interact(() =>
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).click(),
+    )
     expect(renderTop().textContent).toContain('5 reps')
   })
   it('no tempo, no tag', () => {
@@ -111,12 +196,24 @@ describe('tempo in the workout', () => {
     void interact(() => requiredTestValue(container).querySelectorAll<HTMLElement>('.setrow .n')[1].click())
     const menu = renderTop()
     void interact(() => requiredTestValue(menu.querySelector<HTMLElement>('.menu-more')).click())
-    const item = [...menu.querySelectorAll<HTMLElement>('.menu-item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === 'Tempo')
+    const item = [...menu.querySelectorAll<HTMLElement>('.menu-item')].find(
+      (el) => el.querySelector<HTMLElement>('.tt')?.textContent === 'Tempo',
+    )
     void interact(() => requiredTestValue(item).click())
     const sheet = renderTop()
-    interact(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === '5-0-X-0')).click())
-    interact(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() =>
+      requiredTestValue(
+        [...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === '5-0-X-0'),
+      ).click(),
+    )
+    interact(() =>
+      requiredTestValue(
+        [...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Save'),
+      ).click(),
+    )
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[1].tempo).toBe('5-0-X-0')
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).textContent).toContain('5-0-X-0')
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).textContent,
+    ).toContain('5-0-X-0')
   })
 })

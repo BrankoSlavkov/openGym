@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One header for every card on Home (redesign 1.4.5, P2; in Solid since C1, the React one went with
 // F-prep). Home used to show five header styles on one screen: Recovery a tinted square and a 13px
 // line, Challenges an eyebrow over a 16/600 title, Check-in two equal lines, Body weight a grey 13px
@@ -21,21 +20,21 @@
 // above it, never inside it: a tap on the × only puts the card away, the card's press scale answers
 // only the primary, and a screen reader meets two plain buttons instead of a button in a button.
 // The card that uses it carries `tap-host`. open = { onClick, haspopup }.
-import { children, createUniqueId, Match, Show, Switch, type Element as SolidElement } from 'solid-js'
+import { children, createUniqueId, Match, Show, Switch, type Element as JSXElement } from 'solid-js'
 import { styles } from './CardHead.styles.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 type Haspopup = 'false' | 'true' | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog'
 
 export interface CardHeadProps {
   icon?: string
   tint?: string
-  glyph?: SolidElement
-  eyebrow?: SolidElement
-  title?: SolidElement
-  sub?: SolidElement
-  action?: SolidElement
+  glyph?: JSXElement
+  eyebrow?: JSXElement
+  title?: JSXElement
+  sub?: JSXElement
+  action?: JSXElement
   toggle?: { expanded: boolean; onToggle: (e: MouseEvent) => void }
   open?: { onClick: (e: MouseEvent) => void; haspopup?: Haspopup }
   class?: string

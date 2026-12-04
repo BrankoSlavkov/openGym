@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Button from './Button.solid.tsx'
+import Button from './Button.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let root: TestRoot | undefined

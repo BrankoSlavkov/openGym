@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The clock running: the time as large as the phone allows inside the ring, the station you are on
 // (or, in a rest, the one coming) with its animation, what comes after, and three buttons a sweaty
 // thumb can find: Pause, Done, Skip.
@@ -8,10 +7,10 @@ import { componentStyles, styles } from '../CircuitPlayer.styles.ts'
 import { useCircuit, type CircuitRun } from '../../store/useCircuit.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import { roundLabel, fmtClock } from '../../lib/circuit-copy.ts'
-import Media from '../Media.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Ring from './Ring.solid.tsx'
-import VoiceToggle from './VoiceToggle.solid.tsx'
+import Media from '../Media.tsx'
+import Icon from '../Icon.tsx'
+import Ring from './Ring.tsx'
+import VoiceToggle from './VoiceToggle.tsx'
 import { nameOf, runningView, targetLine, type RunningView } from './player-model.ts'
 
 const circuit = () => useCircuit.getState()

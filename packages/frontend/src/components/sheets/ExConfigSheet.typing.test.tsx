@@ -2,15 +2,15 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // The exercise settings' number fields with a floor (a drop-set's drops and weight drop, a
 // rest-pause's reps and rest) or a range (the Epley deload) were clamped on every keystroke, like
@@ -19,7 +19,7 @@ beforeAll(() => loadSolidSheets())
 const ex = EXDB.find((e) => e.id === '0009') // a weighted machine exercise: Epley deload applies
 const mounted: TestRoot[] = []
 
-function renderConfig(cfg: EntryTarget|null|undefined) {
+function renderConfig(cfg: EntryTarget | null | undefined) {
   const onSave = vi.fn()
   exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, onSave)
   const sheet = useUI.getState().sheets.at(-1)
@@ -32,16 +32,21 @@ function renderConfig(cfg: EntryTarget|null|undefined) {
 }
 // The last field so labelled: "Rest (s)" is also the exercise's own rest, further up the sheet.
 const field = (host: HTMLDivElement, label: string) =>
-  requiredTestValue([...host.querySelectorAll<HTMLElement>('.stp-w')]
-    .filter((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
-    .at(-1))
-    .querySelector<HTMLInputElement>('input.num')
-function type(el: HTMLInputElement|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+  requiredTestValue(
+    [...host.querySelectorAll<HTMLElement>('.stp-w')]
+      .filter((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
+      .at(-1),
+  ).querySelector<HTMLInputElement>('input.num')
+function type(el: HTMLInputElement | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
-const leave = (el: HTMLInputElement|null) => requiredTestValue(el).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
+const leave = (el: HTMLInputElement | null) =>
+  requiredTestValue(el).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+const save = (host: HTMLDivElement) =>
+  requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
 
 describe('exercise settings: typing into a field with a minimum', () => {
   beforeEach(() => {

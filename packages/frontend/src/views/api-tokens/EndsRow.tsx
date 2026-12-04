@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // "Ends": how long a new token works (the new-token sheet and Connect).
 import { TOKEN_DAYS, daysLabel } from '../../lib/api-tokens-core.ts'
-import { SelectRow } from '../../components/ui.solid.ts'
+import { SelectRow } from '../../components/ui.ts'
 
 const OPTIONS = TOKEN_DAYS.map((d) => ({ value: d, label: daysLabel(d) }))
 

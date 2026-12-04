@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // "Delete my account" on screen, in Solid (was DeleteAccount.test.tsx, migration-plan.md, D1): the
 // backup export is offered first, nothing goes on until the account's name is typed back, then the
@@ -7,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { accountScope } from '../../data/account-auth.solid.ts'
+import { accountScope } from '../../data/account-auth.ts'
 import {
   alertText,
   button,
@@ -24,7 +23,7 @@ import {
   type,
   unmountAll,
 } from './account.test-util.tsx'
-import { DeleteAccountRow, DeleteAccountSheet } from './DeleteAccount.solid.tsx'
+import { DeleteAccountRow, DeleteAccountSheet } from './DeleteAccount.tsx'
 import { deleteAccountError } from './delete-account-core.ts'
 
 vi.mock('../../lib/api.ts', async (orig) => (await import('./account-net.test-util.ts')).apiMock(await orig()))

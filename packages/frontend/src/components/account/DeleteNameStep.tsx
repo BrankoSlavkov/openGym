@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
-// The delete sheet's first step (DeleteAccount.solid.tsx): the backup export, then the account's name
+// The delete sheet's first step (DeleteAccount.tsx): the backup export, then the account's name
 // typed back. Continue stays off until it matches exactly.
 import { Show } from 'solid-js'
-import Button from '../Button.solid.tsx'
+import Button from '../Button.tsx'
 import { errStyle } from '../password/password-fields.ts'
 
 export function DeleteNameStep(props: {

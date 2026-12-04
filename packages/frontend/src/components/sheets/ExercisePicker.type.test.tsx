@@ -4,16 +4,16 @@ import { requiredTestValue } from '../../test-required.ts'
 // the Type row the Exercise browser has (strength, calisthenics, stretching...). Same row, same
 // fallback: a type the muscle group narrows away is ignored for that view, not forgotten.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { exerciseNameText } from '../../lib/format.ts'
-import { exercisePicker } from '../../sheets.tsx'
+import { exercisePicker } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 
@@ -27,7 +27,8 @@ function renderTop() {
   return host
 }
 
-const chipByText = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
+const chipByText = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
 const isOn = (el: { className: string }) => el.className.split(/\s+/).includes('on')
 // Every row's add button carries the exercise's name, so it tells which exercises are listed.
 const listed = (host: HTMLDivElement) =>

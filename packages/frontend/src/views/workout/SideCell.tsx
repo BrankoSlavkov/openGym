@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // One side's weight or reps stepper of a per-side row, in Solid: the
 // row cell's markup bound to one side, stepped by set-cells.ts bumpSide.
 import { Show } from 'solid-js'
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'
 import type { Side } from '../workout-block-types.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { NumberField } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { NumberField } from '../../components/ui.ts'
 import { type NumCol, sideNum } from './set-columns.ts'
 import { bumpSide } from './set-cells.ts'
 import type { BlockCtx } from './block-ctx.ts'

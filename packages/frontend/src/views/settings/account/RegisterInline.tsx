@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The same registration as the sign-in screen's, reached from Settings instead (was RegisterInline.tsx).
 // It asks for the invite code on the same terms: an invite-only instance rejects a registration
 // without one, so a form that cannot collect it is a form that cannot succeed.
@@ -7,9 +6,9 @@ import { useStore, hasData } from '../../../store/useStore.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { errorInfo } from '../../../lib/error-info.ts'
 import { passkeyRegister, passkeyError } from '../../../lib/api.ts'
-import { accountScope, readInviteOnly } from '../../../data/account-auth.solid.ts'
-import Button from '../../../components/Button.solid.tsx'
-import { TextField } from '../../../components/ui.solid.ts'
+import { accountScope, readInviteOnly } from '../../../data/account-auth.ts'
+import Button from '../../../components/Button.tsx'
+import { TextField } from '../../../components/ui.ts'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
 

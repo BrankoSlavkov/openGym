@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Your week" / "Your month" (lib/recap.js): the Home card, and the sheet behind it with the
 // numbers, Share as image (components/ShareCard.jsx) and Save as PDF (the performance report for
 // that stretch, lib/report-print.js).
@@ -6,7 +5,7 @@ import { sx } from '../solid/sx.ts'
 import { styles } from './Recap.styles.ts'
 import { useStore, DEF } from '../store/useStore.ts'
 import { createMemo, For, Show } from 'solid-js'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { createProfileView } from '../solid/create-profile-view.ts'
 import { STATS_FIELDS } from '../views/stats/stats-fields.ts'
 import { useUI } from '../store/useUI.ts'
@@ -14,10 +13,10 @@ import { fmtNum, fmtVol, fmtDateRange } from '../lib/format.ts'
 import { recapDue, recapOf } from '../lib/recap.ts'
 import { recapCardImage } from '../lib/recap-card.ts'
 import { printReport } from '../lib/report-print.ts'
-import { shareCardSheet } from './sheets/solid-sheets-lazy.ts'
-import Icon from './Icon.solid.tsx'
-import CardHead from './CardHead.solid.tsx'
-import { Button } from './ui.solid.ts'
+import { shareCardSheet } from './sheets/sheets-lazy.ts'
+import Icon from './Icon.tsx'
+import CardHead from './CardHead.tsx'
+import { Button } from './ui.ts'
 import { openMonthStory } from '../lib/wrapped-ui.ts'
 import { isOn } from '../lib/modules.ts'
 import type { AppState } from '../lib/domain-types.ts'
@@ -167,4 +166,4 @@ function RecapSheet(props: { period: RecapPeriod; close: () => void }) {
     </>
   )
 }
-const recapSheet = (period: RecapPeriod) => openSolidSheet((close) => <RecapSheet period={period} close={close} />)
+const recapSheet = (period: RecapPeriod) => openSheet((close) => <RecapSheet period={period} close={close} />)

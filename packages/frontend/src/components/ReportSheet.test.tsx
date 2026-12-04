@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // "Performance report (PDF)": the range picker says what it will cover and hands that range to
 // the printout, the four-week default included.
@@ -10,7 +9,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 import { reportRange } from '../lib/report.ts'
-import { loadSolidSheets, reportSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, reportSheet } from './sheets/sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const printReport = vi.hoisted(() => vi.fn())
@@ -26,7 +25,7 @@ const mounted: TestRoot[] = []
 let host: HTMLDivElement
 
 beforeAll(async () => {
-  await loadSolidSheets()
+  await loadSheets()
 })
 beforeEach(() => {
   printReport.mockReset()

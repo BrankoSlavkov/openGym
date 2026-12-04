@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // What the Coach offered to do, under its answer, in Solid (migration-plan.md, D6; was in
 // CoachActions.tsx): each one a card that opens a preview (run-action.ts).
 import { createMemo, For, Show } from 'solid-js'
 import type { AppState } from '../../lib/domain-types.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import { actionCards } from './coach-actions-core.ts'
 import { styles } from './CoachActions.styles.ts'
 import { runAction } from './run-action.ts'

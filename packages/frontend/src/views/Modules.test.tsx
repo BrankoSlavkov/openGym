@@ -1,20 +1,19 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Modules (lib/modules.ts), in Solid: the page, the preset row, the switches, and the one
 // question before a connected module goes off.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.solid.tsx'
+import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.tsx'
 import { MODULES, isOn, presetOf } from '../lib/modules.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ confirms: [] as ConfirmOptions[] }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', () => ({
+vi.mock('../components/sheets/ConfirmSheet.tsx', () => ({
   confirmSheet: (opts: ConfirmOptions) => mocks.confirms.push(opts),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/', remoteAuth: () => null }))
 
-const { default: ModulesPage } = await import('./Modules.solid.tsx')
+const { default: ModulesPage } = await import('./Modules.tsx')
 const { connectionNotes } = await import('./modules/connection-notes.ts')
 const { DEF, useStore } = await import('../store/useStore.ts')
 const { useUI } = await import('../store/useUI.ts')

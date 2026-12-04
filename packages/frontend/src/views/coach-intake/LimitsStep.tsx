@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The limits screen of the intake (migration-plan.md, C6; was inline in CoachIntake.tsx): injuries
 // and practical limits, in the person's own words.
 import { sx } from '../../solid/sx.ts'
 import { ob } from '../../coach.styles.ts'
-import { TextArea } from '../../components/ui.solid.ts'
+import { TextArea } from '../../components/ui.ts'
 import { styles as x } from '../CoachIntake.styles.ts'
 import type { Answers } from './intake-model.ts'
 

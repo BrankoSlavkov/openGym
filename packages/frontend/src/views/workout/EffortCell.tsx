@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The effort cell, in Solid. It is a single button, not a stepper: it shows the rating in the
 // profile's scale, tinted by how close to failure it was, and opens the picker on tap, to set a
 // rating or change one. With the +/- buttons switched off (Workout controls) a logged rating is just
@@ -9,8 +8,8 @@ import type { SetRow } from '../../lib/domain-types.ts'
 import { stepEffort } from '../../lib/history.ts'
 import { fmtNum } from '../../lib/format.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import { effortPickerSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import { effortPickerSheet } from '../../components/sheets/sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
 import type { EffortCol } from './set-columns.ts'
 import { effortTint, pickEffort, tintStyle } from './set-cells.ts'
 import type { BlockCtx } from './block-ctx.ts'
@@ -42,7 +41,7 @@ export default function EffortCell(props: { ctx: BlockCtx; s: SetRow; i: number;
   )
 }
 
-/** A logged rating, tinted, between − and + (shared with SideEffortCell.solid.tsx). */
+/** A logged rating, tinted, between − and + (shared with SideEffortCell.tsx). */
 export function EffortStepper(props: {
   value: number
   color: string | null

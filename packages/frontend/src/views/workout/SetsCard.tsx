@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The sets of one exercise block, in Solid: the column heads, every
 // set, and Add set. Rows are keyed by index, as React's are, so typing in a row keeps its field.
 import { For, Show } from 'solid-js'
 import { setSpanAt } from '../../lib/history.ts'
 import { withCardioBy } from '../../lib/distance.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Workout.styles.ts'
-import SetItem from './SetItem.solid.tsx'
+import SetItem from './SetItem.tsx'
 import type { BlockCtx } from './block-ctx.ts'
 
 export default function SetsCard(props: { ctx: BlockCtx }) {

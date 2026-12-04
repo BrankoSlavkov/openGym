@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import { exLine } from '../../lib/history.ts'
 import { exName, type BundleRoutine } from '../../lib/coach.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 import { typed, slotCfgOf, strOf } from './proposal-data.ts'

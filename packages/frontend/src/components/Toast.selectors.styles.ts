@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 
-// Where the toast sits (components/Toast.solid.tsx, Sonner): above the tab bar, and lower where
+// Where the toast sits (components/Toast.tsx, Sonner): above the tab bar, and lower where
 // there is none (a running workout), unless the rest bar is docked there. Sonner reads the offset
 // from --toast-bottom; its own styles draw the toast.
 export const selectorStyles = stylex.create({

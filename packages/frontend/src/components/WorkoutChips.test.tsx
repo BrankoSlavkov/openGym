@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The chip row at the top of a running workout, in Solid (migration-plan.md, E1): one numbered chip
 // per exercise, a superset as one chip, filled as far as its work sets are ticked, the current one
@@ -10,7 +9,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { unmountAll } from './sheets/top-sheet.test-util.ts'
 import { drawInto } from './workout-pieces/draw.test-util.ts'
-import WorkoutChips from './WorkoutChips.solid.tsx'
+import WorkoutChips from './WorkoutChips.tsx'
 
 const mounted: TestRoot[] = []
 afterEach(() => unmountAll(mounted))

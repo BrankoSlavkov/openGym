@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Before the clock starts: what the circuit is, how long it takes, last time's score, the stations
 // in order, and Start the clock.
 import { createMemo, For, Show } from 'solid-js'
@@ -10,10 +9,10 @@ import { EXIDX } from '../../lib/exercises.ts'
 import { plannedLength, previousResult, stationsOf } from '../../lib/circuit.ts'
 import { circuitLine, resultLine, fmtClock } from '../../lib/circuit-copy.ts'
 import { modeOf } from '../../lib/history.ts'
-import Thumb from '../Thumb.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import VoiceToggle from './VoiceToggle.solid.tsx'
+import Thumb from '../Thumb.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import VoiceToggle from './VoiceToggle.tsx'
 import { nameOf, targetLine } from './player-model.ts'
 
 export default function Ready(props: { S: AppState; close: () => void }) {

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ effort quick picker (RIR / RPE, Solid) ============================ */
 // migration-plan.md B6 (was EffortPicker.tsx). Rating a set used to mean walking a +/- stepper up
 // the scale. This is the one-tap replacement: a colour-coded row per preset, plus a free field for
@@ -8,11 +7,11 @@ import { createMemo, createSignal, For, onCleanup, Show, untrack } from 'solid-j
 import { fmtNum } from '../../lib/format.ts'
 import { EFFORT, capEffort, stepEffort, type EffortKind } from '../../lib/history.ts'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from '../../lib/effort.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import NumberField from '../ui/NumberField.solid.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import NumberField from '../ui/NumberField.tsx'
 
 interface EffortPickerProps {
   kind: EffortKind
@@ -138,4 +137,4 @@ export const effortPickerSheet = (
   value: number | null | undefined,
   onPick: (v: number | null) => void,
   { cardio = false }: { cardio?: boolean } = {},
-) => openSolidSheet((close) => <EffortPicker kind={kind} value={value} onPick={onPick} close={close} cardio={cardio} />)
+) => openSheet((close) => <EffortPicker kind={kind} value={value} onPick={onPick} close={close} cardio={cardio} />)

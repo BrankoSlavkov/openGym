@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid menu and confirm sheets (A2), drawn by the Solid sheet host.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Modals from '../Modals.solid.tsx'
-import { menuSheet } from './MenuSheet.solid.tsx'
-import { confirmSheet } from './ConfirmSheet.solid.tsx'
+import Modals from '../Modals.tsx'
+import { menuSheet } from './MenuSheet.tsx'
+import { confirmSheet } from './ConfirmSheet.tsx'
 import { useUI } from '../../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 

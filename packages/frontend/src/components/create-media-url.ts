@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import {

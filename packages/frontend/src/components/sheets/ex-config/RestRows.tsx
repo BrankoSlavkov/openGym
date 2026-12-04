@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The exercise config sheet's rests (migration-plan.md, B7): after each set (issue #10), before the
 // next exercise (D#487), between warm-ups and between sides, and whether holds start by themselves.
 // Outside every mode branch because a heavy triple, a plank and a cardio interval all rest; they just
@@ -6,9 +5,9 @@
 import { createMemo, Show } from 'solid-js'
 import { fmtRest, restWheelValue } from '../../../lib/duration.ts'
 import { ownExerciseRest } from '../../../lib/supersetFlow.ts'
-import { SelectRow } from '../../ui/select.solid.tsx'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
-import RestChoiceRow from './RestChoiceRow.solid.tsx'
+import { SelectRow } from '../../ui/select.tsx'
+import type { ExConfigModel } from './create-ex-config.ts'
+import RestChoiceRow from './RestChoiceRow.tsx'
 
 const Note = (props: { text: string }) => (
   <div class="small dim" style={{ 'margin-bottom': '18px' }}>

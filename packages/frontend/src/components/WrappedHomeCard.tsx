@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // Home, from Dec 1 to Jan 31: "Your 2026 in openGym is ready", until it is opened or put away. In
 // Solid (migration-plan.md, A6; was WrappedHomeCard in WrappedEntry.tsx). The stories load on first
-// open (WrappedLayer.solid.tsx in the shell).
+// open (WrappedLayer.tsx in the shell).
 import { Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { openWrapped } from '../lib/wrapped-ui.ts'
 import { homeCardYear, wrappedNow, withYear } from '../lib/wrapped.ts'
 import type { AppState } from '../lib/domain-types.ts'
-import Button from './Button.solid.tsx'
-import CardHead from './CardHead.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { EmojiText } from './Glyph.solid.tsx'
+import Button from './Button.tsx'
+import CardHead from './CardHead.tsx'
+import Icon from './Icon.tsx'
+import { EmojiText } from './Glyph.tsx'
 
 export default function WrappedHomeCard(props: { S: AppState }) {
   const year = () => homeCardYear(props.S, wrappedNow())

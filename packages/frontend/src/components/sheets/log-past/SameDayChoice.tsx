@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Three ways out when the day already has a workout. Replacing with several on that day means
 // picking which one; the rest of the day is left alone. A workout with photos or videos says they
 // come along (completeBackfill moves them). migration-plan.md, B4; was in LogPastWorkout.tsx.
@@ -6,7 +5,7 @@ import { For, Show } from 'solid-js'
 import type { Workout } from '../../../lib/domain-types.ts'
 import { fmtDate } from '../../../lib/format.ts'
 import { workoutMediaOf } from '../../../lib/media-refs.ts'
-import Button from '../../Button.solid.tsx'
+import Button from '../../Button.tsx'
 
 export interface SameDayChoiceProps {
   iso: string

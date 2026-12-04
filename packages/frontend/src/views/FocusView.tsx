@@ -1,23 +1,22 @@
-/** @jsxImportSource @solidjs/web */
 // The Focus layout of the workout, one set at a time, in Solid (migration-plan.md, D9;
 // drawn by the Solid workout screen since E3b, with blockProps of the current exercise). What it
-// shows, says and does is plain modules in focus/; its parts are focus/*.solid.tsx.
+// shows, says and does is plain modules in focus/; its parts are focus/*.tsx.
 import { Show } from 'solid-js'
-import Button from '../components/Button.solid.tsx'
-import Icon from '../components/Icon.solid.tsx'
-import { menuSheet } from '../components/sheets/MenuSheet.solid.tsx'
-import { effortPickerSheet } from '../components/sheets/solid-sheets-lazy.ts'
+import Button from '../components/Button.tsx'
+import Icon from '../components/Icon.tsx'
+import { menuSheet } from '../components/sheets/MenuSheet.tsx'
+import { effortPickerSheet } from '../components/sheets/sheets-lazy.ts'
 import { sx } from '../solid/sx.ts'
 import { styles as x } from './FocusView.styles.ts'
-import { createFocus, type Focus } from './focus/create-focus.solid.ts'
-import FocusContext from './focus/FocusContext.solid.tsx'
-import FocusHeader from './focus/FocusHeader.solid.tsx'
-import FocusSet from './focus/FocusSet.solid.tsx'
+import { createFocus, type Focus } from './focus/create-focus.ts'
+import FocusContext from './focus/FocusContext.tsx'
+import FocusHeader from './focus/FocusHeader.tsx'
+import FocusSet from './focus/FocusSet.tsx'
 import { setMenu } from './focus/focus-menus.ts'
 import type { FocusViewProps } from './focus/focus-props.ts'
-import Prescription from './focus/Prescription.solid.tsx'
-import SetPager from './focus/SetPager.solid.tsx'
-import SupersetBar from './focus/SupersetBar.solid.tsx'
+import Prescription from './focus/Prescription.tsx'
+import SetPager from './focus/SetPager.tsx'
+import SupersetBar from './focus/SupersetBar.tsx'
 
 function FocusActions(props: { f: Focus }) {
   const f = props.f

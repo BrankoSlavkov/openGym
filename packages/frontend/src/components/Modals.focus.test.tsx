@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A sheet is a dialog (1.4.5 QA): named, modal, focused on open, and the focus goes back to the
 // button that opened it. Before, the focus stayed on the page behind and ended on <body>.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import Modals from './Modals.solid.tsx'
+import Modals from './Modals.tsx'
 import { interactAsync } from '../test-mount.ts'
 import { requiredTestValue } from '../test-required.ts'
 import type { SheetEntry } from '../store/useUI.ts'

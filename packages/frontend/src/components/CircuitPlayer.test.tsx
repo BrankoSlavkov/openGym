@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The circuit card and the full-screen player in Solid (A4): the card opens the player, Ready
 // starts the clock, the running clock pauses and resumes, Escape closes it while it keeps running,
@@ -10,9 +9,9 @@ import { useCircuit } from '../store/useCircuit.ts'
 import { cleanCircuit, PREP_SEC } from '../lib/circuit.ts'
 import type { Workout } from '../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import CircuitPlayer from './CircuitPlayer.solid.tsx'
-import CircuitCard from './CircuitCard.solid.tsx'
-import CircuitResults from './CircuitResults.solid.tsx'
+import CircuitPlayer from './CircuitPlayer.tsx'
+import CircuitCard from './CircuitCard.tsx'
+import CircuitResults from './CircuitResults.tsx'
 
 vi.mock('../lib/sound.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/sound.ts')>()),

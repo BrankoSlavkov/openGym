@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A picture that stands for something in the app (the warm-up flame, a medal), in Solid (the React
 // one is Glyph.tsx): openGym's own icon, or the system's emoji for those who like them (Settings →
 // Icons, `S.icons === 'emoji'`). Both are in the page; data-icons on <html> and the compiled
@@ -6,15 +5,15 @@
 //
 // `icon` may be null where the emoji is extra: with openGym icons it is then just left out.
 // Decorative either way: what it means is in the text beside it, or in `label`.
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { splitEmoji } from '../lib/split-emoji.ts'
 import { sx } from '../solid/sx.ts'
 import { iconStyles } from './Icon.styles.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export { splitEmoji }
 
-export default function Glyph(props: { icon?: string | null; emoji?: SolidElement; label?: string; class?: string }) {
+export default function Glyph(props: { icon?: string | null; emoji?: JSXElement; label?: string; class?: string }) {
   return (
     <span
       {...sx(['glyph', props.class], iconStyles.glyph)}

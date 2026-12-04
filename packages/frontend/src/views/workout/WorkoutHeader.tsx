@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
-// The running workout's pinned header (ActiveWorkout.solid.tsx): leave or close, the name, the
+// The running workout's pinned header (ActiveWorkout.tsx): leave or close, the name, the
 // clock and set count, the gym, the ⋯ and Finish; the progress bar with the volume so far (#774);
-// in the list, the chip row. The notices under it are WorkoutNotices.solid.tsx.
+// in the list, the chip row. The notices under it are WorkoutNotices.tsx.
 import { Show, onCleanup } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles, componentStyles } from '../Workout.styles.ts'
@@ -9,12 +8,12 @@ import { nav } from '../../lib/nav.ts'
 import { fmtVol, fmtDate } from '../../lib/format.ts'
 import { finishWorkout, finishWorkoutSheet } from '../../components/sheets/finish/finish-flow.ts'
 import { exitWorkoutEdit } from '../../components/sheets/edit-exit/workout-edit-exit.ts'
-import Elapsed from '../../components/Elapsed.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import Elapsed from '../../components/Elapsed.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { ExerciseChip } from '../../lib/exercise-chips.ts'
-import WorkoutChipRow, { SessionMap, chipRowShown } from './WorkoutChipRow.solid.tsx'
-import type { WorkoutState } from './create-workout-state.solid.ts'
-import type { WorkoutActions } from './create-workout-actions.solid.ts'
+import WorkoutChipRow, { SessionMap, chipRowShown } from './WorkoutChipRow.tsx'
+import type { WorkoutState } from './create-workout-state.ts'
+import type { WorkoutActions } from './create-workout-actions.ts'
 
 export default function WorkoutHeader(props: {
   w: WorkoutState
@@ -46,10 +45,7 @@ export default function WorkoutHeader(props: {
         <div {...sx('whdr-mid', componentStyles.whdrMid)}>
           <div {...sx('whdr-name', styles.whdrName)}>{w.A().name}</div>
           <div class="sub">
-            <Show
-              when={!(w.A().backfill || w.editing())}
-              fallback={fmtDate(w.A().d, true)}
-            >
+            <Show when={!(w.A().backfill || w.editing())} fallback={fmtDate(w.A().d, true)}>
               <Show when={w.paused()}>
                 <span {...sx('whdr-paused', styles.whdrPaused)}>Paused </span>
               </Show>

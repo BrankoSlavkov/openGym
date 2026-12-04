@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One exercise of a past workout. The row is not a button (card dismiss pass): the text opens the
 // history, stretched over the row (.tap-main), and the picture is its own button above it for the
 // exercise's details. migration-plan.md, B5; was inside WorkoutDetailSheet.tsx.
@@ -11,11 +10,11 @@ import { nameIn } from '../../../lib/a11y-name.ts'
 import type { Workout, WorkoutEntry } from '../../../lib/domain-types.ts'
 import { sx } from '../../../solid/sx.ts'
 import { styles } from '../../../sheets.styles.ts'
-import Icon from '../../Icon.solid.tsx'
-import Thumb from '../../Thumb.solid.tsx'
-import { exerciseDetailSheet } from '../ExerciseDetailSheet.solid.tsx'
-import { exerciseHistorySheet } from '../ExerciseHistorySheet.solid.tsx'
-import DetailSets from './DetailSets.solid.tsx'
+import Icon from '../../Icon.tsx'
+import Thumb from '../../Thumb.tsx'
+import { exerciseDetailSheet } from '../ExerciseDetailSheet.tsx'
+import { exerciseHistorySheet } from '../ExerciseHistorySheet.tsx'
+import DetailSets from './DetailSets.tsx'
 import { entryName, setNotesOf } from './detail-model.ts'
 
 const small = { 'font-size': 'var(--fs-caption)', 'margin-inline-end': '4px', 'vertical-align': '-1px' }

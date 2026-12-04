@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // The typing bubble while a job runs, with how long it usually takes.
 import { useStore } from '../../store/useStore.ts'
 import { estimateMs } from '../../lib/coach.ts'
-import TypingDots from '../../components/coach/TypingDots.solid.tsx'
+import TypingDots from '../../components/coach/TypingDots.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 

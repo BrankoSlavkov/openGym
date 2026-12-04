@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The grid of a logged workout's photos and videos with its Add tile, on the finish screen and in the
 // workout's detail sheet, in Solid (migration-plan.md, E1; the React WorkoutMedia.tsx is gone). The
 // rules are workout-media-core.ts. `hint` adds the one-line explanation shown on the finish screen
@@ -13,11 +12,11 @@ import { exerciseNameText } from '../../lib/format.ts'
 import type { Workout } from '../../lib/domain-types.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../WorkoutMedia.styles.ts'
-import Icon from '../Icon.solid.tsx'
-import { CustomThumb } from '../CustomThumb.solid.tsx'
-import { createMediaPicker } from '../create-media-picker.solid.ts'
-import { openWorkoutSetVideo } from '../set-video/SavedVideo.solid.tsx'
-import { openWorkoutMediaViewer } from './WorkoutMediaViewer.solid.tsx'
+import Icon from '../Icon.tsx'
+import { CustomThumb } from '../CustomThumb.tsx'
+import { createMediaPicker } from '../create-media-picker.ts'
+import { openWorkoutSetVideo } from '../set-video/SavedVideo.tsx'
+import { openWorkoutMediaViewer } from './WorkoutMediaViewer.tsx'
 import { addPickedFiles, fullText, recordOf, serverTakesWorkoutMedia } from './workout-media-core.ts'
 
 export default function WorkoutMediaSection(props: { w: Workout; hint?: boolean }) {

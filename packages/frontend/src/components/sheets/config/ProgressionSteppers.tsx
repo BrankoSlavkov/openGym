@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The progression rule's numbers (migration-plan.md, B7; part of ProgressionFields): the step, the rep
 // range a double or triple progression climbs, triple's set ceiling, the Epley deload and the shorter
 // rests' floor. Double progression on a weighted exercise fills this row with four steppers;
@@ -8,7 +7,7 @@ import { nextStep } from '../../../lib/weight-step.ts'
 import { DENSITY_FLOOR } from '../../../lib/progression.ts'
 import type { normalizeRepRange } from '../../../lib/rep-range.ts'
 import type { ExerciseMode, ProgressionPolicy, WeightUnit } from '../../../lib/domain-types.ts'
-import Stepper from '../../Stepper.solid.tsx'
+import Stepper from '../../Stepper.tsx'
 import { climbsRange, type ConfigDraft, type SetDraft, setsMaxOf } from './progression-core.ts'
 
 export default function ProgressionSteppers(props: {

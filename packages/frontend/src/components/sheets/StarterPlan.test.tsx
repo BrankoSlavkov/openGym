@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The chooser is where a starter plan can quietly do the wrong thing: overwrite a weekday
 // without asking, ask when there was nothing to overwrite, or apply a plan the user cancelled.
@@ -7,9 +6,9 @@ import { requiredTestValue } from '../../test-required.ts'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { loadStarterPlan, starterPlanSheet } from '../../sheets.tsx'
+import { loadStarterPlan, starterPlanSheet } from '../../sheets.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
@@ -38,7 +37,7 @@ function choose(name: string) {
   })
 }
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState((s) => ({

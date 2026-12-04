@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account → Passkeys: the list, each one to rename or remove, and adding one
 // (migration-plan.md, D1; was PasskeysSheet in Passkeys.tsx).
 import { For, Show } from 'solid-js'
 import type { PasskeyList, PasskeyListPasskeysItem } from '../../generated/models/index.ts'
 import { webauthnOK } from '../../lib/api.ts'
-import type { AccountScope } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { Row } from '../ui.solid.ts'
+import type { AccountScope } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import Button from '../Button.tsx'
+import { Row } from '../ui.ts'
 import { LAST_WAY_IN, label, listOf, meta, type PasskeyState } from './passkeys-core.ts'
-import { createPasskeys } from './create-passkeys.solid.ts'
-import { PasskeySheet } from './PasskeySheet.solid.tsx'
-import { AddPasskeySheet } from './AddPasskeySheet.solid.tsx'
+import { createPasskeys } from './create-passkeys.ts'
+import { PasskeySheet } from './PasskeySheet.tsx'
+import { AddPasskeySheet } from './AddPasskeySheet.tsx'
 
 export function PasskeysSheet(props: { scope: AccountScope; close: () => void; changed?: (() => void) | undefined }) {
   const passkeys = createPasskeys(props.scope, () => true)

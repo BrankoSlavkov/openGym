@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // Pyramid sets on the exercise config sheet (migration-plan.md, B7): a row per set, each with its own
 // reps or Max, rest and weight. A set left at 0 weight starts from that same set last time (buildSets).
 // Rows are kept by position, so a field keeps its focus while it is typed in.
 import { For, Show } from 'solid-js'
 import { nameIn } from '../../../lib/a11y-name.ts'
 import { pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from '../../../lib/pyramid.ts'
-import Stepper from '../../Stepper.solid.tsx'
-import Button from '../../Button.solid.tsx'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import Stepper from '../../Stepper.tsx'
+import Button from '../../Button.tsx'
+import type { ExConfigModel } from './create-ex-config.ts'
 import {
   addPyramidSet,
   pyramidPreset,

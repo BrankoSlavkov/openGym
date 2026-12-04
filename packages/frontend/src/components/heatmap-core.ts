@@ -1,5 +1,5 @@
 // The activity heatmap's data (migration-plan.md, D5a): the days counted, their shade, the grid of 53
-// weeks and its labels, for Heatmap.solid.tsx.
+// weeks and its labels, for Heatmap.tsx.
 import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.ts'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.ts'

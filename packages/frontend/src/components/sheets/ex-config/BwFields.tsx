@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // Bodyweight work's numbers on the exercise config sheet (migration-plan.md, B7): the added load (a
 // belt), and the rep ceiling, which only means something when there is no load to add instead. A
 // stepper is too wide to sit in a list row next to a label, so each gets a full-width row with its
 // explanation underneath.
 import { Show } from 'solid-js'
 import { MAX_BW_SETS } from '../../../lib/progression.ts'
-import Stepper from '../../Stepper.solid.tsx'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import Stepper from '../../Stepper.tsx'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 export default function BwFields(props: { m: ExConfigModel }) {
   const m = props.m

@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Whose data a trainer is looking at. Each member's page must only ever show that member: a reply
 // that comes late, after the trainer opened someone else, must never be drawn under their name.
-// Trainer/Detail.solid.tsx loads once and drops replies after it closes, so this rests on a new
-// Detail per member (`keyed` in trainer/Dashboard.solid.tsx), in the phone and the wide layout.
+// Trainer/Detail.tsx loads once and drops replies after it closes, so this rests on a new
+// Detail per member (`keyed` in trainer/Dashboard.tsx), in the phone and the wide layout.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 import { trainerAnswers } from './trainer/trainer.test-util.ts'
-import TrainerPage from './Trainer.solid.tsx'
+import TrainerPage from './Trainer.tsx'
 
 const server = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,

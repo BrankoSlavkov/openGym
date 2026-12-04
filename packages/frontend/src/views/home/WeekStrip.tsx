@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // Home's week strip (migration-plan.md, C1): the shown week with arrows to the weeks around it, and
 // one tappable day each that opens its day sheet. The dot says how the day went or what is planned.
 import { createMemo, createSignal, For } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { DAYS, todayISO } from '../../lib/format.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { dayOverrideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import { dayOverrideSheet } from '../../components/sheets/sheets-lazy.ts'
 import { weekStrip } from './home-today.ts'
 
 const arrow = { width: '30px', height: '30px', 'font-size': 'var(--fs-subhead)' }

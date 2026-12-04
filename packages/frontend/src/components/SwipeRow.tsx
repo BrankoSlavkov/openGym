@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A row you can swipe (v1.3.11), in Solid: first for the routine editor (migration-plan.md D8), the only row
 // since E3b. The gesture is primitives/create-swipe-row.ts over lib/swipe-row-core.ts, which
 // keeps one row open at a time. Toward the start of the line deletes, toward the end copies; a row
@@ -9,14 +8,14 @@
 // buttons ("Remove Barbell Curl"); `class`, `style` and data attributes land on the outer element,
 // which is what a list's reorder measures and moves. `data-swipe-ignore` keeps the Cards layout's
 // own swipe off it.
-import { createEffect, omit, Show, untrack, type Element as SolidElement } from 'solid-js'
+import { createEffect, omit, Show, untrack, type Element as JSXElement } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
 import { createSwipeRow } from '../primitives/create-swipe-row.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 type SwipeRowProps = Omit<ComponentProps<'div'>, 'children' | 'class'> & {
   class?: string
-  children?: SolidElement
+  children?: JSXElement
   canDelete?: boolean
   onDelete?: () => void
   onCopy?: () => void
@@ -26,8 +25,8 @@ type SwipeRowProps = Omit<ComponentProps<'div'>, 'children' | 'class'> & {
   closeKey?: unknown
   flash?: unknown
   peek?: unknown
-  deleteLabel?: SolidElement
-  copyLabel?: SolidElement
+  deleteLabel?: JSXElement
+  copyLabel?: JSXElement
   deleteName?: string
   copyName?: string
   deleteIcon?: string

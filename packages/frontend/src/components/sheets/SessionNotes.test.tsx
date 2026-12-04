@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The session note and the workout's title, written during the workout. The session note shipped
 // with a hole in it: buildCompletedWorkout read `active.note` and nothing in the app ever wrote it.
@@ -9,7 +8,7 @@ import { useUI } from '../../store/useUI.ts'
 import type { SetRow, WorkoutEntry } from '../../lib/domain-types.ts'
 import { buildCompletedWorkout } from '../../lib/finish-workout.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { renameWorkoutSheet, sessionNoteSheet } from './SessionNotes.solid.tsx'
+import { renameWorkoutSheet, sessionNoteSheet } from './SessionNotes.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
@@ -75,5 +74,5 @@ describe('rename workout', () => {
     expect(active.name).toBe('Upper Power')
     expect(active.customName).toBe(true)
   })
-  // A custom title kept when a routine is added: components/sheets/AddRoutineToSession.solid.test.tsx.
+  // A custom title kept when a routine is added: components/sheets/AddRoutineToSession.test.tsx.
 })

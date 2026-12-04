@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createSignal, flush, type Accessor } from 'solid-js'
 import { box } from './box.ts'
-import { createListScroll } from './createListScroll.solid.ts'
+import { createListScroll } from './createListScroll.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 
 function listEl() {

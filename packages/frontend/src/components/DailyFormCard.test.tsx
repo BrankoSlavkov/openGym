@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Daily form card in Solid (QA 1.4.5: it walked the whole history, ~120 ms over 2,000
 // workouts, on every visit to Stats, also for the one-time offer): the one-time offer and its answers, no card when switched off, and the history walk
@@ -19,7 +18,7 @@ vi.mock('../lib/form-insights.ts', async (orig) => {
     },
   }
 })
-const { default: DailyFormCard } = await import('./DailyFormCard.solid.tsx')
+const { default: DailyFormCard } = await import('./DailyFormCard.tsx')
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 const W = (d: string) => {

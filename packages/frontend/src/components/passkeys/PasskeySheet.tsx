@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // One passkey: its name, and removing it (migration-plan.md, D1; was PasskeySheet and
 // RemovePasskeySheet in Passkeys.tsx).
 import { createSignal, Show, untrack } from 'solid-js'
 import type { PasskeyList, PasskeyListPasskeysItem } from '../../generated/models/index.ts'
-import { removePasskey, renamePasskey, type AccountScope, type OwnerProofBody } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { ProveOwner } from '../password/ProveOwner.solid.tsx'
+import { removePasskey, renamePasskey, type AccountScope, type OwnerProofBody } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import Button from '../Button.tsx'
+import { ProveOwner } from '../password/ProveOwner.tsx'
 import { toast } from '../password/password-core.ts'
 import { errStyle } from '../password/password-fields.ts'
 import { LAST_WAY_IN, meta, passkeyError, type PasskeyState } from './passkeys-core.ts'

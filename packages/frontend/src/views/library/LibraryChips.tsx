@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Library's one row of filters (redesign 1.4.5, P7), in Solid (migration-plan.md C2): Filters
 // opens the sheet with the kind of exercise and the equipment, any choice made there sits beside it
 // as a chip you can clear, then the body parts. Nothing is filled while nothing is chosen, and a
@@ -10,9 +9,9 @@ import { BODYPARTS } from '../../lib/exercises.ts'
 import { revealChip } from '../../lib/reveal-chip.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Library.styles.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { libraryFiltersSheet } from './LibraryFilters.solid.tsx'
-import type { Library } from './create-library.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { libraryFiltersSheet } from './LibraryFilters.tsx'
+import type { Library } from './create-library.ts'
 
 function ClearChip(props: { value: string; onClear: () => void }) {
   return (

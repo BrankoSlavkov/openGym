@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The custom exercise form's muscle rows (Solid, migration-plan.md B6): primary and additional
 // muscle groups once a body part is picked, and the cardio note.
 import { createMemo, Show } from 'solid-js'
 import { MUSCLES, MUSCLE_NAME, inMuscleOrder } from '../../../lib/muscles.ts'
-import Icon from '../../Icon.solid.tsx'
-import { MultiSelectRow } from '../../ui.solid.ts'
+import Icon from '../../Icon.tsx'
+import { MultiSelectRow } from '../../ui.ts'
 
 export default function CustomExMuscles(props: {
   bp: string

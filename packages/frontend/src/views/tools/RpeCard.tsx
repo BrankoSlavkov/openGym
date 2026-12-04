@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // Load for reps at an RPE (Tools), from the RTS chart.
 import { createMemo, createSignal, type Accessor } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import { rpeLoad } from '../../lib/calculators.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Stepper } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Stepper } from '../../components/ui.ts'
 import { componentStyles, styles } from '../Tools.styles.ts'
-import { createLift } from './create-lift.solid.ts'
-import LiftChips from './LiftChips.solid.tsx'
+import { createLift } from './create-lift.ts'
+import LiftChips from './LiftChips.tsx'
 import type { LiftOption, WeightUnit } from './tools-model.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 

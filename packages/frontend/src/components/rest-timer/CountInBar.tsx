@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The 3-2-1 before a hold that starts by itself: the number (drawn anew each second, so its
 // animation plays again), the hold it is for, Go now and the chain's row.
 import { For } from 'solid-js'
 import { useUI, type CountIn } from '../../store/useUI.ts'
-import Button from '../Button.solid.tsx'
-import AutoRow from './AutoRow.solid.tsx'
+import Button from '../Button.tsx'
+import AutoRow from './AutoRow.tsx'
 import { fillOf } from './rest-left.ts'
 
 export default function CountInBar(props: { c: CountIn }) {

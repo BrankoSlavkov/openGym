@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
@@ -6,7 +5,7 @@ import { requiredTestValue } from '../../test-required.ts'
 import { useStore } from '../../store/useStore.ts'
 import { typeInto } from '../../components/sheets/top-sheet.test-util.ts'
 import { setSettingsProfile } from './profile-fixture.test-util.ts'
-import { AccentSwatches } from './AccentSwatches.solid.tsx'
+import { AccentSwatches } from './AccentSwatches.tsx'
 
 let host: HTMLDivElement
 let root: TestRoot

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
@@ -6,10 +5,10 @@ import { requiredTestValue } from './test-required.ts'
 // what moves is where the session sits in history — which is also what the PR badges and the
 // legacy sync key depend on, so both are checked from the sheet, not just from the helper.
 import { beforeAll, describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetHandle } from './store/useUI.ts'
-import { workoutDateSheet, workoutDetailSheet, workoutDurationSheet } from './sheets.tsx'
+import { workoutDateSheet, workoutDetailSheet, workoutDurationSheet } from './sheets.ts'
 import { backfillStart } from './lib/backfill.ts'
 import { startTimeOf } from './lib/workout-date.ts'
 import { pickDate } from './components/DateField.test-util.ts'
@@ -28,27 +27,52 @@ function render(open: () => unknown) {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-const type = (el: Element|null, value: string) => {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+const type = (el: Element | null, value: string) => {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const unmountAll = () =>
   interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 
 const entry = (id: string, w: number) => ({ id, sets: [{ w, r: 5, done: true }] })
-const workout = (id: string, d: string, time: string|null|undefined, min: number, entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[], prs: string[] = []) => {
+const workout = (
+  id: string,
+  d: string,
+  time: string | null | undefined,
+  min: number,
+  entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[],
+  prs: string[] = [],
+) => {
   const start = backfillStart(d, time)
   return { id, d, start, end: start + min * 60000, name: id, vol: 100, entries, prs }
 }
 const history = () => useStore.getState().S.workouts
-const setHistory = (workouts: { id: string; d: string; start: number; end: number; name: string; vol: number; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[]; prs: never[] }[]|(Workout|{ d: string; start: number; end: number; name: string; vol: number; entries: never[]; prs: never[] })[]) => useStore.setState((s) => ({ S: { ...s.S, workouts } }))
-
+const setHistory = (
+  workouts:
+    | {
+        id: string
+        d: string
+        start: number
+        end: number
+        name: string
+        vol: number
+        entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[]
+        prs: never[]
+      }[]
+    | (
+        | Workout
+        | { d: string; start: number; end: number; name: string; vol: number; entries: never[]; prs: never[] }
+      )[],
+) => useStore.setState((s) => ({ S: { ...s.S, workouts } }))
 
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 describe('changing the date of a saved workout', () => {
   beforeEach(() => {
     useUI.setState({ sheets: [], toastMsg: '', toastAction: null, toast: vi.fn() })
@@ -406,6 +430,8 @@ describe('changing the duration of a saved workout', () => {
     unmountAll()
     const saved = history().find((w) => w.id === 'forgot')
     expect(requiredTestValue(saved).note).toBe('forgot to stop')
-    expect(requiredTestValue(requiredTestValue(saved).end) - requiredTestValue(requiredTestValue(saved).start)).toBe(60 * 60000)
+    expect(requiredTestValue(requiredTestValue(saved).end) - requiredTestValue(requiredTestValue(saved).start)).toBe(
+      60 * 60000,
+    )
   })
 })

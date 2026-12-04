@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, For, Show, type Setter } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { MediaRef } from '../../lib/domain-types.ts'
@@ -6,7 +5,7 @@ import { fmtDate } from '../../lib/format.ts'
 import { panBy } from '../../lib/photo-compare.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles, styles } from '../PhotoCompare.styles.ts'
-import { createProgressMediaUrl } from '../progress-media-url.solid.ts'
+import { createProgressMediaUrl } from '../progress-media-url.ts'
 
 export interface ComparePhoto {
   key: string

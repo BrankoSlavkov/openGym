@@ -3,22 +3,99 @@ import { requiredTestValue } from './test-required.ts'
 // #261: "I want to write a note why I missed today, and see it in the heatmap." The day sheet
 // offers a note on today and past days with nothing logged, the note sheet saves a quick pick
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
-// The day sheet and the calendar (Solid, B2): components/sheets/DayOverrideSheet.note.solid.test.tsx.
+// The day sheet and the calendar (Solid, B2): components/sheets/DayOverrideSheet.note.test.tsx.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { loadSolidSheets } from './sheets.tsx'
-import Heatmap from './components/Heatmap.solid.tsx'
-import History from './views/History.solid.tsx'
+import { loadSheets } from './sheets.ts'
+import Heatmap from './components/Heatmap.tsx'
+import History from './views/History.tsx'
 import { historyRows } from './views/history-rows.ts'
 import { createComponent } from 'solid-js'
 import { withDayNote } from './lib/day-notes.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // The Solid sheets load on first use; loaded ahead, they open in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
@@ -64,8 +141,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// The day sheet's note row and the calendar's mark: components/sheets/DayOverrideSheet.note.solid.test.tsx.
-// The note sheet itself: components/sheets/DayNoteSheet.solid.test.tsx.
+// The day sheet's note row and the calendar's mark: components/sheets/DayOverrideSheet.note.test.tsx.
+// The note sheet itself: components/sheets/DayNoteSheet.test.tsx.
 describe('where a noted day shows', () => {
   const notes = withDayNote({}, '2026-09-14', { tag: 'sick', text: 'Flu' }, 5)
 
@@ -73,7 +150,9 @@ describe('where a noted day shows', () => {
     install({ dayNotes: notes })
     const onDay = vi.fn()
     const host = mount(() => createComponent(Heatmap, { S: S(), onDay }))
-    const cell = [...host.querySelectorAll<HTMLElement>('.hm-c')].find((c) => c.getAttribute('title')?.startsWith('2026-09-14'))
+    const cell = [...host.querySelectorAll<HTMLElement>('.hm-c')].find((c) =>
+      c.getAttribute('title')?.startsWith('2026-09-14'),
+    )
     expect(requiredTestValue(cell).className).toContain('noted')
     expect(requiredTestValue(cell).getAttribute('title')).toBe('2026-09-14 · Sick · Flu')
     interact(() => {

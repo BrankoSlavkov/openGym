@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The sheet every shared picture goes out through: a preview of the picture, 9:16 or 1:1, dark or
 // light, and Share. the recap and Your year both use it,
 // so a picture looks and leaves the same way wherever it was made. The picture is drawn on the
 // device (`render`), shown before it goes anywhere, and handed to the share sheet as a PNG.
 import { createEffect, createSignal, onSettled } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { Button, Segmented } from './ui.solid.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { Button, Segmented } from './ui.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { createDepsMemo } from '../solid/create-deps-memo.ts'
 import { shareImage, saveImage, type Toast } from '../lib/share-image.ts'
 
@@ -148,4 +147,4 @@ export default function ShareCardSheet(props: ShareCardProps) {
 
 export type ShareCardOptions = Omit<ShareCardProps, 'close' | 'children'>
 export const shareCardSheet = (props: ShareCardOptions) =>
-  openSolidSheet((close) => <ShareCardSheet {...props} close={close} />)
+  openSheet((close) => <ShareCardSheet {...props} close={close} />)

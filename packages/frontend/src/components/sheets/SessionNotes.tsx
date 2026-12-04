@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* The session note: how the whole workout went, as opposed to how one exercise went. It lives
    on the active session, so buildCompletedWorkout carries it onto the finished workout and it
    shows up again in history, where it stays editable. Written here rather than only after the
@@ -9,8 +8,8 @@ import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from
 import { useStore } from '../../store/useStore.ts'
 import { NOTE_MAX } from '../../lib/history.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 import { update } from './shared/store.ts'
 
 /** Whether a session is running; the sheet closes when it ends under it. */
@@ -59,7 +58,7 @@ function SessionNote(props: { close: () => void }) {
     </Show>
   )
 }
-export const sessionNoteSheet = () => openSolidSheet((close) => <SessionNote close={close} />)
+export const sessionNoteSheet = () => openSheet((close) => <SessionNote close={close} />)
 
 function RenameWorkout(props: { close: () => void }) {
   let inputEl: HTMLInputElement | undefined
@@ -103,4 +102,4 @@ function RenameWorkout(props: { close: () => void }) {
     </Show>
   )
 }
-export const renameWorkoutSheet = () => openSolidSheet((close) => <RenameWorkout close={close} />)
+export const renameWorkoutSheet = () => openSheet((close) => <RenameWorkout close={close} />)

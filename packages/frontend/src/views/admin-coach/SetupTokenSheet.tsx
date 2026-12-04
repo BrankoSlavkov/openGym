@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { connectCoach } from '../../data/coach-admin.solid.ts'
-import { Button, TextField } from '../../components/ui.solid.ts'
+import { connectCoach } from '../../data/coach-admin.ts'
+import { Button, TextField } from '../../components/ui.ts'
 import { message } from './coach-text.ts'
 import type { KeySheetProps } from './types.ts'
-import SetupTokenRisk from './SetupTokenRisk.solid.tsx'
+import SetupTokenRisk from './SetupTokenRisk.tsx'
 
 export default function SetupTokenSheet(props: KeySheetProps) {
   const toast = useUI.getState().toast

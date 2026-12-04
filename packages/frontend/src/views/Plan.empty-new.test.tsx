@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Home's "Build my own plan" lands on the Schedule. With no routines it said "Make one, or grab the
 // starter plan" and only offered the starter plan: the way to make one was a tab away (QA 1.4.5).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Plan from './Plan.solid.tsx'
+import Plan from './Plan.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {

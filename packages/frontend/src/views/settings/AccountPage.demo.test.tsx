@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Account in the public demo (migration-plan.md, D1): no picture, no server, no account
 // rows; the demo's own: what it is, "Reset demo data" (asked first), and the way to self-host.
@@ -16,7 +15,7 @@ import {
   topSheet,
   unmountAll,
 } from '../../components/account/account.test-util.tsx'
-import AccountPage from './AccountPage.solid.tsx'
+import AccountPage from './AccountPage.tsx'
 
 vi.mock('../../lib/api.ts', async (orig) =>
   (await import('../../components/account/account-net.test-util.ts')).apiMock(await orig()),

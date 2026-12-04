@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The body-weight summary in Solid: the latest weigh-in with its unit and change, nothing at all
 // before the first weigh-in, and the change hidden when the weight did not move.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import BodyWeightNow from './BodyWeightNow.solid.tsx'
+import BodyWeightNow from './BodyWeightNow.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLDivElement, root: TestRoot

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { nav } from '../../lib/nav.ts'
 import { useStore } from '../../store/useStore.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import Icon from '../../components/Icon.tsx'
 import { copyRoutine, deleteRoutine } from '../../lib/routines.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { printPlanSheet, shareRoutineSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { printPlanSheet, shareRoutineSheet } from '../../components/sheets/sheets-lazy.ts'
 
 // The routine's own actions (P4): copy, share and print in one grouped list, and Delete on its own
 // below it.

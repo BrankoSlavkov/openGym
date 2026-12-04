@@ -1,8 +1,7 @@
-// Solid 2 rules for the migration (migration-plan.md, "Solid 2 rules").
+// Frontend Solid 2 rules (migration-plan.md, "Solid 2 rules").
 //
-//   node scripts/solid-check.ts          checks every Solid file under src/, exits 1 on a finding
+//   node scripts/solid-check.ts          checks TypeScript sources under src/, exits 1 on a finding
 //
-// A Solid file is `*.solid.tsx` / `*.solid.ts`, or any `.ts` under src/solid/, src/primitives/ or src/data/.
 // The checks are textual (no type information), so each one targets a pattern that has exactly
 // one meaning in Solid code. A line can opt out with `// solid-check-ignore: <reason>`.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -16,10 +15,6 @@ export interface Finding {
   message: string
 }
 
-/** Solid-only directories: plain `.ts` here is Solid code too. */
-const SOLID_DIRS = ['src/solid/', 'src/primitives/', 'src/data/']
-/** The one module that may import React components: it mounts them inside Solid (S4). */
-const ISLAND_LOADERS = new Set(['src/solid/ReactIsland.solid.tsx'])
 const MAX_LINES = 300
 
 const BANNED_MODULES = [/^react(?:-dom)?(?:\/|$)/, /^@tanstack\//, /^zustand(?:\/|$)/]
@@ -51,10 +46,7 @@ const REMOVED: Record<string, string> = {
   useSubmission: 'useSubmissions().at(-1)',
 }
 
-export const isSolidFile = (rel: string) =>
-  rel.endsWith('.solid.tsx') ||
-  rel.endsWith('.solid.ts') ||
-  (rel.endsWith('.ts') && SOLID_DIRS.some((d) => rel.startsWith(d)))
+export const isTypeScriptFile = (file: string) => /\.tsx?$/.test(file)
 
 const isTest = (rel: string) => /\.test(?:-util)?\.tsx?$/.test(rel)
 
@@ -104,10 +96,7 @@ export function checkSource(rel: string, text: string): Finding[] {
 
   for (const m of text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
     const spec = m[1] ?? ''
-    if (BANNED_MODULES.some((re) => re.test(spec)) && !ISLAND_LOADERS.has(rel))
-      add(m.index, 'banned-import', `imports ${spec}`)
-    if (spec.startsWith('.') && spec.endsWith('.tsx') && !spec.endsWith('.solid.tsx') && !ISLAND_LOADERS.has(rel))
-      add(m.index, 'react-import', `imports the React module ${spec}; mount it through <ReactIsland>`)
+    if (BANNED_MODULES.some((re) => re.test(spec))) add(m.index, 'banned-import', `imports ${spec}`)
   }
 
   for (const m of text.matchAll(
@@ -143,7 +132,7 @@ export function checkSource(rel: string, text: string): Finding[] {
       add(m.index, 'props-destructure', 'destructured props lose reactivity; read props.x')
   }
 
-  if (rel.endsWith('.solid.tsx') && !isTest(rel)) {
+  if (rel.endsWith('.tsx') && !isTest(rel)) {
     const count = text.trimEnd().split('\n').length
     if (count > MAX_LINES) add(0, 'file-size', `${count} lines; split it (max ${MAX_LINES})`)
   }
@@ -162,7 +151,7 @@ function walk(dir: string, root: string, files: string[] = []): string[] {
 
 export function checkTree(root: string): Finding[] {
   return walk(join(root, 'src'), root)
-    .filter(isSolidFile)
+    .filter(isTypeScriptFile)
     .flatMap((rel) => checkSource(rel, readFileSync(join(root, rel), 'utf8')))
 }
 

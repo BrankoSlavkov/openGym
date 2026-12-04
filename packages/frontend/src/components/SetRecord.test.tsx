@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The record marks under a set, in Solid (migration-plan.md, E1): the kinds in words (help on an
 // assistance machine counts the other way), the near-record hint, and nothing without either.
@@ -7,7 +6,7 @@ import { requiredTestValue } from '../test-required.ts'
 import type { TestRoot } from '../test-mount.ts'
 import { unmountAll } from './sheets/top-sheet.test-util.ts'
 import { drawInto } from './workout-pieces/draw.test-util.ts'
-import { RecordBadge, RecordHintLine, RecordMark } from './SetRecord.solid.tsx'
+import { RecordBadge, RecordHintLine, RecordMark } from './SetRecord.tsx'
 
 const mounted: TestRoot[] = []
 afterEach(() => unmountAll(mounted))

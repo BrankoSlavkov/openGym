@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The sign-in question about entries logged while signed out: a count of one reads in the
 // singular ("1 workout and 1 weigh-in"), per noun; the question is asked in a locked confirm sheet
@@ -6,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useUI } from '../../store/useUI.ts'
 import { interactAsync, type TestRoot } from '../../test-mount.ts'
-import { askAddDeviceData } from './AddDeviceData.solid.ts'
+import { askAddDeviceData } from './AddDeviceData.ts'
 import { addDeviceDataMessage, addDeviceSetupMessage } from './add-device-text.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 

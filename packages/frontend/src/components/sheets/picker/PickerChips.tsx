@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The picker's chip strips (Solid, migration-plan.md B6): the scope (same muscle, favourites, chosen,
 // all, a body part), then the exercise type and the equipment while there is a choice to make.
 // Changing muscle group keeps the equipment filter: the eqOn fallback drops it for this view without
@@ -8,8 +7,8 @@ import { BODYPARTS } from '../../../lib/exercises.ts'
 import { MUSCLE_NAME } from '../../../lib/muscles.ts'
 import { nameIn } from '../../../lib/a11y-name.ts'
 import { revealChip } from '../../../lib/reveal-chip.ts'
-import Icon from '../../Icon.solid.tsx'
-import { SAME, type Picker } from './create-picker.solid.ts'
+import Icon from '../../Icon.tsx'
+import { SAME, type Picker } from './create-picker.ts'
 
 const chipIcon = {
   'font-size': 'var(--fs-caption)',

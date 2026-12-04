@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // Home's header (migration-plan.md, C1): the greeting, today's date and the Settings gear, with a dot
 // on the gear when the connection banner is switched off and the sync is stuck.
 import { Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { nav } from '../../lib/nav.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { createConnectionTrouble } from './create-connection-trouble.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { createConnectionTrouble } from './create-connection-trouble.ts'
 
 export default function HomeHeader() {
   const name = useStore.select((s) => s.user?.name ?? null)

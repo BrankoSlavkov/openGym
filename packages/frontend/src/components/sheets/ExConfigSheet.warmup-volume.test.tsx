@@ -2,21 +2,21 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // The warm-up line under "Warm-up sets" promised they stay out of volume, which stopped being true
 // for a profile with Settings > Units > "Count warm-ups in volume" (#719) switched on.
 const ex = EXDB.find((e) => e.id === '0009')
 const mounted: [TestRoot, HTMLDivElement][] = []
 
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

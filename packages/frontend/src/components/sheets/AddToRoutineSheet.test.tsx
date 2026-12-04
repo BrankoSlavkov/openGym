@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Add an exercise to a routine: pick one (tagged when the exercise is already in it) or a new one,
 // then the exercise config saves it there; a new routine opens in the plan.
@@ -14,9 +13,9 @@ import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 type Save = (cfg: SlotCfg) => void
 const config = vi.hoisted(() => vi.fn())
 const go = vi.hoisted(() => vi.fn())
-vi.mock('./ExConfigSheet.solid.tsx', () => ({ exConfigSheet: config }))
+vi.mock('./ExConfigSheet.tsx', () => ({ exConfigSheet: config }))
 vi.mock('../../lib/nav.ts', async (load) => ({ ...(await load<typeof import('../../lib/nav.ts')>()), nav: go }))
-const { addToRoutineSheet } = await import('./AddToRoutineSheet.solid.tsx')
+const { addToRoutineSheet } = await import('./AddToRoutineSheet.tsx')
 
 const SQUAT = EXIDX['0043']
 const mounted: TestRoot[] = []

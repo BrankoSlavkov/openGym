@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The log sheet's last three weigh-ins, each deletable in one tap, and the way to all of them once
 // there are more (migration-plan.md, B2; was in BwSheet.tsx).
 import { For, Show } from 'solid-js'
 import type { WeighIn, WeightUnit } from '../../../lib/domain-types.ts'
-import Button from '../../Button.solid.tsx'
-import WeighInRow from '../WeighInRow.solid.tsx'
-import { weighInsSheet } from '../WeighInsSheet.solid.tsx'
+import Button from '../../Button.tsx'
+import WeighInRow from '../WeighInRow.tsx'
+import { weighInsSheet } from '../WeighInsSheet.tsx'
 
 export interface BwRecentProps {
   recent: (WeighIn & { d: string })[]

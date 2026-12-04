@@ -1,4 +1,4 @@
-// What the circuit player shows, worked out from the run (CircuitPlayer.solid.tsx): plain functions,
+// What the circuit player shows, worked out from the run (CircuitPlayer.tsx): plain functions,
 // so the screen only draws them. The rules are lib/circuit.ts's; this picks the words and numbers.
 import type { CircuitRun } from '../../store/useCircuit.ts'
 import type { AppState } from '../../lib/domain-types.ts'

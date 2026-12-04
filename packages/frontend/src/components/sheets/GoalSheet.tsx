@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ target weight ============================ */
 // The goal line through the weight charts (migration-plan.md, B1; was GoalSheet.tsx). The weight
-// input is the body-weight sheet's (WeightInput.solid.tsx, B2).
+// input is the body-weight sheet's (WeightInput.tsx, B2).
 import { createSignal, Show } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import { lastBW } from '../../lib/history.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 import { bwTooHeavy } from './shared/body-weight.ts'
-import WeightInput from './WeightInput.solid.tsx'
+import WeightInput from './WeightInput.tsx'
 import { S, toast, update } from './shared/store.ts'
 
 function GoalSheet(props: { close: () => void }) {
@@ -59,4 +58,4 @@ function GoalSheet(props: { close: () => void }) {
   )
 }
 
-export const goalSheet = () => openSolidSheet((close) => <GoalSheet close={close} />)
+export const goalSheet = () => openSheet((close) => <GoalSheet close={close} />)

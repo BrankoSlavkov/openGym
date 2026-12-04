@@ -1,20 +1,17 @@
-/** @jsxImportSource @solidjs/web */
-// openGym's own date field (#809), in Solid (migration-plan.md, B2). The React one (DateField.tsx)
-// stays for the React callers until they convert; both share date-field-core.ts. A plain button that
-// looks like the app's other fields and opens a month grid (date-field/DatePicker.solid.tsx). The
-// value stays an ISO 'YYYY-MM-DD' string, exactly what the native input gave.
+// A date field (#809) that opens a month grid picker from date-field/DatePicker.tsx.
+// The selected date is an ISO 'YYYY-MM-DD' string.
 //
 //   <DateField value={date()} max={todayISO()} onChange={setDate} label="Date" />
 //   <DateField compact ... />   inside a Row, in place of <input type="date" class="timef">
 import { Show } from 'solid-js'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { useStore } from '../store/useStore.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import { dateFieldText, ISO } from './date-field-core.ts'
-import DatePicker, { type PickerProps } from './date-field/DatePicker.solid.tsx'
+import DatePicker, { type PickerProps } from './date-field/DatePicker.tsx'
 
 export const datePickerSheet = (opts: Omit<PickerProps, 'close'>) =>
-  openSolidSheet((close) => <DatePicker {...opts} close={close} />)
+  openSheet((close) => <DatePicker {...opts} close={close} />)
 
 export interface DateFieldProps {
   value?: string

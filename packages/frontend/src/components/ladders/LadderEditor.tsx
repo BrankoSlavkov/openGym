@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Make or edit one of your own skill ladders: a name and the rungs, easiest first. In Solid
 // (migration-plan.md, E1; was LadderEditor in Ladders.tsx).
 import { createSignal, For, Show, untrack } from 'solid-js'
@@ -11,10 +10,10 @@ import { NAME_MAX, STEPS_MAX, type LadderDef } from '../../lib/ladders.ts'
 import type { ExerciseId } from '../../lib/domain-types.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Ladders.styles.ts'
-import Icon from '../Icon.solid.tsx'
-import { Button, TextField } from '../ui.solid.ts'
-import { confirmSheet } from '../sheets/ConfirmSheet.solid.tsx'
-import { exercisePicker } from '../sheets/solid-sheets-lazy.ts'
+import Icon from '../Icon.tsx'
+import { Button, TextField } from '../ui.ts'
+import { confirmSheet } from '../sheets/ConfirmSheet.tsx'
+import { exercisePicker } from '../sheets/sheets-lazy.ts'
 import { addRung, deleteOwnLadder, moveRung, saveOwnLadder } from './ladders-core.ts'
 
 export default function LadderEditor(props: { ladder: LadderDef | null; close: () => void }) {

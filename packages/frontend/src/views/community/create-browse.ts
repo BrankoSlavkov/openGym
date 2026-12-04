@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, onCleanup, runWithOwner, untrack, type Accessor } from 'solid-js'
 import { revalidate } from '@solidjs/router'
-import { listShared } from '../../data/community.solid.ts'
+import { listShared } from '../../data/community.ts'
 import type { ListSharedSort, SharedItem } from '../../generated/models/index.ts'
 import { sharedError, sharedErrorFields } from '../../lib/shared-library.ts'
 import { isListType } from './community-model.ts'

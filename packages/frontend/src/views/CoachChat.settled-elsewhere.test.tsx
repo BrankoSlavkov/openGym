@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A run that ended before the chat saw it running, with an outcome settled on another device
 // (#779): the reply is in that device's thread, so this one says nothing.

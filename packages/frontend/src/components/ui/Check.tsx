@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // The checkbox (Solid; the React one is in ui.tsx).
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 export default function Check(props: {
   checked?: boolean

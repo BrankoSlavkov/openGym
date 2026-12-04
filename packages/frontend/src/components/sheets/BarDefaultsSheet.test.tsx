@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Your bars: one weight per bar type for the list's unit, from a stepper or the quick picks, back to
 // the standard bars in one tap; a kg/lb switch while an exercise uses the other unit; and, with gyms
@@ -9,7 +8,7 @@ import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { barTypeWeight } from '../../lib/bar.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { barDefaultsSheet } from './BarDefaultsSheet.solid.tsx'
+import { barDefaultsSheet } from './BarDefaultsSheet.tsx'
 import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

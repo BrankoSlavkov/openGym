@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The small picture beside an exercise's name, in Solid (migration-plan.md, E1): named after the
 // exercise, Expand or How to do it, and the tap handed on.
@@ -8,7 +7,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { unmountAll } from './sheets/top-sheet.test-util.ts'
 import { drawInto } from './workout-pieces/draw.test-util.ts'
-import WorkoutThumb, { hasWorkoutMedia } from './WorkoutThumb.solid.tsx'
+import WorkoutThumb, { hasWorkoutMedia } from './WorkoutThumb.tsx'
 
 const mounted: TestRoot[] = []
 afterEach(() => unmountAll(mounted))

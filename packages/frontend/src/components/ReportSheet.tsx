@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Performance report (PDF)", in Solid (migration-plan.md, F-prep; was ReportSheet.tsx): pick a stretch
 // of days, get everything it adds up to on paper (lib/report-print.ts). Opened from Stats, History and
 // Settings > Data.
@@ -7,9 +6,9 @@ import { useStore } from '../store/useStore.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { reportRange, inRange } from '../lib/report.ts'
 import { printReport } from '../lib/report-print.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { Button, Segmented } from './ui.solid.ts'
-import ReportRangeDates from './ReportRangeDates.solid.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
+import { Button, Segmented } from './ui.ts'
+import ReportRangeDates from './ReportRangeDates.tsx'
 
 const RANGES = [
   { value: '7d', label: '7 days' },
@@ -56,4 +55,4 @@ function ReportSheet(props: { close: () => void }) {
   )
 }
 
-export const reportSheet = () => openSolidSheet((close) => <ReportSheet close={close} />)
+export const reportSheet = () => openSheet((close) => <ReportSheet close={close} />)

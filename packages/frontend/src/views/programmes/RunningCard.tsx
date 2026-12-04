@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The running programme's card: where it stands, and what to do with it (migration-plan.md, C7b;
 // was in Programmes.tsx). On the list and on the running programme's own screen.
 import { createMemo, Show } from 'solid-js'
@@ -15,8 +14,8 @@ import {
   REPEAT_BUMP,
 } from '../../lib/programmes.ts'
 import { sx } from '../../solid/sx.ts'
-import { Button } from '../../components/ui.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { Button } from '../../components/ui.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 import { styles } from '../Programmes.styles.ts'
 import { weekSummary } from './programme-text.ts'
 

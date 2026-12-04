@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
 import { unlock, playOnSilentSupported, appleTouchDevice } from '../../lib/sound.ts'
 import { restSoundOf } from '../../lib/rest-sounds.ts'
@@ -6,7 +5,7 @@ import { slotSound } from '../../lib/user-sounds.ts'
 import { speak, speechSupported, voiceOpts } from '../../lib/speech.ts'
 import { STYLE_COPY, cueStyleOf } from '../../lib/voice-styles.ts'
 import { sampleCue } from '../../lib/spoken-cues.ts'
-import { Section, Row, Switch } from '../../components/ui.solid.ts'
+import { Section, Row, Switch } from '../../components/ui.ts'
 import { REST_SOUND_LABEL } from './rest-sound-copy.ts'
 import { restSoundSheet } from '../../components/sheets/settings-sheets-lazy.ts'
 import { nav } from '../../lib/nav.ts'

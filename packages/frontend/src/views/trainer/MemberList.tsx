@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { componentStyles } from '../Trainer.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Trainer.styles.ts'
@@ -7,12 +6,12 @@ import { createSignal, createMemo, For, Show, type Setter } from 'solid-js'
 import { type TrainerMemberRow, type TrainerMembersList, type TrainerOverview } from '../../components/trainer-types.ts'
 import { todayISO } from '../../lib/format.ts'
 import { sortMembers } from '../../lib/trainer-core.ts'
-import { Button, SearchField, openSelectSheet } from '../../components/ui.solid.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { InviteSheet } from '../../components/trainer-sheets/InviteSheet.solid.tsx'
-import { AssignSheet } from '../../components/trainer-sheets/AssignSheet.solid.tsx'
-import { MemberRow } from './MemberRow.solid.tsx'
-import { Requests } from './Requests.solid.tsx'
+import { Button, SearchField, openSelectSheet } from '../../components/ui.ts'
+import Icon from '../../components/Icon.tsx'
+import { InviteSheet } from '../../components/trainer-sheets/InviteSheet.tsx'
+import { AssignSheet } from '../../components/trainer-sheets/AssignSheet.tsx'
+import { MemberRow } from './MemberRow.tsx'
+import { Requests } from './Requests.tsx'
 import type { Openable } from './model.ts'
 
 const SORTS = [
@@ -49,7 +48,7 @@ export function MemberList(props: {
   const chosen = createMemo(() => (props.list?.members || []).filter((m) => props.selected.includes(m.member.id)))
   const assign = () => {
     const members = chosen()
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <AssignSheet
         members={members}
         close={close}
@@ -62,7 +61,7 @@ export function MemberList(props: {
   }
   const invite = () => {
     const overview = props.overview
-    openSolidSheet((close) => <InviteSheet overview={overview} close={close} />)
+    openSheet((close) => <InviteSheet overview={overview} close={close} />)
   }
   const n = createMemo(() => props.list?.members?.length || 0)
   const mixed = createMemo(() => new Set((props.list?.members || []).map((m) => m.gym?.id || '')).size > 1)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // #756: deleting a weigh-in could not be taken back. The log sheet deletes in one tap on purpose
@@ -7,15 +6,95 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { mergeStates } from '../../lib/sync-merge.ts'
-import { bwSheet } from './BwSheet.solid.tsx'
-import { weighInsSheet } from './WeighInsSheet.solid.tsx'
+import { bwSheet } from './BwSheet.tsx'
+import { weighInsSheet } from './WeighInsSheet.tsx'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ d: string; w: number; t: number }[]) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v:
+    | Pick<
+        ProfileState,
+        | 'week'
+        | 'rotation'
+        | 'unit'
+        | 'restSec'
+        | 'restPauseSec'
+        | 'sound'
+        | 'soundOnSilent'
+        | 'timerFlash'
+        | 'timedSetOvertime'
+        | 'keepAwake'
+        | 'theme'
+        | 'accent'
+        | 'body'
+        | 'targetW'
+        | 'rateGoal'
+        | 'bodyweight'
+        | 'routines'
+        | 'dayPlan'
+        | 'dayNotes'
+        | 'dayForm'
+        | 'measurements'
+        | 'measurementEnabled'
+        | 'customMeasurements'
+        | 'measureUnit'
+        | 'queue'
+        | 'scheduleMode'
+        | 'programmes'
+        | 'programme'
+        | 'exWeights'
+        | 'workouts'
+        | 'active'
+        | 'customEx'
+        | 'gifSize'
+        | 'heatmapMetric'
+        | 'volumeWarmups'
+        | 'volumeBodyweight'
+        | 'workoutView'
+        | 'collapseCompleted'
+        | 'exerciseView'
+        | 'wc'
+        | 'hints'
+        | 'reminder'
+        | 'effort'
+        | 'equipProfiles'
+        | 'activeEquipId'
+        | 'equipFilterOn'
+        | 'exNotes'
+        | 'exAliases'
+        | 'exShownName'
+        | 'favEx'
+        | 'weekStart'
+        | 'wdec'
+        | 'speedUnit'
+        | 'barWeights'
+        | 'plates'
+        | 'loadKind'
+        | 'dbLoad'
+        | 'dumbbells'
+        | 'stackWeights'
+        | 'exUnit'
+        | 'showWeightCard'
+        | 'weighIn'
+        | 'connStatus'
+        | 'shareMap'
+        | 'shareHide'
+        | 'connLocal'
+        | 'startFrom'
+        | 'warmupAuto'
+        | 'lastFrom'
+        | 'progDefault'
+        | 'logRef'
+        | 'balanceTemplate'
+        | 'balanceOverrides'
+      >
+    | { d: string; w: number; t: number }[],
+) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
 const mountTopSheet = () => mountAnySheet(mounted)
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const days = () => useStore.getState().S.bodyweight.map((b) => b.d)
 
 const LOG = [
@@ -60,7 +139,9 @@ describe('deleting a weigh-in can be undone (#756)', () => {
     weighInsSheet()
     const host = mountTopSheet()
     interact(() => {
-      requiredTestValue(host.querySelector<HTMLElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]')).click()
+      requiredTestValue(
+        host.querySelector<HTMLElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]'),
+      ).click()
     })
     const ask = mountTopSheet()
     interact(() => {

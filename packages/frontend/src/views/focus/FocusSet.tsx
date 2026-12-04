@@ -1,19 +1,18 @@
-/** @jsxImportSource @solidjs/web */
 // The set on screen in the Solid Focus view: its numbers, drops and bursts, bands and effort.
 import { createMemo, Show } from 'solid-js'
 import { setBandsOf, toggleSetBand, usesBands } from '../../lib/bands.ts'
 import { isOn } from '../../lib/modules.ts'
 import { isClusterSet, isWarmupRow, setDropAt } from '../../lib/workout-model.ts'
-import { effortPickerSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { effortPickerSheet } from '../../components/sheets/sheets-lazy.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
+import type { Focus } from './create-focus.ts'
 import { setBurstReps } from './focus-sets.ts'
-import { BandChips } from '../../components/Bands.solid.tsx'
-import CardioEffortChip from '../../components/CardioEffortChip.solid.tsx'
-import SetExtras from './SetExtras.solid.tsx'
-import SetFields from './SetFields.solid.tsx'
-import SideFields from './SideFields.solid.tsx'
+import { BandChips } from '../../components/Bands.tsx'
+import CardioEffortChip from '../../components/CardioEffortChip.tsx'
+import SetExtras from './SetExtras.tsx'
+import SetFields from './SetFields.tsx'
+import SideFields from './SideFields.tsx'
 
 function EffortButton(props: { f: Focus }) {
   const f = props.f

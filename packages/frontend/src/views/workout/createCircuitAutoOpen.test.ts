@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createSignal, flush } from 'solid-js'
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 import { useCircuit } from '../../store/useCircuit.ts'
-import { createCircuitAutoOpen } from './createCircuitAutoOpen.solid.ts'
+import { createCircuitAutoOpen } from './createCircuitAutoOpen.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 import { entry, startSession } from './workout-hooks.test-util.ts'
 

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Compare with others: the cohort share switch is the server's (POST /api/coach/cohort/share).
 // It used to write its boolean into S.coach.share too, the map of what the Coach may read
-// (CoachSees.solid.tsx), so a tap reset those choices.
+// (CoachSees.tsx), so a tap reset those choices.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { apiClient } from '../lib/api-client.ts'
 import { useStore } from '../store/useStore.ts'

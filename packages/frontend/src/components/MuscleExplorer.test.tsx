@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // The Solid muscle explorer (migration-plan.md, C2) against the same cases as the React one
@@ -9,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 // The first render indexes all 5,600+ catalogue exercises for search and the muscle map, which
 // takes over a second here on its own and longer on a busy runner.
 vi.setConfig({ testTimeout: 15000 })
-import MuscleExplorer from './MuscleExplorer.solid.tsx'
+import MuscleExplorer from './MuscleExplorer.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

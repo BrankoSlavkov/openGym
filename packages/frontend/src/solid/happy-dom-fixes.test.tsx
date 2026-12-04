@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // happy-dom-fixes.ts: a number child starting at 0 updates like it does in a browser.
 import { it, expect } from 'vite-plus/test'

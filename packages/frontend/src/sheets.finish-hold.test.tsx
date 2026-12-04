@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
@@ -6,19 +5,96 @@ import { requiredTestValue } from './test-required.ts'
 // Finish stopped only the rest timer, so the hold bar (app-wide, App.tsx) went on counting over
 // the summary and Home, chimed at zero, and its callback then wrote into a workout that was gone.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { finishWorkout, finishWorkoutSheet } from './sheets.tsx'
+import { finishWorkout, finishWorkoutSheet } from './sheets.ts'
 import { EXDB } from './lib/exercises-data.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
 // Mounted before the click's own interact(): a render nested inside it lands only once it is over.
-function tapInTopSheet(text: string|undefined) {
+function tapInTopSheet(text: string | undefined) {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -55,9 +131,8 @@ const holdInto = (set: number) =>
     }),
   )
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
@@ -119,7 +194,9 @@ describe('the Finish sheet', () => {
   }
   const tapItem = (host: HTMLDivElement, text: string) =>
     interact(() => {
-      ;requiredTestValue([...host.querySelectorAll<HTMLElement>('.menu-item')].find((el) => el.textContent.includes(text))).click()
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLElement>('.menu-item')].find((el) => el.textContent.includes(text)),
+      ).click()
     })
 
   it('all sets done: Finish workout? and a save that needs no confirm', () => {
@@ -131,7 +208,9 @@ describe('the Finish sheet', () => {
       'Finish and save',
       'Discard workout',
     ])
-    expect(requiredTestValue(host.querySelector<HTMLElement>('.menu-item.danger')).textContent).toContain('Discard workout')
+    expect(requiredTestValue(host.querySelector<HTMLElement>('.menu-item.danger')).textContent).toContain(
+      'Discard workout',
+    )
     tapItem(host, 'Finish and save')
     expect(S().active).toBeNull()
     expect(S().workouts).toHaveLength(1)

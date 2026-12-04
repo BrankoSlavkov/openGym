@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // Stats' weekly cardio card in Solid (migration-plan.md, D5a): the first goal big with its bars, the others as small rows. What it shows is
-// cardio-week-core.ts; the goals sheet is stats-sheets/CardioGoalsSheet.solid.tsx.
+// cardio-week-core.ts; the goals sheet is stats-sheets/CardioGoalsSheet.tsx.
 import { createMemo, For, Show } from 'solid-js'
 import type { AppState } from '../lib/domain-types.ts'
 import { sx } from '../solid/sx.ts'
-import Button from './Button.solid.tsx'
+import Button from './Button.tsx'
 import { cardioWeekModel } from './cardio-week-core.ts'
 import { styles } from './CardioWeek.styles.ts'
-import Icon from './Icon.solid.tsx'
-import { cardioGoalsSheet } from './sheets/solid-sheets-lazy.ts'
+import Icon from './Icon.tsx'
+import { cardioGoalsSheet } from './sheets/sheets-lazy.ts'
 
 export default function CardioWeekCard(props: { S: AppState }) {
   const model = createMemo(() => cardioWeekModel(props.S))

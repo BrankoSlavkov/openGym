@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Modules on Stats: Body, Effort, Motivation and Strength levels each take their parts
 // (and their place in the index) with them when off, and bring them back when on.

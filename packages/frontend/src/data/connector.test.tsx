@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The MCP connector's sign-in through src/data/ (connector.solid.ts): the request by its id, and the
+// The MCP connector's sign-in through src/data/ (connector.ts): the request by its id, and the
 // answer, yes with what it may see or no.
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { apiClient } from '../lib/api-client.ts'
 import { useStore } from '../store/useStore.ts'
-import { answerConnector, getConnectorRequest } from './index.solid.ts'
+import { answerConnector, getConnectorRequest } from './index.ts'
 
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))
 const request = vi.mocked(apiClient)

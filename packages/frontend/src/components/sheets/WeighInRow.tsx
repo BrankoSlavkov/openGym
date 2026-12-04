@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One weigh-in with its delete button, in the log sheet's recent three and in the full list
 // (migration-plan.md, B2; was in WeighInsSheet.tsx). Tapping the date and time opens it to change its
 // weight, time or day (#859).
@@ -11,9 +10,9 @@
 import { fmtDate, fmtNum } from '../../lib/format.ts'
 import { readingTime, removeWeighIn, restoreWeighIn } from '../../lib/weigh-ins.ts'
 import type { WeighIn, WeightUnit } from '../../lib/domain-types.ts'
-import Icon from '../Icon.solid.tsx'
-import { bwSheet } from './BwSheet.solid.tsx'
-import { confirmSheet } from './ConfirmSheet.solid.tsx'
+import Icon from '../Icon.tsx'
+import { bwSheet } from './BwSheet.tsx'
+import { confirmSheet } from './ConfirmSheet.tsx'
 import { ui, update, updateGet } from './shared/store.ts'
 
 export interface WeighInRowProps {

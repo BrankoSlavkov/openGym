@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #759 in Solid (migration-plan.md, D5a): the weekly rate on the body-weight card, the corridor it
 // is held against, and the sheet that sets it.
@@ -8,9 +7,9 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import { loadSolidSheets, rateGoalSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, rateGoalSheet } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
-import WeightRate from './WeightRate.solid.tsx'
+import WeightRate from './WeightRate.tsx'
 
 const mounted: TestRoot[] = []
 const render = (view: Renderable) => {
@@ -42,7 +41,7 @@ function Card() {
 const tap = (host: ParentNode, text: string) => interact(() => must(buttonIn(host, text), text).click())
 const field = (host: ParentNode, label: string) => $<HTMLInputElement>(host, `input[aria-label="${label}"]`)
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toast: vi.fn() })
   install()

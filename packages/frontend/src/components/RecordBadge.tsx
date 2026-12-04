@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // After a set in the exercise history: a small trophy with the record kinds as its name (Solid; the
 // React RecordBadge in SetRecord.tsx went in E3b). The words
 // are set-record-core.ts. migration-plan.md, B4.
 import { createMemo, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import { styles } from './SetRecord.styles.ts'
 import { recordKindsText } from './set-record-core.ts'
 

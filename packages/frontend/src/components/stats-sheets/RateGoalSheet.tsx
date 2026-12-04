@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // The corridor the weekly weight rate is held against (#759; migration-plan.md, D5a; was in
 // WeightRate.tsx): lose, gain or hold, in percent of body weight or the profile's unit.
 import { createMemo, createSignal, Show } from 'solid-js'
 import { rateCorridor } from '../../lib/bodyweight.ts'
 import type { RateGoal } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import Button from '../Button.solid.tsx'
-import NumberField from '../ui/NumberField.solid.tsx'
-import Segmented from '../ui/Segmented.solid.tsx'
+import Button from '../Button.tsx'
+import NumberField from '../ui/NumberField.tsx'
+import Segmented from '../ui/Segmented.tsx'
 import { rangeText, rateText, weightRate } from '../weight-rate-core.ts'
 import { styles } from '../WeightRate.styles.ts'
 
@@ -123,4 +122,4 @@ function RateGoalSheet(props: { close: () => void }) {
   )
 }
 
-export const rateGoalSheet = () => openSolidSheet((close) => <RateGoalSheet close={close} />)
+export const rateGoalSheet = () => openSheet((close) => <RateGoalSheet close={close} />)

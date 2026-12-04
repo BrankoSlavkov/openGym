@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The mid-workout proposal as tickable cards, in Solid (migration-plan.md, D6; was in
 // WorkoutCoachSheet.tsx): in the sheet during the workout, and in the Coach's chat. Nothing changes
 // until Apply; what Apply and Not now do is adapt-core.ts.
@@ -9,7 +8,7 @@ import { createProfileView } from '../../solid/create-profile-view.ts'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 import { COACH_FIELDS } from '../coach/coach-fields.ts'
-import { Button, Check } from '../ui.solid.ts'
+import { Button, Check } from '../ui.ts'
 import { adaptTitle, applyAdaptChanges, dismissAdapt } from './adapt-core.ts'
 
 const toggled = (set: ReadonlySet<string>, id: string) => {

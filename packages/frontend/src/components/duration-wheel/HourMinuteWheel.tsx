@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The duration wheels for a longer span, in hours and minutes, in Solid (migration-plan.md, C6; was
 // HourMinuteWheel in DurationWheel.tsx): `value` and `onChange` are minutes, the minutes wheel steps
 // by `step`. The Coach's session length uses it, so it looks like every other time picker in the app.
-// The scrolling is duration-wheel-core.ts, the columns WheelColumn.solid.tsx.
+// The scrolling is duration-wheel-core.ts, the columns WheelColumn.tsx.
 import { createMemo, createSignal } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../DurationWheel.styles.ts'
 import { durationText } from '../../lib/duration.ts'
 import { pad2 } from '../duration-wheel-core.ts'
-import WheelColumn from './WheelColumn.solid.tsx'
+import WheelColumn from './WheelColumn.tsx'
 
 export interface HourMinuteWheelProps {
   value?: number | string | null

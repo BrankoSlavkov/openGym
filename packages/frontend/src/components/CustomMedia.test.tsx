@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { createSignal } from 'solid-js'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
@@ -7,8 +6,8 @@ import { happyDOMControls } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 import type { MediaRef } from '../lib/domain-types.ts'
-import { MediaView } from './MediaView.solid.tsx'
-import { LinkCard } from './LinkCard.solid.tsx'
+import { MediaView } from './MediaView.tsx'
+import { LinkCard } from './LinkCard.tsx'
 
 let host: HTMLDivElement
 let root: TestRoot

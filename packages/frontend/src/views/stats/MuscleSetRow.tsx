@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // One muscle on the Muscles card's Sets view: its sets against the target range, the plan as a tick.
 import { Show } from 'solid-js'
 import { styles } from '../Stats.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { fmtNum } from '../../lib/format.ts'
 import { MUSCLE_NAME } from '../../lib/muscles.ts'
-import { BarRow } from '../../components/StatBars.solid.tsx'
+import { BarRow } from '../../components/StatBars.tsx'
 import { rowLabel, rowStatus } from './muscle-sets-model.ts'
 import type { MuscleRow } from './muscles.ts'
 

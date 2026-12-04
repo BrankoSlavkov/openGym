@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createSignal, For, Show } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 
 import type { AdminUserRow } from '../../generated/models/index.ts'
 import { useUI } from '../../store/useUI.ts'
-import { getAdminGyms, setAdminGymStaff, updateAdminGym } from '../../data/admin.solid.ts'
-import { readFresh } from '../../data/session.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import { getAdminGyms, setAdminGymStaff, updateAdminGym } from '../../data/admin.ts'
+import { readFresh } from '../../data/session.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import Icon from '../../components/Icon.tsx'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm, pill } from '../Admin.styles.ts'
-import GymNewSheet from './GymNewSheet.solid.tsx'
+import GymNewSheet from './GymNewSheet.tsx'
 
 // Gyms (TRAINERS=on): create them, give the lead and trainer roles. Names and counts only: an
 // admin runs the place, the members decide who sees their training.
@@ -30,9 +29,9 @@ export default function GymsCard(props: { users: AdminUserRow[]; tick: number })
       void load()
     },
   )
-  const create = () => openSolidSheet((close) => <GymNewSheet close={close} done={load} />)
+  const create = () => openSheet((close) => <GymNewSheet close={close} done={load} />)
   const assign = (g: AdminGym, role: string) =>
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <>
         <h3>
           {role === 'lead' ? 'Add a gym lead' : 'Add a trainer'} to {g.name}

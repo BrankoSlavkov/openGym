@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The goal and experience screens of the intake (migration-plan.md, C6; was inline in
 // CoachIntake.tsx): a heading and a column of big choices, one of them on.
 import { For, Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { ob } from '../../coach.styles.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { styles as x } from '../CoachIntake.styles.ts'
 import type { ChoiceDef } from './intake-model.ts'
 

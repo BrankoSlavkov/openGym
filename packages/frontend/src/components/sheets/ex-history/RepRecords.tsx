@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The rep-record table of the history sheet (gm-live 1.4.5, lib/set-records.ts): the heaviest for 1
 // to 12 reps with its date, and greyed beside it what the best estimated 1RM says is possible for
 // that many. Rows with nothing logged and nothing estimated stay out; "possible" is shown only where

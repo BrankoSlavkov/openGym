@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal, flush } from 'solid-js'
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 import type { Box } from './box.ts'
-import { createProgressHighWater } from './createProgressHighWater.solid.ts'
+import { createProgressHighWater } from './createProgressHighWater.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 import { entry } from './workout-hooks.test-util.ts'
 

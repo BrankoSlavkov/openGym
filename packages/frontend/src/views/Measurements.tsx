@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nav } from '../lib/nav.ts'
@@ -15,14 +14,14 @@ import {
   measurementSeries,
 } from '../lib/measurements.ts'
 import type { MeasurementEntry } from '../lib/domain-types.ts'
-import LineChart from '../components/LineChart.solid.tsx'
-import { CheckinReminderRow } from '../components/CheckinReminderRow.solid.tsx'
-import Icon from '../components/Icon.solid.tsx'
-import { Button, Segmented, SelectRow } from '../components/ui.solid.ts'
-import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
-import { manageMeasurementsSheet } from './measurements/ManageMeasurements.solid.tsx'
-import { measurementLogSheet } from './measurements/MeasurementLog.solid.tsx'
-import MeasurementHistoryRow from './measurements/MeasurementHistoryRow.solid.tsx'
+import LineChart from '../components/LineChart.tsx'
+import { CheckinReminderRow } from '../components/CheckinReminderRow.tsx'
+import Icon from '../components/Icon.tsx'
+import { Button, Segmented, SelectRow } from '../components/ui.ts'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.tsx'
+import { manageMeasurementsSheet } from './measurements/ManageMeasurements.tsx'
+import { measurementLogSheet } from './measurements/MeasurementLog.tsx'
+import MeasurementHistoryRow from './measurements/MeasurementHistoryRow.tsx'
 import { fieldUnit, sameMeasurementState, toast, update, withUnit } from './measurements/measurement-view.ts'
 
 export default function Measurements() {

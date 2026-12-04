@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The lift chips on top of the % and RPE cards (Tools), with Other to pick any lift.
 import { For } from 'solid-js'
 import { exOr } from '../../lib/exercises.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { LiftOption } from './tools-model.ts'
 
 export default function LiftChips(props: {

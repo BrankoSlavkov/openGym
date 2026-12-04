@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The profile picture in Solid (migration-plan.md, D1; the React face keeps Avatar.test.tsx until D4):
 // the round face and the editor on the Account page. The real store, a memory media store.
@@ -7,8 +6,8 @@ import { DEF, useStore } from '../../store/useStore.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../../lib/media-store.ts'
 import { mount, settle, unmountAll, unmountLast } from '../account/account.test-util.tsx'
 import { interact } from '../../test-mount.ts'
-import { AvatarFace } from './AvatarFace.solid.tsx'
-import { AvatarSection } from './AvatarSection.solid.tsx'
+import { AvatarFace } from './AvatarFace.tsx'
+import { AvatarSection } from './AvatarSection.tsx'
 import type { AppState } from '../../lib/domain-types.ts'
 
 const HASH = 'c'.repeat(64)

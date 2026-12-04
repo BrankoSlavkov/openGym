@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate } from '../lib/format.ts'
 import { byDate } from '../lib/photo-compare.ts'
-import { openProgressCompare } from './progress-photos/open-progress-compare.solid.tsx'
+import { openProgressCompare } from './progress-photos/open-progress-compare.tsx'
 import type { ProgressPhotoEntry } from './progress-photos/photo-gallery-model.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { buttonIn, mountTopSheet, unmountAll } from '../components/sheets/top-sheet.test-util.ts'

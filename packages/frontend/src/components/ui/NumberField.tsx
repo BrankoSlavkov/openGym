@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Numeric input (Solid; the React one is in ui.tsx). A text field with a decimal keypad rather than
 // type="number": that one reports "" for a comma in half the browsers and locales, and iOS decimal
 // keypads in many regions only offer a comma. Typing "," or "." both work, and the field shows the

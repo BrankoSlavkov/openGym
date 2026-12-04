@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // oxlint-disable-next-line typescript/triple-slash-reference -- Include the Vite virtual module declaration in path-scoped lint runs.
 /// <reference path="../../env.d.ts" />
 import { requiredTestValue } from '../../test-required.ts'
-// The streak explained in the calendar (CalendarSheet.solid.tsx, its marks and notes from
-// components/StreakCalendar.solid.tsx): a mark per week, the frozen week washed, a tapped week's reason,
+// The streak explained in the calendar (CalendarSheet.tsx, its marks and notes from
+// components/StreakCalendar.tsx): a mark per week, the frozen week washed, a tapped week's reason,
 // the how-to once; missed and moved planned days. Moved from StreakCalendar.test.tsx (B2).
 import appCss from 'virtual:opengym-selector-css'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -13,7 +12,7 @@ import { useUI } from '../../store/useUI.ts'
 import { isoOf, todayISO, weekKey } from '../../lib/format.ts'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { calendarSheet } from './CalendarSheet.solid.tsx'
+import { calendarSheet } from './CalendarSheet.tsx'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Solid controls (ui.solid.ts) against the same cases as the React ones (ui.test.tsx).
+// The Solid controls (ui.ts) against the same cases as the React ones (ui.test.tsx).
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { NumberField, numWidthCh, Row, Slider, SLIDER_GRAB_PX, Switch } from './ui.solid.ts'
+import { NumberField, numWidthCh, Row, Slider, SLIDER_GRAB_PX, Switch } from './ui.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLDivElement, root: TestRoot

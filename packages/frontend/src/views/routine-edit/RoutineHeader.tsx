@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 import { untrack } from 'solid-js'
 import { isFavRoutine, toggleFavRoutine } from '../../lib/routine-favs.ts'
 import { nav } from '../../lib/nav.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { glyphOf } from '../../lib/glyphs.ts'
 import type { Routine } from '../../lib/domain-types.ts'
 
 const glyphPicker = (current: string | null | undefined, onPick: (glyph: string) => void) =>
-  import('../../components/sheets/GlyphPicker.solid.tsx').then((m) => m.glyphPicker(current, onPick))
+  import('../../components/sheets/GlyphPicker.tsx').then((m) => m.glyphPicker(current, onPick))
 
 // The editor's header: back to Plan, the routine's name, its star and its icon.
 export default function RoutineHeader(props: {

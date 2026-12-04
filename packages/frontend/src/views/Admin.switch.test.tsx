@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
@@ -8,7 +7,7 @@ import { useUI } from '../store/useUI.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 import { buttonIn, mountTopSheet, unmountAll } from '../components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
-import UserDetail from './admin/UserDetail.solid.tsx'
+import UserDetail from './admin/UserDetail.tsx'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 const request = vi.mocked(api)
@@ -94,7 +93,7 @@ it('discards the old actions immediately and sends the ID of the user on screen'
 })
 
 it('contains a rendering error in the sheet and leaves the page usable', async () => {
-  // The old-data fixture in Admin.solid.test covers malformed workouts that should be skipped.
+  // The old-data fixture in Admin.test covers malformed workouts that should be skipped.
   // This fixture forces an unrelated render error after opening a detail without a route boundary.
   request
     .mockResolvedValueOnce({

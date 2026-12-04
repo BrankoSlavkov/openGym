@@ -1,22 +1,21 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, Match, runWithOwner, Show, Switch } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
-import { editShared, getShared, withdrawShared } from '../../data/community.solid.ts'
+import { editShared, getShared, withdrawShared } from '../../data/community.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { newerThanCopy, ownItems } from '../../lib/shared-items.ts'
 import { sharedError, sharedErrorFields } from '../../lib/shared-library.ts'
-import Button from '../../components/Button.solid.tsx'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import Button from '../../components/Button.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x, statusStyle } from '../Community.styles.ts'
 import { isStillShared, metaOf, statusWords } from './community-model.ts'
-import { createTakeShared } from './create-take-shared.solid.ts'
-import Preview from './Preview.solid.tsx'
-import Byline from './Byline.solid.tsx'
-import Detail from './Detail.solid.tsx'
-import ReportSheet from './ReportSheet.solid.tsx'
+import { createTakeShared } from './create-take-shared.ts'
+import Preview from './Preview.tsx'
+import Byline from './Byline.tsx'
+import Detail from './Detail.tsx'
+import ReportSheet from './ReportSheet.tsx'
 
 export default function ItemSheet(props: { first: SharedItem; close: () => void; onChanged?: () => void }) {
   const [item, setItem] = createSignal(() => props.first)
@@ -86,7 +85,7 @@ export default function ItemSheet(props: { first: SharedItem; close: () => void;
   }
   const report = () => {
     const current = item()
-    openSolidSheet((close) => <ReportSheet item={current} close={close} />)
+    openSheet((close) => <ReportSheet item={current} close={close} />)
   }
 
   return (

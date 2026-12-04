@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 

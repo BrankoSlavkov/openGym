@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // A group's settings (Solid, migration-plan.md B6; was SupersetSheet.tsx): its name (#292), and how
 // it is done (lib/circuit.ts). A superset at your own pace, or on the clock: a circuit, an AMRAP, an
 // EMOM, intervals or the run/walk program. Each type shows only what it needs.
 import { createMemo, createSignal, Match, Show, Switch as Pick, untrack } from 'solid-js'
-import { durationSheet } from '../DurationWheel.solid.tsx'
+import { durationSheet } from '../DurationWheel.tsx'
 import { SG_NAME_MAX } from '../../lib/superset-meta.ts'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM } from '../../lib/circuit.ts'
 import { modeName, MODE_HINT } from '../../lib/circuit-copy.ts'
 import { REST_MAX, fmtRest, fmtDuration } from '../../lib/duration.ts'
 import type { CircuitConfig } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { Button, Row, SelectRow, Stepper } from '../ui.solid.ts'
+import { Button, Row, SelectRow, Stepper } from '../ui.ts'
 
 const CIRCUIT_TYPES = ['superset', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'] as const
 type CircuitType = (typeof CIRCUIT_TYPES)[number]
@@ -190,4 +189,4 @@ function SupersetSettings(props: { meta: SupersetMeta; onSave: SaveMeta; close: 
 }
 
 export const supersetSheet = (meta: SupersetMeta, onSave: SaveMeta, opts: { single?: boolean } = {}) =>
-  openSolidSheet((close) => <SupersetSettings meta={meta} onSave={onSave} close={close} single={!!opts.single} />)
+  openSheet((close) => <SupersetSettings meta={meta} onSave={onSave} close={close} single={!!opts.single} />)

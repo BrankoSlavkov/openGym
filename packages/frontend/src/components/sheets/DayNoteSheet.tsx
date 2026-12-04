@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Why a day went without training (#261): one quick pick, a line of text, or both. Saving an
 // empty note takes it away (a stamped clear, lib/day-notes.ts withDayNote), and so does Remove.
 // (migration-plan.md, B1; was DayNoteSheet.tsx.)
@@ -9,9 +8,9 @@ import { NOTE_MAX } from '../../lib/history.ts'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, withDayNote } from '../../lib/day-notes.ts'
 import type { DayNoteTag } from '../../lib/domain-types.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
 import { toast, update } from './shared/store.ts'
 
 function DayNote(props: { iso: string; close: () => void }) {
@@ -86,4 +85,4 @@ function DayNote(props: { iso: string; close: () => void }) {
   )
 }
 
-export const dayNoteSheet = (iso: string) => openSolidSheet((close) => <DayNote iso={iso} close={close} />)
+export const dayNoteSheet = (iso: string) => openSheet((close) => <DayNote iso={iso} close={close} />)

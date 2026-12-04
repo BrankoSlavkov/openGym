@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The sticky index over Stats (redesign 1.4.5, P5): Overview, Body, Lifts and, when there is any,
 // Effort. A tap scrolls to that part and puts it in the address (#/stats?section=lifts, so the
 // part can be linked and comes back on reload); scrolling moves the highlight along. The address
@@ -6,7 +5,7 @@
 // route change never fights the scroll the tap just started. In Solid (migration-plan.md, D5b).
 import { createSignal, onSettled, untrack } from 'solid-js'
 import { scrollToTop } from '../../lib/scroll-top.ts'
-import { Segmented } from '../../components/ui.solid.ts'
+import { Segmented } from '../../components/ui.ts'
 
 const sectionOfHash = () => /[?&]section=([a-z]+)/.exec(window.location.hash || '')?.[1] || ''
 
@@ -63,7 +62,7 @@ export default function StatsIndex(props: { sections: StatsSection[] }) {
     const spy = () => {
       raf = 0
       if (Date.now() < quietUntil) return
-      // A sheet pins the body (Modals.solid.tsx): scrollY is 0 and the page as tall as the screen,
+      // A sheet pins the body (Modals.tsx): scrollY is 0 and the page as tall as the screen,
       // which read as "at the very bottom" and moved the highlight to Effort behind every sheet
       // opened from Stats (Ranges, About you). The pinned page has not moved; leave the highlight.
       if (document.body.style.position === 'fixed') return

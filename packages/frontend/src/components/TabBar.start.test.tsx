@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #930: the Start tab (Solid). A tap starts today, a long press opens the picker, and Settings →
 // "Let me pick" makes every tap ask.
@@ -6,9 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { todayISO } from '../lib/format.ts'
 import { requiredTestValue } from '../test-required.ts'
-import TabBar, { START_HOLD_MS } from './TabBar.solid.tsx'
+import TabBar, { START_HOLD_MS } from './TabBar.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { memoryLocation } from './tabbar.solid.test-util.ts'
+import { memoryLocation } from './tabbar.test-util.ts'
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 const wd = new Date(todayISO() + 'T12:00:00').getDay()

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* The connection, always in view while the app is not connected to a server (migration-plan.md,
    A3): offline, the server unreachable or answering with an error (its HTTP code, for whoever runs
    it), a server that no longer accepts this device, an answer that is not openGym's, and a guest in
@@ -15,10 +14,10 @@ import { createEffect, createMemo, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nav } from '../lib/nav.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from './shell-icon.solid.tsx'
+import Icon from './shell-icon.tsx'
 import { bannerStyles } from './SyncBanner.styles.ts'
 import { actionLabel, showsConnection, showsLocalLine, syncNowWithToast } from './connection-core.ts'
-import { createConnection } from './create-connection.solid.ts'
+import { createConnection } from './create-connection.ts'
 
 export default function SyncBanner(props: {
   /** Signing in again (account/server-leave.ts signInAgain), for a refused browser or a guest's session. */

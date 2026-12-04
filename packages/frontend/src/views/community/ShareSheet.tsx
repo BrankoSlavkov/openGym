@@ -1,20 +1,19 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, For, runWithOwner, Show } from 'solid-js'
 import { revalidate } from '@solidjs/router'
 import type { SharedItem } from '../../generated/models/index.ts'
-import { listShared } from '../../data/community.solid.ts'
+import { listShared } from '../../data/community.ts'
 import { useStore } from '../../store/useStore.ts'
 import { libraryOf } from '../../lib/shared-library.ts'
 import { browseTypes, ownItems, TYPE, type OwnItem } from '../../lib/shared-items.ts'
 import { exerciseNameFor } from '../../lib/exercise-name.ts'
 import { exOr } from '../../lib/exercises.ts'
-import Button from '../../components/Button.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import Button from '../../components/Button.tsx'
+import Icon from '../../components/Icon.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
 import { isListType, isStillShared, metaOf } from './community-model.ts'
-import ConsentSheet from './ConsentSheet.solid.tsx'
+import ConsentSheet from './ConsentSheet.tsx'
 
 export default function ShareSheet(props: { type: string; close: () => void; onShared?: () => void }) {
   const S = useStore.select((s) => s.S)
@@ -51,7 +50,7 @@ export default function ShareSheet(props: { type: string; close: () => void; onS
   )
   const pick = (it: OwnItem) => {
     const type = kind() ?? ''
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <ConsentSheet
         type={type}
         it={it}

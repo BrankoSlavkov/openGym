@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Muscles card's Strength view: retained strength per muscle, and the exercises behind it.
 import { createMemo, For, Show } from 'solid-js'
 import { componentStyles, styles } from '../Stats.styles.ts'
@@ -11,14 +10,14 @@ import { exerciseNameClass } from '../../lib/exercise-name.ts'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from '../../lib/muscles.ts'
 import { STRENGTH_FLOOR, strengthOf } from '../../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../../lib/strength-exercises.ts'
-import BodyMap from '../../components/BodyMap.solid.tsx'
-import { BarRow } from '../../components/StatBars.solid.tsx'
-import { exerciseHistorySheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import BodyMap from '../../components/BodyMap.tsx'
+import { BarRow } from '../../components/StatBars.tsx'
+import { exerciseHistorySheet } from '../../components/sheets/sheets-lazy.ts'
 import type { ProfileState } from '../../store/useStore.ts'
 import { STRENGTH_LEVELS, latestMuscleTraining, round1, weeksSinceTraining } from './muscles.ts'
 import { profileBodyweightKg } from './shared.ts'
 import { STATS_FIELDS } from './stats-fields.ts'
-import type { MusclePicks } from './create-muscle-picks.solid.ts'
+import type { MusclePicks } from './create-muscle-picks.ts'
 
 type StrengthRow = ReturnType<typeof strengthExerciseRowsForMuscle>[number]
 

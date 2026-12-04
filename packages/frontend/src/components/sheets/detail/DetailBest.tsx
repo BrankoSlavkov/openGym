@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The detail sheet's best weight and last session, in the exercise's own weight unit (#657). One
 // line of text that wraps as a sentence: as a flex row, the last session became a separate column
 // beside "Best: 105 kg" once it wrapped (design review 1.4.5). migration-plan.md, B4.
@@ -9,7 +8,7 @@ import { fmtDate, fmtWeight } from '../../../lib/format.ts'
 import { bestWeightFor, lastEntryFor, setLabel } from '../../../lib/history.ts'
 import { currentDbLoad } from '../../../lib/dumbbells.ts'
 import { speedUnitOf } from '../../../lib/speed.ts'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 
 export default function DetailBest(props: { exId: string; st: AppState }) {
   const best = createMemo(() => bestWeightFor(props.st, props.exId, currentDbLoad(props.st, props.exId)))

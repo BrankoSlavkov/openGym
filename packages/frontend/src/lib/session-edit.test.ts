@@ -11,9 +11,18 @@ import {
 import { mergeStates } from './sync-merge.ts'
 import { entryExcluded, lastEntryFor } from './history.ts'
 
-const entry = (w: number, id: string = '0025') => ({ id, sets: [{ w, r: 5, done: true }], target: { mode: 'reps' as const } } satisfies import('./domain-types.ts').ActiveEntry)
+const entry = (w: number, id: string = '0025') =>
+  ({
+    id,
+    sets: [{ w, r: 5, done: true }],
+    target: { mode: 'reps' as const },
+  }) satisfies import('./domain-types.ts').ActiveEntry
 type FixtureEntry = WorkoutEntry & Record<string, unknown>
-type FixtureState = AppState & { workouts: (Workout & { entries: FixtureEntry[] })[]; routines: Routine[]; exWeights: NonNullable<AppState['exWeights']> }
+type FixtureState = AppState & {
+  workouts: (Workout & { entries: FixtureEntry[] })[]
+  routines: Routine[]
+  exWeights: NonNullable<AppState['exWeights']>
+}
 const fixture = (): FixtureState => ({
   active: null,
   exWeights: {},
@@ -117,12 +126,16 @@ describe('saved workout editing', () => {
     editCompletedSession(state, 'workout')
     requiredTestValue(requiredTestValue(requiredTestValue(state.active).entries[1].sets)[0].sides).L.w = 14
     const saved = saveWorkoutEdit(state)
-    expect(requiredTestValue(requiredTestValue(saved).entries).map((item) => [Reflect.get(item, 'occurrenceId'), item.rid])).toEqual([
+    expect(
+      requiredTestValue(requiredTestValue(saved).entries).map((item) => [Reflect.get(item, 'occurrenceId'), item.rid]),
+    ).toEqual([
       ['first', 'a'],
       ['second', 'b'],
     ])
     expect(Reflect.get(requiredTestValue(requiredTestValue(saved).entries)[0], 'opaque')).toEqual({ retained: true })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(saved).entries)[1].sets)[0].sides).L.w).toBe(14)
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(saved).entries)[1].sets)[0].sides).L.w,
+    ).toBe(14)
   })
 
   it('keeps a partially completed per-side occurrence and its opaque ownership', () => {
@@ -147,7 +160,10 @@ describe('saved workout editing', () => {
     ]
     editCompletedSession(state, 'workout')
     const saved = saveWorkoutEdit(state)
-    expect(requiredTestValue(requiredTestValue(saved).entries)[0]).toMatchObject({ rid: 'routine', occurrenceId: 'partial' })
+    expect(requiredTestValue(requiredTestValue(saved).entries)[0]).toMatchObject({
+      rid: 'routine',
+      occurrenceId: 'partial',
+    })
     expect(requiredTestValue(requiredTestValue(requiredTestValue(saved).entries)[0].sets)[0].sides).toEqual({
       L: { w: 20, r: 4, done: true },
       R: { w: 17.5, r: 4, done: false },
@@ -234,7 +250,9 @@ describe('saved workout editing', () => {
     editCompletedSession(state, 'rehab')
     requiredTestValue(requiredTestValue(state.active).entries[0].sets)[0].r = 6
     const saved = saveWorkoutEdit(state)
-    expect(requiredTestValue(requiredTestValue(saved).entries).every((e) => entryExcluded(saved, e) && e.noProg === true)).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(saved).entries).every((e) => entryExcluded(saved, e) && e.noProg === true),
+    ).toBe(true)
     expect(requiredTestValue(saved).excludeFromProgression).toBe(true)
     expect(requiredTestValue(requiredTestValue(requiredTestValue(saved).entries)[0].sets)[0].r).toBe(6)
     expect(requiredTestValue(lastEntryFor(state, '0025')).sets[0].w).toBe(80)
@@ -315,13 +333,22 @@ describe('saved workout editing', () => {
       _ts: 9999,
       workouts: [state.workouts[0], { d: '2026-09-02', start: 3000, end: 4000, entries: [entry(30)], prs: [] }],
     }
-    expect(requiredTestValue(mergeStates(other, { ...state, _ts: 1 }).workouts).map((w) => requiredTestValue(requiredTestValue(w.entries)[0].sets)[0].w)).toEqual([40, 35])
+    expect(
+      requiredTestValue(mergeStates(other, { ...state, _ts: 1 }).workouts).map(
+        (w) => requiredTestValue(requiredTestValue(w.entries)[0].sets)[0].w,
+      ),
+    ).toEqual([40, 35])
   })
 
   it('keeps only the loads, not the marks the live session used, and no prescription explanation', () => {
     const state = fixture()
     editCompletedSession(state, 'workout')
-    requiredTestValue(requiredTestValue(state.active).entries[0].sets)[0] = { w: 45, r: 5, done: true, weightOrigin: 'manual' as const }
+    requiredTestValue(requiredTestValue(state.active).entries[0].sets)[0] = {
+      w: 45,
+      r: 5,
+      done: true,
+      weightOrigin: 'manual' as const,
+    }
     requiredTestValue(state.active).entries[0].plan = { kind: 'hold' }
     requiredTestValue(state.active).entries[0].carried = true
     const saved = saveWorkoutEdit(state)
@@ -330,7 +357,7 @@ describe('saved workout editing', () => {
 })
 
 // An edit that unticks or removes every set would save a workout with nothing in it. The editor
-// offers to delete it instead (sheets.tsx saveWorkoutEdits), and Save itself refuses.
+// offers to delete it instead (sheets.ts saveWorkoutEdits), and Save itself refuses.
 describe('an edit that leaves no set', () => {
   it('is told apart from one with a set left, ticked sets only', () => {
     const state = fixture()

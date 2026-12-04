@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ log a past workout ============================ */
 // The same screen as a live session, pointed at another day (log-past/begin-backfill.ts). `initial`
 // is a missed day of the plan (#284): its date, and the routines planned for it. A combined day is
@@ -11,14 +10,14 @@ import { deriveSessionName } from '../../lib/session-merge.ts'
 import { workoutsOn } from '../../lib/backfill.ts'
 import { MAX_DURATION_MIN, endsInFuture } from '../../lib/workout-date.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import DateField from '../DateField.solid.tsx'
-import Stepper from '../Stepper.solid.tsx'
-import { Row } from '../ui/list.solid.tsx'
-import { SelectRow } from '../ui/select.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import DateField from '../DateField.tsx'
+import Stepper from '../Stepper.tsx'
+import { Row } from '../ui/list.tsx'
+import { SelectRow } from '../ui/select.tsx'
 import { beginBackfill } from './log-past/begin-backfill.ts'
-import SameDayChoice from './log-past/SameDayChoice.solid.tsx'
+import SameDayChoice from './log-past/SameDayChoice.tsx'
 import { S, toast } from './shared/store.ts'
 
 const PLANNED_DAY = '__planned-day'
@@ -71,7 +70,7 @@ function LogPastWorkout(props: { initial: PastDay | null; close: () => void }) {
     if (endsInFuture(date(), time(), dur())) return toast('That’s still in the future. Try an earlier start.')
     const existing = workoutsOn(S(), date())
     if (!existing.length) return go(null)
-    openSolidSheet(
+    openSheet(
       (c) => (
         <SameDayChoice
           iso={date()}
@@ -140,5 +139,5 @@ export function logPastWorkoutSheet(initial?: unknown) {
     return
   }
   const from = isPastDay(initial) ? initial : null
-  openSolidSheet((close) => <LogPastWorkout initial={from} close={close} />)
+  openSheet((close) => <LogPastWorkout initial={from} close={close} />)
 }

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The history sheet (issue #43) is the one place the workout screen answers "what did I do
 // on this last time, and the time before": worth pinning that it reads the log newest
@@ -10,8 +9,8 @@ import { useUI } from '../../store/useUI.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
-import { exerciseDetailSheet } from './ExerciseDetailSheet.solid.tsx'
+import { exerciseHistorySheet } from './ExerciseHistorySheet.tsx'
+import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
 import { mountAnySheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

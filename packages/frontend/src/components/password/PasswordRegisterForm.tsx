@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The password half of creating a profile (#118), in Solid (migration-plan.md, A5; was
 // PasswordRegisterForm in PasswordAuth.tsx). Name and invite code are the caller's state, so
 // switching between passkey and password on the sign-up sheet keeps what was typed.
 import { createSignal, Show } from 'solid-js'
 import { passwordRegister } from '../../lib/api.ts'
-import Button from '../Button.solid.tsx'
+import Button from '../Button.tsx'
 import { MIN_PASSWORD, passwordError, registered, registerProblem } from './password-core.ts'
 import { codeStyle, errStyle, field } from './password-fields.ts'
 

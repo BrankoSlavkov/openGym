@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Stats → Overview → Daily form, in Solid (migration-plan.md, C1): what your check-ins say about how the workouts went
 // (lib/form-insights.js). Patterns only once there is enough to compare, with the counts on both
 // sides and a plain word on how sure it is. The words are in daily-form-card.ts.
@@ -11,8 +10,8 @@ import { useStore } from '../store/useStore.ts'
 import { formInsights, insightProgress } from '../lib/form-insights.ts'
 import type { AppState } from '../lib/domain-types.ts'
 import { createDepsMemo } from '../solid/create-deps-memo.ts'
-import Button from './Button.solid.tsx'
-import CardHead from './CardHead.solid.tsx'
+import Button from './Button.tsx'
+import CardHead from './CardHead.tsx'
 import {
   cachedPerformance,
   FLAT_NOTE,

@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from '../TrainerPhotos.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerPhotos.styles.ts'
 import { onSettled } from 'solid-js'
 import { fmtDate } from '../../lib/format.ts'
-import Icon from '../Icon.solid.tsx'
-import type { PhotoProps } from './create-photo.solid.ts'
-import { createPhoto } from './create-photo.solid.ts'
+import Icon from '../Icon.tsx'
+import type { PhotoProps } from './create-photo.ts'
+import { createPhoto } from './create-photo.ts'
 
 export function Big(props: PhotoProps & { onClose: () => void }) {
   const photo = createPhoto(props)

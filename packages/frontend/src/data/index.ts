@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /**
  * Server data for Solid screens. Read a query with an async Solid 2 memo under the
  * route's Loading and Errored boundaries. Pass concrete filters as query arguments,
@@ -16,11 +15,11 @@
  * Coach job actions ask for fresh provider disclosure and take the screen's consent
  * prompt. Demo Coach behavior and status polling belong to the screen.
  */
-export { sameSession } from './session.solid.ts'
-export * from './account.solid.ts'
-export * from './coach.solid.ts'
-export * from './community.solid.ts'
-export * from './connections.solid.ts'
-export * from './connector.solid.ts'
-export * from './sharing.solid.ts'
-export * from './trainer.solid.ts'
+export { sameSession } from './session.ts'
+export * from './account.ts'
+export * from './coach.ts'
+export * from './community.ts'
+export * from './connections.ts'
+export * from './connector.ts'
+export * from './sharing.ts'
+export * from './trainer.ts'

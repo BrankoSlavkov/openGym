@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { revalidate } from '@solidjs/router'
 import type { OidcLinkBody, OidcUnlinkBody } from '../generated/models/index.ts'
 import * as api from '../generated/fetch.ts'
-import { dataAction, dataQuery, sessionSignal } from './session.solid.ts'
+import { dataAction, dataQuery, sessionSignal } from './session.ts'
 
 export const getConfig = dataQuery('/api/config', (signal) => api.getConfig({ signal }))
 export const getAccount = dataQuery('/api/me', (signal) => api.getMe({ signal }))

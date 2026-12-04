@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { fmtDate } from '../lib/format.ts'
 import { deloadCycleOf, nextDeloadWeek, setDeloadEvery, setDeloadAuto, EVERY_CHOICES } from '../lib/deload-cycle.ts'
-import { Row, Segmented, Switch } from './ui.solid.ts'
+import { Row, Segmented, Switch } from './ui.ts'
 
 /* Settings → Advanced → Deload weeks (lib/deload-cycle.js). The Home card that says when a deload
-   week is now or next, and asks when one would help, is DeloadCard.solid.tsx. */
+   week is now or next, and asks when one would help, is DeloadCard.tsx. */
 
 /** Settings → Advanced: the rhythm and the automatic suggestion. */
 export function DeloadRows() {

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../solid/sx.ts'
 import { styles } from './TrainerPhotos.styles.ts'
 import { createSignal, createMemo, For, Show } from 'solid-js'
-import { Button } from './ui.solid.ts'
-import type { Photo } from './trainer-photos/create-photo.solid.ts'
-import { Thumb } from './trainer-photos/Thumb.solid.tsx'
-import { Big } from './trainer-photos/Big.solid.tsx'
+import { Button } from './ui.ts'
+import type { Photo } from './trainer-photos/create-photo.ts'
+import { Thumb } from './trainer-photos/Thumb.tsx'
+import { Big } from './trainer-photos/Big.tsx'
 
 type Photos = { count: number; items?: Photo[] }
 

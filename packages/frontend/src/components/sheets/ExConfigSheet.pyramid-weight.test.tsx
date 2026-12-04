@@ -2,15 +2,15 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // #445: with Pyramid sets on, the exercise settings had no weight field at all. Each set now has
 // its own, next to its reps and rest.
@@ -19,7 +19,11 @@ const mounted: TestRoot[] = []
 
 function renderConfig(cfg: EntryTarget = {}, exercise = ex) {
   const onSave = vi.fn()
-  exConfigSheet(requiredTestValue(exercise), { sets: 3, reps: 10, weight: 0, mode: 'reps', pyramid: [12, 10, 8], ...cfg }, onSave)
+  exConfigSheet(
+    requiredTestValue(exercise),
+    { sets: 3, reps: 10, weight: 0, mode: 'reps', pyramid: [12, 10, 8], ...cfg },
+    onSave,
+  )
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -32,12 +36,16 @@ const weightFields = (host: HTMLDivElement) =>
   [...host.querySelectorAll<HTMLElement>('.stp-w')]
     .filter((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === 'Weight (kg)')
     .map((w) => w.querySelector<HTMLInputElement>('input.num'))
-function type(el: HTMLInputElement|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+function type(el: HTMLInputElement | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
-const leave = (el: HTMLInputElement|null) => requiredTestValue(el).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
+const leave = (el: HTMLInputElement | null) =>
+  requiredTestValue(el).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+const save = (host: HTMLDivElement) =>
+  requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
 
 describe('exercise settings: weight per pyramid set (#445)', () => {
   beforeEach(() => {

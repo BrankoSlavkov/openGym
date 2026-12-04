@@ -1,5 +1,5 @@
 // A live session in the real store, for the tests of the workout screen's plain cores and Solid
-// primitives (auto-advance.ts, createAutoAdvance.solid.ts and the rest beside them).
+// primitives (auto-advance.ts, createAutoAdvance.ts and the rest beside them).
 import type { ActiveEntry, ActiveSession } from '../../lib/domain-types.ts'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import type { Update } from './store-types.ts'

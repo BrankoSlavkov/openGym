@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact } from '../test-mount.ts'
 import { button, buttons, mount, mountSheet, unmountAll, type CaughtSheet } from './login/login.test-util.tsx'
-import Login from './Login.solid.tsx'
+import Login from './Login.tsx'
 
 /* The sign-in screen with password sign-in (#118). Only an instance that advertises
    `password_login` shows any of it; there, a browser without passkey support finally has a way

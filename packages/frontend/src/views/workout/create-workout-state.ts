@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
-// What the running workout screen reads (ActiveWorkout.solid.tsx): the session and profile, the
+// What the running workout screen reads (ActiveWorkout.tsx): the session and profile, the
 // layout, the current exercise and its unit, and the first of the screen's primitives in the order
 // E2 set (migration-plan.md): circuit auto-open, auto-advance, opened units, entry refs, high water,
-// swipe hint, superset scroll, list scroll. The rest follow in create-workout-actions.solid.ts.
+// swipe hint, superset scroll, list scroll. The rest follow in create-workout-actions.ts.
 import { createEffect, createMemo, createSignal } from 'solid-js'
 import type { ActiveSession } from '../../lib/domain-types.ts'
 import { useStore } from '../../store/useStore.ts'
@@ -15,14 +14,14 @@ import { entrySlots } from './entry-slots.ts'
 import { unitScroller } from './scroll-to-unit.ts'
 import type { Update } from './store-types.ts'
 import { clampCur, screenView, sessionWeight } from './workout-screen-core.ts'
-import { createCircuitAutoOpen } from './createCircuitAutoOpen.solid.ts'
-import { createAutoAdvance } from './createAutoAdvance.solid.ts'
-import { createOpenedUnits } from './createOpenedUnits.solid.ts'
-import { createEntryRefs } from './createEntryRefs.solid.ts'
-import { createProgressHighWater } from './createProgressHighWater.solid.ts'
-import { createSwipeHint } from './createSwipeHint.solid.ts'
-import { createSupersetScroll } from './createSupersetScroll.solid.ts'
-import { createListScroll } from './createListScroll.solid.ts'
+import { createCircuitAutoOpen } from './createCircuitAutoOpen.ts'
+import { createAutoAdvance } from './createAutoAdvance.ts'
+import { createOpenedUnits } from './createOpenedUnits.ts'
+import { createEntryRefs } from './createEntryRefs.ts'
+import { createProgressHighWater } from './createProgressHighWater.ts'
+import { createSwipeHint } from './createSwipeHint.ts'
+import { createSupersetScroll } from './createSupersetScroll.ts'
+import { createListScroll } from './createListScroll.ts'
 
 /** The store's write, read when it runs (a test may put its own in the store). */
 export const storeUpdate: Update = (fn, push) => useStore.getState().update(fn, push)
@@ -45,7 +44,7 @@ function epochBox(): { box: Box<number>; epoch: () => number } {
 
 export function createWorkoutState() {
   const active = useStore.select((s) => s.S.active)
-  // Drawn only while a session runs (Workout.solid.tsx); the last one is kept while the screen goes.
+  // Drawn only while a session runs (Workout.tsx); the last one is kept while the screen goes.
   const A = createMemo<ActiveSession>((prev) => active() ?? (prev as ActiveSession))
   const S = useStore.select((s) => s.S)
   const update = storeUpdate

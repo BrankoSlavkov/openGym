@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show, createSignal, onSettled } from 'solid-js'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import type { NudgeTone, Reminder } from '../../lib/domain-types.ts'
@@ -7,11 +6,11 @@ import { localTZ } from '../../lib/format.ts'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../../lib/nudge.ts'
 import { isOn } from '../../lib/modules.ts'
 import { pushSupported } from '../../lib/push.ts'
-import { CheckinReminderRow } from '../../components/CheckinReminderRow.solid.tsx'
-import { Section, Row, SelectRow, Switch, Button } from '../../components/ui.solid.ts'
+import { CheckinReminderRow } from '../../components/CheckinReminderRow.tsx'
+import { Section, Row, SelectRow, Switch, Button } from '../../components/ui.ts'
 import { useUI } from '../../store/useUI.ts'
-import { sameSession } from '../../data/session.solid.ts'
-import { setPushNotifications, testPushNotification, syncSettingsPush } from '../../data/settings.solid.ts'
+import { sameSession } from '../../data/session.ts'
+import { setPushNotifications, testPushNotification, syncSettingsPush } from '../../data/settings.ts'
 
 // Settings → Reminders: web push, the workout-day reminder and what rides on it.
 export default function NotificationsCard() {

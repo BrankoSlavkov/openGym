@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { For } from 'solid-js'
 import * as stylex from '@stylexjs/stylex'
-import Icon from '../../components/Icon.solid.tsx'
-import { Switch, TextField } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Switch, TextField } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import type { CapKey, CoachAdmin, CoachProvider, Patch } from './types.ts'

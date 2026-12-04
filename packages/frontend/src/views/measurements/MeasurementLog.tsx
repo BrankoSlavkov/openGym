@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { styles } from '../Measurements.styles.ts'
 import { useStore } from '../../store/useStore.ts'
-import DateField from '../../components/DateField.solid.tsx'
-import { Button, NumberField } from '../../components/ui.solid.ts'
+import DateField from '../../components/DateField.tsx'
+import { Button, NumberField } from '../../components/ui.ts'
 import { todayISO } from '../../lib/format.ts'
 import {
   bpProblem,
@@ -18,7 +17,7 @@ import {
   normalizeMeasurementEntry,
   zeroIsReading,
 } from '../../lib/measurements.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { fieldUnit, sameMeasurementState, shownValue, toast, update } from './measurement-view.ts'
 
@@ -214,5 +213,5 @@ function MeasurementLog(props: { sourceDate: string | null; close: () => void })
 }
 
 export function measurementLogSheet(sourceDate: string | null = null) {
-  return openSolidSheet((close) => <MeasurementLog sourceDate={sourceDate} close={close} />)
+  return openSheet((close) => <MeasurementLog sourceDate={sourceDate} close={close} />)
 }

@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // "Lost access?" on the sign-in screen (#584): what to do when no device signs you in any more.
 // In order of how often each one is the answer: a synced passkey, another device that is still
 // signed in, a recovery code from the server's admin, and for whoever runs the server, the
 // server's own command. "I have a code" opens the same redemption a device link has
 // (Passkeys.tsx): a recovery code is redeemed exactly like one. In Solid (migration-plan.md, A5).
 import { For } from 'solid-js'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { openDeviceLinkRedeem } from './passkeys/device-link-redeem.ts'
-import Icon from './Icon.solid.tsx'
-import Button from './Button.solid.tsx'
+import Icon from './Icon.tsx'
+import Button from './Button.tsx'
 
 const STEPS: [string, string, string][] = [
   [
@@ -75,4 +74,4 @@ export function LostAccessSheet(props: { close: () => void }) {
   )
 }
 
-export const openLostAccess = () => openSolidSheet((close) => <LostAccessSheet close={close} />)
+export const openLostAccess = () => openSheet((close) => <LostAccessSheet close={close} />)

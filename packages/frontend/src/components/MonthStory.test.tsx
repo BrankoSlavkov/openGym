@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Your month in openGym (v1.4.5, Solid): the year's stories for one month.
 import { requiredTestValue } from '../test-required.ts'
@@ -6,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI, openMonthStory } from '../lib/wrapped-ui.ts'
-import Wrapped from './Wrapped.solid.tsx'
+import Wrapped from './Wrapped.tsx'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 
 const clone = (
   v: Pick<
@@ -140,7 +139,7 @@ const seed = (over: {
   useStore.setState({ S: st, user: null })
 }
 const S = () => useStore.getState().S
-const render = (view: SolidView) => interact(() => root.render(view))
+const render = (view: TestView) => interact(() => root.render(view))
 const button = (text: string) =>
   [...host.querySelectorAll('button')].find(
     (b) => b.textContent.trim() === text || b.getAttribute('aria-label') === text,

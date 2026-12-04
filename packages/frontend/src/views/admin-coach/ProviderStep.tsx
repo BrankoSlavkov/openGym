@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import { RUNTIME_IDS, TESTING_IDS } from './coach-text.ts'
 import type { CoachAdmin, CoachProvider, Patch, StepSlot, TestResult } from './types.ts'
-import Step from './Step.solid.tsx'
+import Step from './Step.tsx'
 
 interface ProviderStepProps extends StepSlot {
   done: boolean

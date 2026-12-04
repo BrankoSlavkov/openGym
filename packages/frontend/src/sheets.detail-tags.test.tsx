@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vite-plus/test'
-import { detailTags } from './sheets.tsx'
+import { detailTags } from './sheets.ts'
 import { exOr } from './lib/exercises.ts'
 
 // QA 10-06: the bench press showed "Chest" twice on its detail page, once as the body part and

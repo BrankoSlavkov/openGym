@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, runWithOwner } from 'solid-js'
-import { getSharedMedia } from '../../data/community.solid.ts'
+import { getSharedMedia } from '../../data/community.ts'
 
 export function createSharedFile(
   hash: () => string | null | undefined,

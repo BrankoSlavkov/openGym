@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The demo Coach's failure state, end to end, with DEMO forced on, so the chain under test is
 // exactly what the GitHub Pages build ships: a builder throws inside lib/coach-demo.ts's timer →
@@ -14,7 +13,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { apiClient } from '../lib/api-client.ts'
 import { useStore } from '../store/useStore.ts'
 import { interactAsync } from '../test-mount.ts'
-import { POLL_MS } from '../components/coach/create-coach-status.solid.ts'
+import { POLL_MS } from '../components/coach/create-coach-status.ts'
 import * as t from './coach-chat/chat-screen.test-util.ts'
 
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))

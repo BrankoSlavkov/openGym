@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // An exercise's thumbnail, in Solid (migration-plan.md, C2; the React Thumb is in Media.tsx). A still
 // that will not load (offline and never cached, a lapsed session on a gated instance, a CDN hiccup)
 // gets the same neutral tile as an exercise without media, instead of the browser's broken-image
@@ -7,8 +6,8 @@
 import { createMemo, createSignal, Match, Switch } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { figureOf, imgSrc, isCustomEx } from '../lib/exercises.ts'
-import Icon from './Icon.solid.tsx'
-import { CustomThumb } from './CustomThumb.solid.tsx'
+import Icon from './Icon.tsx'
+import { CustomThumb } from './CustomThumb.tsx'
 import { ownMediaId, ownMediaOf, type ThumbExercise } from './media-core.ts'
 
 export type { ThumbExercise } from './media-core.ts'

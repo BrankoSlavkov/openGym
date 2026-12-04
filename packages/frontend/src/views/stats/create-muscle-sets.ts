@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Muscles card's Sets view, a memo per step (migration-plan.md, D5b): an edit of the plan does
 // not read the history again, a new workout not the plan. The reading is muscle-sets-model.ts.
 import { createMemo, type Accessor } from 'solid-js'
@@ -6,7 +5,7 @@ import { isHardSet } from '../../lib/effort.ts'
 import { loadOfWeeklyPlan, loadOfWorkouts } from '../../lib/muscles.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
 import type { ProfileState } from '../../store/useStore.ts'
-import type { MusclePicks } from './create-muscle-picks.solid.ts'
+import type { MusclePicks } from './create-muscle-picks.ts'
 import { hasHardSets, missedMuscles, muscleRow, muscleRows, rowScale, weekAt, workoutsIn } from './muscle-sets-model.ts'
 import { MUSCLE_ROWS, weeksIn } from './muscles.ts'
 import { STATS_FIELDS } from './stats-fields.ts'

@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Explore muscles (Solid): the header and back button, `?m=` opening on a muscle, and the
 // explorer (still React, in an island) following the list-or-cards setting.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import Muscles from './Muscles.solid.tsx'
+import Muscles from './Muscles.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { setNav } from '../lib/nav.ts'

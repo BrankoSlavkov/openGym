@@ -1,6 +1,6 @@
 // The shell's background work (was shell/ShellHooks.tsx, a React island; migration-plan.md, A6):
 // the daily WebDAV copy, the screen wake lock, routine links and the tour offer, each through its
-// Solid primitive. The tour itself is drawn by App.solid.tsx, lazily.
+// Solid primitive. The tour itself is drawn by App.tsx, lazily.
 import { createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'
@@ -16,7 +16,7 @@ import { createTourOffer } from '../primitives/create-tour-offer.ts'
 const openIncoming = (item: Incoming) =>
   'payload' in item
     ? import('../components/routine-share/routine-links.ts').then((m) => m.openRoutinePayload(item.payload))
-    : import('../components/LibraryLink.solid.ts').then((m) => m.openLibraryLink(item.link))
+    : import('../components/LibraryLink.ts').then((m) => m.openLibraryLink(item.link))
 
 export interface ShellWork {
   /** Boot has the profile. */

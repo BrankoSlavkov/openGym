@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ per gym (#988) ============================ */
 // Numbers kept per gym for one exercise (lib/gym-split.ts): the same cable row is 15 kg at one gym
 // and 10 at the other. Per exercise, not per plan, so it writes straight to S.exGym like the
@@ -9,9 +8,9 @@ import { createMemo, createSignal, Show } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { gymsOf, gymLabel } from '../../../lib/gym-inventory.ts'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX } from '../../../lib/gym-split.ts'
-import Toggle from '../../ui/Switch.solid.tsx'
-import { Row } from '../../ui/list.solid.tsx'
-import { TextField } from '../../ui/fields.solid.tsx'
+import Toggle from '../../ui/Switch.tsx'
+import { Row } from '../../ui/list.tsx'
+import { TextField } from '../../ui/fields.tsx'
 import { type Ex, update } from '../shared/store.ts'
 
 export default function GymSplitRow(props: { ex: Ex }) {

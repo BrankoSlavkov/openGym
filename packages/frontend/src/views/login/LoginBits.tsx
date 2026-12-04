@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
-// The pieces every form of the sign-in screen shares (views/Login.solid.tsx, migration-plan.md, A5):
+// The pieces every form of the sign-in screen shares (views/Login.tsx, migration-plan.md, A5):
 // the page's frame with the logo, the identity provider's button, and what the provider said on the
 // way back.
-import { Show, type Element as SolidElement } from 'solid-js'
-import BrandLogo from '../../components/BrandLogo.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
+import { Show, type Element as JSXElement } from 'solid-js'
+import BrandLogo from '../../components/BrandLogo.tsx'
+import Button from '../../components/Button.tsx'
 import { oidcErrorText } from '../../lib/oidc.ts'
 
 const wrap = {
@@ -15,7 +14,7 @@ const wrap = {
   'text-align': 'center',
 } as const
 
-export function LoginFrame(props: { children?: SolidElement }) {
+export function LoginFrame(props: { children?: JSXElement }) {
   return (
     <div class="narrow" style={wrap}>
       {/* The official lockup (assets/logo), not an icon from the app's set. */}

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The session's figures under a debrief, beside the last one of the same name.
 import { createMemo, For, Show } from 'solid-js'
 import { fmtDate, fmtNum } from '../../lib/format.ts'
@@ -8,7 +7,7 @@ import { pcard } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { kfmt } from './format.ts'
 import { typed } from './proposal-data.ts'
-import Tile from './Tile.solid.tsx'
+import Tile from './Tile.tsx'
 
 type Figures = NonNullable<ReturnType<typeof sessionInsights>>
 

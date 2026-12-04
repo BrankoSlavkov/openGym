@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Plan → Schedule → a weekday (v1.3.11): one picker for the whole day. Tapping a routine puts it
 // on the day or takes it off again, so two make a combined day (in the order tapped); "Rest day"
@@ -8,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { dayAssignSheet } from './DayAssignSheet.solid.tsx'
+import { dayAssignSheet } from './DayAssignSheet.tsx'
 import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const clone = (v: ProfileState): ProfileState => JSON.parse(JSON.stringify(v))

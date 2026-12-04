@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { memoryHistory } from '@solidjs/router'
 import { Loading } from '@solidjs/web'
@@ -8,7 +7,7 @@ import { apiClient } from '../lib/api-client.ts'
 import { createAppRouter } from '../router/app-routes.ts'
 import { useStore } from '../store/useStore.ts'
 import { interact, mountRoot } from '../test-mount.ts'
-import { createCalendarCompletionPreference, getCalendar, listTokens, revokeToken } from './index.solid.ts'
+import { createCalendarCompletionPreference, getCalendar, listTokens, revokeToken } from './index.ts'
 
 vi.mock('../lib/api-client.ts', () => ({
   apiClient: vi.fn(),

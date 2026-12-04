@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The end of the detail sheet. The catalogue is community-edited (catalogue/README.md): a wrong
 // muscle or a clumsy step is one tap from an issue that already names the exercise. Then what makes
 // the exercise go away: Merge into… (#656, lib/exercise-merge.ts) moves its history and plans onto
@@ -9,8 +8,8 @@ import { createMemo, Show } from 'solid-js'
 import type { AppState } from '../../../lib/domain-types.ts'
 import { mergePreview } from '../../../lib/exercise-merge.ts'
 import { isCustomEx } from '../../../lib/exercises.ts'
-import Icon from '../../Icon.solid.tsx'
-import { deleteCustomEx, mergeExerciseFlow } from '../CustomExActions.solid.ts'
+import Icon from '../../Icon.tsx'
+import { deleteCustomEx, mergeExerciseFlow } from '../CustomExActions.ts'
 import { type Ex, isMissing, ownEx } from '../shared/store.ts'
 
 export default function DetailEnd(props: { ex: Ex; st: AppState; close: () => void }) {

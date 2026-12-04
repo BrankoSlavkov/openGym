@@ -3,7 +3,7 @@ import { requiredTestValue } from './test-required.ts'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { beginWorkout } from './sheets.tsx'
+import { beginWorkout } from './sheets.ts'
 import { interact } from './test-mount.ts'
 
 // beginWorkout / beginBackfill snapshot S.workoutView onto s.active so the header ⋮ can
@@ -39,5 +39,5 @@ describe('workout view is snapshot onto the active session', () => {
     expect(requiredTestValue(useStore.getState().S.active).workoutView).toBe('cards')
   })
 
-  // A backfilled session snapshots it too: components/sheets/LogPastWorkout.solid.test.tsx.
+  // A backfilled session snapshots it too: components/sheets/LogPastWorkout.test.tsx.
 })

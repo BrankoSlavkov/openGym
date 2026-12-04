@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Reminders (was Settings.push.test.tsx and Settings.nudge.test.tsx, React): what the push
 // switch shows when it opens, the missed-workout nudge, and that a reply arriving after the account
@@ -19,7 +18,7 @@ vi.mock('../../lib/push.ts', () => ({
 const { useStore } = await import('../../store/useStore.ts')
 const { useUI } = await import('../../store/useUI.ts')
 const push = await import('../../lib/push.ts')
-const { default: NotificationsCard } = await import('./NotificationsCard.solid.tsx')
+const { default: NotificationsCard } = await import('./NotificationsCard.tsx')
 
 let host: HTMLDivElement, root: TestRoot, toast: ReturnType<typeof vi.fn<(msg: string) => void>>
 const mounted: TestRoot[] = []

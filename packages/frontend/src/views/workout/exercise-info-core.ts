@@ -1,5 +1,5 @@
 // What the full layouts show between an exercise's name and its sets, worked out for the React part
-// (ExerciseInfo.tsx) and the Solid one (ExerciseInfo.solid.tsx): tags, notes and the progression line.
+// (ExerciseInfo.tsx) and the Solid one (ExerciseInfo.tsx): tags, notes and the progression line.
 import { betterWeight } from '../../lib/exercises.ts'
 import { bestWeightFor, effortOf, pinnedNoteFor, exNoteFor } from '../../lib/history.ts'
 import { exerciseNameText, fmtNum } from '../../lib/format.ts'
@@ -9,7 +9,7 @@ import { isWarmupRow, isSideSet } from '../../lib/workout-model.ts'
 import { MUSCLE_NAME } from '../../lib/muscles.ts'
 import { gymNoteFor } from '../../lib/journal.ts'
 import { tempoOf, guideReps } from '../../lib/tempo.ts'
-import type { TempoGuideOptions } from '../../components/tempo/TempoGuide.solid.tsx'
+import type { TempoGuideOptions } from '../../components/tempo/TempoGuide.tsx'
 import type { BlockCtx } from './block-ctx.ts'
 
 export function exerciseInfo(ctx: BlockCtx) {

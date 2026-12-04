@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // Which lift a Tools card works from, and its 1RM: from the log until you type your own (was
 // useLift in Tools.tsx; migration-plan.md, C5). Each card has its own.
 import { createMemo, createSignal, untrack, type Accessor } from 'solid-js'
 import { best1RM, formulaOf } from '../../lib/onerm.ts'
 import { dropGrid } from '../../lib/plates.ts'
 import { currentDbLoad } from '../../lib/dumbbells.ts'
-import { exercisePicker } from '../../components/sheets/solid-sheets-lazy.ts'
+import { exercisePicker } from '../../components/sheets/sheets-lazy.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import type { LiftOption } from './tools-model.ts'
 

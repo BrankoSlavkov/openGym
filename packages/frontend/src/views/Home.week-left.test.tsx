@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -6,11 +5,11 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import { todayISO, isoOf } from '../lib/format.ts'
-import Home from './Home.solid.tsx'
+import Home from './Home.tsx'
 import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
   goalSheet: vi.fn(),

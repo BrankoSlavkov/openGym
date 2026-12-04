@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
-import { SmokeCounter } from './smoke.solid.tsx'
+import { SmokeCounter } from './smoke.tsx'
 
 let dispose: (() => void) | undefined
 afterEach(() => {

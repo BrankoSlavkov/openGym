@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // How hard a cardio set felt, on its row, in Solid (migration-plan.md, E1): "Rate it" until rated,
 // then "RPE 7" tinted like other effort values; the tap goes to the caller.
@@ -9,7 +8,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { unmountAll } from './sheets/top-sheet.test-util.ts'
 import { drawInto } from './workout-pieces/draw.test-util.ts'
-import CardioEffortChip from './CardioEffortChip.solid.tsx'
+import CardioEffortChip from './CardioEffortChip.tsx'
 
 const mounted: TestRoot[] = []
 afterEach(() => unmountAll(mounted))

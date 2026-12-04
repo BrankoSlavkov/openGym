@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // "Your year in openGym": the year as full-screen stories, tap or swipe through, every card a
 // picture to share. In Solid (migration-plan.md, A6; was Wrapped.tsx). Loaded only when opened
-// (WrappedLayer.solid.tsx), so the rest of the year it costs nothing. The numbers come from
+// (WrappedLayer.tsx), so the rest of the year it costs nothing. The numbers come from
 // lib/wrapped.js, the words from lib/wrapped-cards.js, the pictures are drawn on the device by the
 // same layout (wrapped/wrapped-image.ts). Nothing is sent anywhere.
 //
@@ -15,11 +14,11 @@ import type { StoryCard } from '../lib/wrapped-cards.ts'
 import { monthLabel } from '../lib/month-story.ts'
 import { sx } from '../solid/sx.ts'
 import { styles as x } from './Wrapped.styles.ts'
-import Icon from './Icon.solid.tsx'
-import WrappedCard from './wrapped/WrappedCard.solid.tsx'
-import { createWrapped } from './wrapped/create-wrapped.solid.ts'
+import Icon from './Icon.tsx'
+import WrappedCard from './wrapped/WrappedCard.tsx'
+import { createWrapped } from './wrapped/create-wrapped.ts'
 import { wrappedCardImage } from './wrapped/wrapped-image.ts'
-import { shareCardSheet } from './sheets/solid-sheets-lazy.ts'
+import { shareCardSheet } from './sheets/sheets-lazy.ts'
 
 export default function Wrapped() {
   const w = createWrapped()

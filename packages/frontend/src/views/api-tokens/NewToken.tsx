@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The new-token sheet (Settings → API tokens): a name, what it may do and for how long, then the
 // token itself, shown this once.
 import { createSignal, Show, untrack } from 'solid-js'
@@ -6,10 +5,10 @@ import type { TokenScopes, TokensCreate200 } from '../../generated/models/index.
 import { useUI } from '../../store/useUI.ts'
 import { copyText } from '../../lib/clipboard.ts'
 import { errText, seesNothing } from '../../lib/api-tokens-core.ts'
-import { createToken } from '../../data/index.solid.ts'
-import { Section, Button, TextField } from '../../components/ui.solid.ts'
-import ScopeSection from './ScopeSection.solid.tsx'
-import EndsRow from './EndsRow.solid.tsx'
+import { createToken } from '../../data/index.ts'
+import { Section, Button, TextField } from '../../components/ui.ts'
+import ScopeSection from './ScopeSection.tsx'
+import EndsRow from './EndsRow.tsx'
 
 export default function NewToken(props: {
   close: () => void

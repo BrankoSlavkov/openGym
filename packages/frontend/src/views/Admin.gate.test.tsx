@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vite-plus/test'
-import { RouterBridge } from '../router/RouterBridge.solid.tsx'
+import { RouterBridge } from '../router/RouterBridge.tsx'
 import { createAppRouter } from '../router/app-routes.ts'
 import { appHashHistory } from '../router/app-history.ts'
 import { createBridgeStore } from '../router/location-store.ts'
 import { setNav } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
-import { RoutePage } from '../shell/Page.solid.tsx'
+import { RoutePage } from '../shell/Page.tsx'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let root: TestRoot | undefined

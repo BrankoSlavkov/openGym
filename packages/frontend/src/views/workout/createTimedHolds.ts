@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useTimedHolds (timed-holds.ts): starts holds and hands them back to their rows;
 // binds the chain's hooks and a hold restored after a reload as the screen mounts (bindAuto first,
 // then bindWork, as the React screen does), and takes the chain's hooks back as it goes.

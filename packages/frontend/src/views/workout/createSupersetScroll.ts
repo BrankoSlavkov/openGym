@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useSupersetScroll (superset-scroll.ts): the next member of a superset comes into
 // view after a tick. Runs whenever the marker, the superset, the layout or the number of exercises
 // changes; returns the marker's last index, which workout-edits.ts moveUnitAt writes as well.

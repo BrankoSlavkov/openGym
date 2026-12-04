@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid Focus view: what the card says, and cardio, carries and an exercise's own unit.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { typeInto } from '../components/sheets/top-sheet.test-util.ts'
 import type { SetRow } from '../lib/domain-types.ts'
 import { useStore } from '../store/useStore.ts'
@@ -30,7 +29,7 @@ import { setAt } from './focus/focus-screen.test-util.ts'
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 afterEach(cleanUp)
 
 const BIKE = '2138' // stationary bike: a level

@@ -249,7 +249,7 @@ export const selectorStyles = stylex.create({
     listStyle: 'none',
     padding: '0',
   },
-  /* Your own kit (components/KitChips.solid.tsx): the chips, then a field with a plus to name a new one. */
+  /* Your own kit (components/KitChips.tsx): the chips, then a field with a plus to name a new one. */
   kitAddInput: {
     flex: '1',
     minWidth: '0',

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* Redeeming a code on the device being added (migration-plan.md, D1; was DeviceLinkRedeemSheet in
    Passkeys.tsx): it creates a passkey of its own, and that passkey signs it in. The code comes from the
    link's ?link= (the store holds it, see boot()) or is typed. A code from a link is checked as the
@@ -20,14 +19,14 @@ import { useStore } from '../../store/useStore.ts'
 import { webauthnOK, createPasskey } from '../../lib/api.ts'
 import { errorInfo } from '../../lib/error-info.ts'
 import { deviceLabel } from '../../lib/device-link.ts'
-import { accountScope, deviceLinkOptions, deviceLinkVerify } from '../../data/account-auth.solid.ts'
-import { askAddDeviceData } from '../sheets/solid-sheets-lazy.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { accountScope, deviceLinkOptions, deviceLinkVerify } from '../../data/account-auth.ts'
+import { askAddDeviceData } from '../sheets/sheets-lazy.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 import { toast } from '../password/password-core.ts'
 import { codeStyle, errStyle } from '../password/password-fields.ts'
 import { CHALLENGE_FRESH_MS, dismissed, passkeyError, signedInUser, type CheckedCode } from './passkeys-core.ts'
-import { RedeemIntro, RedeemWarning } from './RedeemWords.solid.tsx'
+import { RedeemIntro, RedeemWarning } from './RedeemWords.tsx'
 
 export function DeviceLinkRedeemSheet(props: { close: () => void }) {
   const user = useStore.select((s) => s.user)
@@ -153,4 +152,4 @@ export function DeviceLinkRedeemSheet(props: { close: () => void }) {
   )
 }
 
-export const openDeviceLinkRedeemSheet = () => openSolidSheet((close) => <DeviceLinkRedeemSheet close={close} />)
+export const openDeviceLinkRedeemSheet = () => openSheet((close) => <DeviceLinkRedeemSheet close={close} />)

@@ -12,12 +12,13 @@ const { api, toast, sheetAsk } = vi.hoisted(() => ({ api: vi.fn(), toast: vi.fn(
 vi.mock('../lib/api.ts', () => ({ api }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 // The question an adoption resumed by the store itself asks (resumeAdoption, checkRev, Sync now).
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: (...a: Parameters<NonNullable<typeof sheetAsk>>) => sheetAsk(...a) }))
+vi.mock('../sheets.ts', () => ({
+  askAddDeviceData: (...a: Parameters<NonNullable<typeof sheetAsk>>) => sheetAsk(...a),
+}))
 
 // A fresh store per test: what the module keeps outside the state (the sign-in hold, whose copy it
 // last saw) is not reset by setState, and shuffled tests would see another test's leftovers.
 let { DEF, hasData, useStore } = await import('./useStore.ts')
-
 
 const routine = (id: string) => ({ id, name: id, ex: [] })
 const workout = (id: string, d: string = '2026-09-01') => ({ id, d, start: 1, entries: [] })
@@ -80,7 +81,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     const S = useStore.getState().S
     expect(S.unit).toBe('lb')
     expect(S.restSec).toBe(60)
-    expect(S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1'])
+    expect(S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1'])
     expect(S.routines.map((x) => x.id)).toEqual(['r1'])
     expect(S.active).toMatchObject({ id: 'running' }) // the in-progress session stays with the device
     expect(puts()).toHaveLength(0)
@@ -98,13 +99,15 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     // the profile's plan, with the device's day added where the profile had nothing planned
     expect(S.unit).toBe('lb')
     expect(S.week).toEqual({ 1: ['r1'], 2: ['rg'] })
-    expect(S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1', 'w9'])
+    expect(S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1', 'w9'])
     expect(
-      S.routines.map((x) => x.id).sort((a: unknown, b: unknown) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+      S.routines
+        .map((x) => x.id)
+        .sort((a: unknown, b: unknown) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
     ).toEqual(['r1', 'rg'])
     expect(puts()).toHaveLength(1)
     expect(puts()[0].baseRev).toBe(4)
-    expect(puts()[0].state.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1', 'w9'])
+    expect(puts()[0].state.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1', 'w9'])
     expect(sync().rev).toBe(5)
   })
 
@@ -127,7 +130,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(ask).not.toHaveBeenCalled()
     expect(puts()).toHaveLength(1)
     expect(puts()[0].baseRev).toBeUndefined() // a deliberate replace of an empty profile
-    expect(puts()[0].state.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w9'])
+    expect(puts()[0].state.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w9'])
     expect(useStore.getState().S.unit).toBe('kg')
   })
 
@@ -162,7 +165,15 @@ describe('adoptProfile — sign-in takes the server profile', () => {
           bp: 'back',
           eq: '',
           custom: true as const,
-          media: { kind: 'image' as const, hash: 'a'.repeat(64), mime: 'image/webp', size: 3, width: 8, height: 6, at: 1 },
+          media: {
+            kind: 'image' as const,
+            hash: 'a'.repeat(64),
+            mime: 'image/webp',
+            size: 3,
+            width: 8,
+            height: 6,
+            at: 1,
+          },
         },
       ],
     }
@@ -172,19 +183,22 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     api.mockResolvedValueOnce({ ok: true, rev: 1 })
     await useStore.getState().adoptProfile(vi.fn())
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.customEx.map((c: import("../lib/domain-types.ts").CustomExercise) => c.id)).toEqual(['c1'])
+    expect(puts()[0].state.customEx.map((c: import('../lib/domain-types.ts').CustomExercise) => c.id)).toEqual(['c1'])
     expect(puts()[0].state.customEx[0].media.hash).toBe('a'.repeat(64))
     expect(sync().rev).toBe(1)
   })
 
   it('the first pull after a profile was created pushes a copy holding only custom exercises', async () => {
-    signedIn({ ...clone(DEF), _ts: 900, customEx: [{ id: 'c1', n: 'sandbag carry', bp: 'back',
-          eq: '', custom: true }] })
+    signedIn({
+      ...clone(DEF),
+      _ts: 900,
+      customEx: [{ id: 'c1', n: 'sandbag carry', bp: 'back', eq: '', custom: true }],
+    })
     api.mockResolvedValueOnce({ state: null, rev: 0 })
     api.mockResolvedValueOnce({ ok: true, rev: 1 })
     await useStore.getState().pullState()
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.customEx.map((c: import("../lib/domain-types.ts").CustomExercise) => c.id)).toEqual(['c1'])
+    expect(puts()[0].state.customEx.map((c: import('../lib/domain-types.ts').CustomExercise) => c.id)).toEqual(['c1'])
   })
 
   it('alwaysAsk: moves the device data into an empty profile once the user says so', async () => {
@@ -195,11 +209,15 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
     expect(ask).toHaveBeenCalledTimes(1)
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w9'])
+    expect(puts()[0].state.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w9'])
   })
 
   it('alwaysAsk: the account this copy already belongs to is not asked about its own data', async () => {
-    useStore.setState({ S: clone(guest), ready: true, sync: { ...useStore.getState().sync, offline: false, pending: false, lastSynced: 0 } })
+    useStore.setState({
+      S: clone(guest),
+      ready: true,
+      sync: { ...useStore.getState().sync, offline: false, pending: false, lastSynced: 0 },
+    })
     localStorage.setItem('gym_owner', 'user-1')
     useStore.getState().setUser({ id: 'user-1', name: 'Ana' })
     api.mockResolvedValueOnce({ state: null, rev: 0 })
@@ -208,7 +226,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
     expect(ask).not.toHaveBeenCalled()
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w9'])
+    expect(puts()[0].state.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w9'])
   })
 })
 
@@ -258,7 +276,10 @@ describe('revision check on resume', () => {
     window.dispatchEvent(new Event('online'))
     await new Promise((r) => setTimeout(r, 10))
     expect(paths()).toEqual(['/api/data/rev', '/api/data'])
-    expect(useStore.getState().S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1', 'w2'])
+    expect(useStore.getState().S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual([
+      'w1',
+      'w2',
+    ])
     expect(sync().rev).toBe(2)
   })
 
@@ -269,7 +290,7 @@ describe('revision check on resume', () => {
     window.dispatchEvent(new Event('online'))
     await new Promise((r) => setTimeout(r, 0))
     expect(useStore.getState().sync.offline).toBe(true)
-    expect(useStore.getState().S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1'])
   })
 })
 
@@ -279,7 +300,10 @@ describe('web sign-in: nothing syncs while the question is open', () => {
   it('no pull, push or revision check before the answer; Keep takes the server copy as it is then', async () => {
     signedIn(clone(guest), { user: null })
     useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
-    expect(JSON.parse(requiredTestValue(localStorage.getItem('gym_adopt')))).toMatchObject({ uid: 'user-1', rejoined: false })
+    expect(JSON.parse(requiredTestValue(localStorage.getItem('gym_adopt')))).toMatchObject({
+      uid: 'user-1',
+      rejoined: false,
+    })
     let answer: ((value: boolean) => void) | undefined
     const ask = vi.fn(
       () =>
@@ -305,7 +329,10 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     requiredTestValue(answer)(false)
     await done
     expect(puts()).toHaveLength(0)
-    expect(useStore.getState().S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1', 'w-other'])
+    expect(useStore.getState().S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual([
+      'w1',
+      'w-other',
+    ])
     expect(sync().rev).toBe(5)
     expect(localStorage.getItem('gym_adopt')).toBeNull()
   })
@@ -324,7 +351,7 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     await useStore.getState().resumeAdoption(ask)
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
     expect(puts()).toHaveLength(0)
-    expect(useStore.getState().S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1'])
     expect(localStorage.getItem('gym_adopt')).toBeNull()
   })
 })
@@ -344,7 +371,7 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
     await vi.waitFor(() => expect(localStorage.getItem('gym_adopt')).toBeNull())
     await settle()
     expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
-    expect(useStore.getState().S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1'])
     expect(useStore.getState().sync.status).not.toBe('held')
   })
 
@@ -379,10 +406,13 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
     api.mockResolvedValueOnce({ ok: true, rev: 5 })
     await useStore.getState().syncNow()
     expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 })) // w9 only
-    expect(useStore.getState().S.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1', 'w-later'])
+    expect(useStore.getState().S.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual([
+      'w1',
+      'w-later',
+    ])
     const put = puts().at(-1)
     expect(put.baseRev).toBe(4)
-    expect(put.state.workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toEqual(['w1', 'w-later'])
+    expect(put.state.workouts.map((w: import('../lib/domain-types.ts').Workout) => w.id)).toEqual(['w1', 'w-later'])
     expect(put.state.unit).toBe('lb') // the profile's settings
   })
 })

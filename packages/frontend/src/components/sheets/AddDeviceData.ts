@@ -1,5 +1,5 @@
 import type { LocalExtras } from '../../lib/sync-merge.ts'
-import { confirmSheet } from './ConfirmSheet.solid.tsx'
+import { confirmSheet } from './ConfirmSheet.tsx'
 import { addDeviceDataMessage, addDeviceSetupMessage } from './add-device-text.ts'
 
 // Asked in the Solid confirm sheet (migration-plan.md, B1); the words are in add-device-text.ts.

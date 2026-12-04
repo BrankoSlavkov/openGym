@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A big video is made smaller on the device before it is kept (lib/video-shrink.js): the picker
 // hands the ingest the smaller clip, shows how far it got, and says so when even that is too big.
@@ -35,7 +34,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 
-import CustomMediaField from './CustomMediaField.solid.tsx'
+import CustomMediaField from './CustomMediaField.tsx'
 import { busyText, mediaErrorText } from './media-picker-core.ts'
 
 const video = (size: number) => new File([new Uint8Array(size)], 'a.mp4', { type: 'video/mp4' })

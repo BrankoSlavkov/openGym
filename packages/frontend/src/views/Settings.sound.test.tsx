@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import AlertsPage from './settings/AlertsPage.solid.tsx'
+import AlertsPage from './settings/AlertsPage.tsx'
 import { useStore } from '../store/useStore.ts'
 import { unlock } from '../lib/sound.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

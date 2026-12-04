@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // What the Coach sees, in Solid (migration-plan.md, C6): the switches write S.coach.share, web
 // research needs the admin, and the intake's rows switch the same categories.
@@ -6,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 import { DEF, useStore } from '../store/useStore.ts'
-import CoachSeesSection from './CoachSees.solid.tsx'
-import OptionalRows from './coach-sees/OptionalRows.solid.tsx'
+import CoachSeesSection from './CoachSees.tsx'
+import OptionalRows from './coach-sees/OptionalRows.tsx'
 
 let host: HTMLDivElement, root: TestRoot
 beforeEach(() => {

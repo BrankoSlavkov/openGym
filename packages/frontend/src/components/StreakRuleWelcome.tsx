@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal } from 'solid-js'
 import type { StreakRuleId } from '../lib/domain-types.ts'
 import { NEW_PROFILE_RULE, setStreakRule } from '../lib/streak-rule.ts'
 import { sx } from '../solid/sx.ts'
 import { useStore } from '../store/useStore.ts'
 import { styles } from './StreakRule.styles.ts'
-import { RuleOptions } from './StreakRuleOptions.solid.tsx'
-import { Button } from './ui.solid.ts'
+import { RuleOptions } from './StreakRuleOptions.tsx'
+import { Button } from './ui.ts'
 
 /**
  * A new profile's first pick (S.streakRuleAsk, set by freshState): on Home until answered, Gentle

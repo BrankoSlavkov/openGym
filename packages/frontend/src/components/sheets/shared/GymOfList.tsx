@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's: in Solid
 // (migration-plan.md, B1; the rules are in gym-list-core.ts; the React one went in B7). Shown
 // only with gyms set up; `exId` narrows the copy to that exercise's machine stack.
@@ -6,9 +5,9 @@ import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { activeGym, gymLabel } from '../../../lib/gym-inventory.ts'
 import type { EquipProfile } from '../../../lib/domain-types.ts'
-import Icon from '../../Icon.solid.tsx'
-import { confirmSheet } from '../ConfirmSheet.solid.tsx'
-import { menuSheet } from '../MenuSheet.solid.tsx'
+import Icon from '../../Icon.tsx'
+import { confirmSheet } from '../ConfirmSheet.tsx'
+import { menuSheet } from '../MenuSheet.tsx'
 import { copyConfirmText, copyListFrom, copySources, type InventoryKind } from './gym-list-core.ts'
 
 export default function GymOfList(props: { kind: InventoryKind; exId?: string | null }) {

@@ -1,27 +1,26 @@
-/** @jsxImportSource @solidjs/web */
 // An exercise's settings in a routine, a workout or freestyle: sets, reps, weight, rests, warm-ups,
 // the set type, the gear and the progression rule (migration-plan.md, B7; was ExConfigSheet.tsx).
-// The state and save are ex-config/create-ex-config.solid.ts, the slot it saves ex-config/config-save.ts;
+// The state and save are ex-config/create-ex-config.ts, the slot it saves ex-config/config-save.ts;
 // everything that decides what is lifted next stays in lib/ (progression, warm-up ramp, targets).
 import { Show } from 'solid-js'
 import type { SlotCfg } from '../../lib/history.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import WarmupConfig from '../WarmupConfig.solid.tsx'
-import ProgressionFields from './config/ProgressionFields.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import WarmupConfig from '../WarmupConfig.tsx'
+import ProgressionFields from './config/ProgressionFields.tsx'
 import { profileRule } from '../../lib/progression.ts'
 import type { Freestyle } from './config/progression-core.ts'
-import BackupsRow from './ex-config/BackupsRow.solid.tsx'
-import BodyRows from './ex-config/BodyRows.solid.tsx'
-import BwFields from './ex-config/BwFields.solid.tsx'
-import ConfigEnd from './ex-config/ConfigEnd.solid.tsx'
-import ConfigHead from './ex-config/ConfigHead.solid.tsx'
-import { createExConfig, type ExConfigSetup } from './ex-config/create-ex-config.solid.ts'
-import GearFields from './ex-config/GearFields.solid.tsx'
-import MainFields from './ex-config/MainFields.solid.tsx'
-import PyramidFields from './ex-config/PyramidFields.solid.tsx'
-import RestRows from './ex-config/RestRows.solid.tsx'
-import SetTypeFields from './ex-config/SetTypeFields.solid.tsx'
+import BackupsRow from './ex-config/BackupsRow.tsx'
+import BodyRows from './ex-config/BodyRows.tsx'
+import BwFields from './ex-config/BwFields.tsx'
+import ConfigEnd from './ex-config/ConfigEnd.tsx'
+import ConfigHead from './ex-config/ConfigHead.tsx'
+import { createExConfig, type ExConfigSetup } from './ex-config/create-ex-config.ts'
+import GearFields from './ex-config/GearFields.tsx'
+import MainFields from './ex-config/MainFields.tsx'
+import PyramidFields from './ex-config/PyramidFields.tsx'
+import RestRows from './ex-config/RestRows.tsx'
+import SetTypeFields from './ex-config/SetTypeFields.tsx'
 import type { Ex } from './shared/store.ts'
 
 interface ExConfigProps {
@@ -119,7 +118,7 @@ export const exConfigSheet = (
   saveLabel?: string,
   opts: { backups?: boolean; freestyle?: Freestyle | null } = {},
 ) =>
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <ExConfig
       setup={{
         ex,

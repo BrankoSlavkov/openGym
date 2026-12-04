@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // The load, in the exercise's unit, stepped by its increment or over the weights you own.
-import type { Focus } from './create-focus.solid.ts'
-import FocusStepper from './FocusStepper.solid.tsx'
+import type { Focus } from './create-focus.ts'
+import FocusStepper from './FocusStepper.tsx'
 
 export default function LoadStepper(props: {
   f: Focus

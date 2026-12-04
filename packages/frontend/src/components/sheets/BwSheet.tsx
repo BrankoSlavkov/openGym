@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ body weight ============================ */
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
 // (Settings → Units, lib/weigh-ins.ts) picks the one the charts and the trend use. `edit` opens
@@ -18,15 +17,15 @@ import {
   readingsOf,
   timeOf,
 } from '../../lib/weigh-ins.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { useStore } from '../../store/useStore.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import BwRecent from './bw/BwRecent.solid.tsx'
-import BwWhen from './bw/BwWhen.solid.tsx'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import BwRecent from './bw/BwRecent.tsx'
+import BwWhen from './bw/BwWhen.tsx'
 import { bwTooHeavy } from './shared/body-weight.ts'
 import { S, toast, update } from './shared/store.ts'
-import WeightInput from './WeightInput.solid.tsx'
+import WeightInput from './WeightInput.tsx'
 
 export interface BwOptions {
   /** The check-in before a workout: locked, with "Start without weighing in". */
@@ -92,7 +91,7 @@ function BwSheet(props: BwOptions & { close: () => void }) {
   return (
     <>
       {/* This sheet opens `locked` — swipe/backdrop/Escape/Android-back all no-op on it (see
-        Modals.solid.tsx) so an accidental tap on "Start" can't be walked back by reflex the way
+        Modals.tsx) so an accidental tap on "Start" can't be walked back by reflex the way
         every other sheet in the app can. The two buttons below already cover leaving it
         deliberately; this is the same close a normal sheet gets everywhere else, just
         opted back in explicitly instead of by omission. Plain close() — no onDone, no
@@ -153,5 +152,5 @@ function BwSheet(props: BwOptions & { close: () => void }) {
 }
 
 export function bwSheet(opts: BwOptions = {}) {
-  return openSolidSheet((close) => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
+  return openSheet((close) => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
 }

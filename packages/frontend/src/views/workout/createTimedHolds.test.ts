@@ -13,7 +13,7 @@ vi.mock('../../lib/sound.ts', () => ({
 }))
 const { useStore } = await import('../../store/useStore.ts')
 const { useUI } = await import('../../store/useUI.ts')
-const { createTimedHolds } = await import('./createTimedHolds.solid.ts')
+const { createTimedHolds } = await import('./createTimedHolds.ts')
 const { mountPrimitive } = await import('./primitive.test-util.ts')
 const { live, startSession, timedEntry, update } = await import('./workout-hooks.test-util.ts')
 

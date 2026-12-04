@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Data → Delete workouts only: what goes is said first, the backup is the first button,
 // only the training log goes (all of it, or before a date), and Undo brings it back.
@@ -7,7 +6,7 @@ import type { Workout } from '../lib/domain-types.ts'
 import { interact, interactAsync, type TestRoot } from '../test-mount.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { deleteWorkoutsSheet, loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { deleteWorkoutsSheet, loadSheets } from './sheets/sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const iso = (n: number) => {
@@ -32,7 +31,7 @@ const button = (start: string) => {
 const status = () => host.querySelector<HTMLElement>('[role="status"]')?.textContent ?? ''
 
 beforeAll(async () => {
-  await loadSolidSheets()
+  await loadSheets()
 })
 beforeEach(() => {
   onBackup.mockReset()

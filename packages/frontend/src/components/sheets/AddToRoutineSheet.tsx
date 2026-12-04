@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ add to routine ============================ */
 // Pick a routine for an exercise, then its sets, reps and weight in the exercise config (still React,
 // B7). migration-plan.md, B1; was AddToRoutineSheet.tsx.
@@ -9,10 +8,10 @@ import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { nav } from '../../lib/nav.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../../lib/glyphs.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
-import { exConfigSheet } from './ExConfigSheet.solid.tsx'
+import Icon from '../Icon.tsx'
+import { exConfigSheet } from './ExConfigSheet.tsx'
 import { type Ex, S, toast, update } from './shared/store.ts'
 
 function pick(ex: Ex, rid: string, close: () => void) {
@@ -79,4 +78,4 @@ function AddToRoutine(props: { ex: Ex; close: () => void }) {
   )
 }
 
-export const addToRoutineSheet = (ex: Ex) => openSolidSheet((close) => <AddToRoutine ex={ex} close={close} />)
+export const addToRoutineSheet = (ex: Ex) => openSheet((close) => <AddToRoutine ex={ex} close={close} />)

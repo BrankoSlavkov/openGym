@@ -1,7 +1,7 @@
 // The set Focus shows of each exercise when it is not the next one to do (a dot, a chevron, Skip):
 // entry index to set index. Moving, removing and adding exercises change the indexes, so the
 // workout bumps an epoch then, and pointers kept under an older one count as none
-// (FocusView.solid.tsx).
+// (FocusView.tsx).
 import type { LiveEntry } from '../workout-block-types.ts'
 
 export interface FocusPointers {

@@ -4,7 +4,7 @@ Instructions for coding agents (Codex, Claude Code or any other) working in this
 
 1. Read **CLAUDE.md** (project map, commands, rules) and **FORK.md** (this is a web-only,
    English-only fork; what is removed and why). Their rules apply to every agent, not only Claude.
-2. The frontend is being migrated from React to **Solid 2**. **migration-plan.md** is the plan, the
+2. The frontend uses **Solid 2**. **migration-plan.md** is the plan, the
    log and the list of work packages. Pick a package from its "Handoff: work packages" section; each
    one says its branch, its scope, the files it may touch and how it is checked. Update the plan's
    status column and log when a package lands.
@@ -21,7 +21,8 @@ Instructions for coding agents (Codex, Claude Code or any other) working in this
    - `packages/frontend/src/generated` is a git-ignored symlink to the current generated API client.
      Leave it alone: never `git checkout` or `git add -f` it. Pointing it back at an old client makes
      the next typecheck generate another copy (`src/.generated-*`).
-   - Solid files are `*.solid.tsx` / `*.solid.ts` with `/** @jsxImportSource @solidjs/web */` first.
-     A test that exercises Solid reactivity needs `// @vitest-environment happy-dom`.
+   - Use `.tsx` for JSX and `.ts` for other TypeScript. The frontend defaults to Solid JSX. A test
+     that exercises Solid reactivity needs `// @vitest-environment happy-dom`. See
+     [CONVERTING.md](packages/frontend/CONVERTING.md) for bringing upstream UI changes into Solid.
 4. Commit messages end with a `Co-Authored-By:` line for the agent that wrote the change. Do not push
    or merge unless the person running you asks.

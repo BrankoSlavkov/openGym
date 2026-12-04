@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { reminderOf } from '../lib/checkin-reminder.ts'
-import { Row } from './ui.solid.ts'
+import { Row } from './ui.ts'
 import { checkinReminderSheet } from './sheets/settings-sheets-lazy.ts'
 
 /** The row in Settings → Notifications. */

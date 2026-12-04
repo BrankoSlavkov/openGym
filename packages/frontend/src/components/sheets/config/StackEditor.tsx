@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A machine's own weight stack (issue #688, lib/dumbbells.ts), in Solid (migration-plan.md, B3): the
 // weights its pin really selects, for this exercise everywhere. With a list, progression, deloads,
 // warm-ups, drops and the + and − buttons land on these instead of on the increment, like the
@@ -12,12 +11,12 @@ import { fmtPlate } from '../../../lib/format.ts'
 import { nameIn } from '../../../lib/a11y-name.ts'
 import { stackOf } from '../../../lib/dumbbells.ts'
 import type { WeightUnit } from '../../../lib/domain-types.ts'
-import Icon from '../../Icon.solid.tsx'
-import Button from '../../Button.solid.tsx'
-import NumberField from '../../ui/NumberField.solid.tsx'
-import GymOfList from '../shared/GymOfList.solid.tsx'
+import Icon from '../../Icon.tsx'
+import Button from '../../Button.tsx'
+import NumberField from '../../ui/NumberField.tsx'
+import GymOfList from '../shared/GymOfList.tsx'
 import type { Ex } from '../shared/store.ts'
-import WeightListPaste from './WeightListPaste.solid.tsx'
+import WeightListPaste from './WeightListPaste.tsx'
 import { fillStack, saveStack, typedWeight } from './weight-list-core.ts'
 
 const rowStyle = { gap: '8px', 'margin-bottom': '8px' }

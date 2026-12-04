@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The badge row of the Solid Focus card: which set, what is prescribed, the plan it differs from,
 // the plates to load, and an exercise kept out of progression.
 import { createMemo, For, Show } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
+import type { Focus } from './create-focus.ts'
 import { planBadge, plateBadge, prescriptionBadges } from './focus-text.ts'
 
 export default function Prescription(props: { f: Focus }) {

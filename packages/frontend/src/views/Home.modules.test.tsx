@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -7,11 +6,11 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { presetModules } from '../lib/modules.ts'
-import Home from './Home.solid.tsx'
+import Home from './Home.tsx'
 import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
   goalSheet: vi.fn(),
@@ -35,7 +34,18 @@ afterEach(() => {
 })
 
 const today = new Date().toISOString().slice(0, 10)
-const mountWith = (modules: Partial<Record<"body"|"effort"|"plates"|"coach"|"strength"|"videos"|"health"|"motivation"|"community",boolean>>|null|undefined, extra = {}) => {
+const mountWith = (
+  modules:
+    | Partial<
+        Record<
+          'body' | 'effort' | 'plates' | 'coach' | 'strength' | 'videos' | 'health' | 'motivation' | 'community',
+          boolean
+        >
+      >
+    | null
+    | undefined,
+  extra = {},
+) => {
   useStore.setState((s) => ({
     S: legacyProfileFixture({
       ...requiredTestValue(s.S),

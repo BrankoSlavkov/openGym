@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import * as api from '../generated/fetch.ts'
 import { allowAi, consentTarget, hasAiConsent, type ConsentTarget } from '../lib/coach-consent.ts'
-import { dataAction, dataQuery, sessionSignal } from './session.solid.ts'
+import { dataAction, dataQuery, sessionSignal } from './session.ts'
 
 export const getCoachStatus = dataQuery('/api/coach/status', (signal) => api.getCoachStatus({ signal }))
 export const getCoachCohort = dataQuery('/api/coach/cohort', (signal) => api.getCoachCohort({ signal }))

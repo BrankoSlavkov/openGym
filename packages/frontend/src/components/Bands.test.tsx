@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The band chips in Solid (migration-plan.md, E1; the same cases as Bands.test.tsx): the chips under
 // a set pick and unpick bands, and with no bands yet the one chip opens the editor.
@@ -8,11 +7,11 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { BandChips } from './Bands.solid.tsx'
-import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { BandChips } from './Bands.tsx'
+import { loadSheets } from './sheets/sheets-lazy.ts'
 
 // The editor opens from the lazy sheet chunk; loaded ahead, it opens in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 let root: TestRoot, host: HTMLDivElement
 const mount = (view: () => import('@solidjs/web').JSX.Element) => {

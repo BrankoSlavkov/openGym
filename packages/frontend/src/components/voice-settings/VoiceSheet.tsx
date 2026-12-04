@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { For, createSignal } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { listVoices, pickedVoice, setPickedVoice, voiceLabel } from '../../lib/speech.ts'
 import { sampleCue } from '../../lib/spoken-cues.ts'
 import { sampleLine } from '../../lib/voice-styles.ts'
-import { Button, Row, Section } from '../ui.solid.ts'
+import { Button, Row, Section } from '../ui.ts'
 import { sayIt } from './voice-preview.ts'
 
 export type Voices = Awaited<ReturnType<typeof listVoices>>

@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import type { ProfileState } from '../../store/useStore.ts'
-import { Row, SelectRow, Switch } from '../../components/ui.solid.ts'
+import { Row, SelectRow, Switch } from '../../components/ui.ts'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../../lib/progression.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { RoutineFolderRow } from '../../components/RoutineFolder.solid.tsx'
+import { RoutineFolderRow } from '../../components/RoutineFolder.tsx'
 import { MODE_HINT_BY_NAME, typeName } from './routine-type.ts'
 
 const PROGRESSION_OPTIONS = POLICIES_FOR.reps.map((p) => ({

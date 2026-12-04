@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import { action, createOptimistic, createSignal, onSettled, Switch as SolidSwitch, Match } from 'solid-js'
+import { action, createOptimistic, createSignal, onSettled, Switch, Match } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
 import {
@@ -9,14 +8,14 @@ import {
   listCoachModels,
   testCoach,
   disconnectCoach,
-} from '../data/coach-admin.solid.ts'
-import { readFresh } from '../data/session.solid.ts'
+} from '../data/coach-admin.ts'
+import { readFresh } from '../data/session.ts'
 import { sx } from '../solid/sx.ts'
 import { styles as adm } from './Admin.styles.ts'
 import { message } from './admin-coach/coach-text.ts'
 import type { CapKey, CoachAdmin, FoundServer, TestResult } from './admin-coach/types.ts'
-import CoachHero from './admin-coach/CoachHero.solid.tsx'
-import CoachWizard from './admin-coach/CoachWizard.solid.tsx'
+import CoachHero from './admin-coach/CoachHero.tsx'
+import CoachWizard from './admin-coach/CoachWizard.tsx'
 
 /* The operator's side of the Coach, laid out as a guided setup: one master switch, numbered
    steps that each say what they are for, and everything an owner rarely needs folded away
@@ -138,7 +137,7 @@ export default function AdminCoach() {
     })
 
   return (
-    <SolidSwitch
+    <Switch
       fallback={
         <div class="card">
           <div class="muted small">Loading Coach status…</div>
@@ -178,6 +177,6 @@ export default function AdminCoach() {
           />
         )}
       </Match>
-    </SolidSwitch>
+    </Switch>
   )
 }

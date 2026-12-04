@@ -1,19 +1,18 @@
-/** @jsxImportSource @solidjs/web */
-// The Cards and Focus layouts (ActiveWorkout.solid.tsx): one exercise or superset at a time, swiped
+// The Cards and Focus layouts (ActiveWorkout.tsx): one exercise or superset at a time, swiped
 // between (SwipeCards). The card and Focus stay drawn between exercises and follow the current one,
 // as React kept its components and handed them the new index.
 import { Match, Show, Switch, merge } from 'solid-js'
-import SwipeCards from '../../components/SwipeCards.solid.tsx'
-import CircuitCard from '../../components/CircuitCard.solid.tsx'
-import FocusView from '../FocusView.solid.tsx'
+import SwipeCards from '../../components/SwipeCards.tsx'
+import CircuitCard from '../../components/CircuitCard.tsx'
+import FocusView from '../FocusView.tsx'
 import type { FocusViewProps } from '../focus/focus-props.ts'
 import type { BlockCallbacks } from '../workout-block-types.ts'
-import ExerciseBlock from './ExerciseBlock.solid.tsx'
-import SupersetCard from './SupersetCard.solid.tsx'
-import CardPreview from './CardPreview.solid.tsx'
-import WorkoutChipRow, { chipRowShown } from './WorkoutChipRow.solid.tsx'
+import ExerciseBlock from './ExerciseBlock.tsx'
+import SupersetCard from './SupersetCard.tsx'
+import CardPreview from './CardPreview.tsx'
+import WorkoutChipRow, { chipRowShown } from './WorkoutChipRow.tsx'
 import type { ExerciseChip } from '../../lib/exercise-chips.ts'
-import type { WorkoutState } from './create-workout-state.solid.ts'
+import type { WorkoutState } from './create-workout-state.ts'
 import { supersetTitle } from './workout-screen-core.ts'
 
 export interface WorkoutCardsProps {
@@ -79,7 +78,13 @@ export default function WorkoutCards(props: WorkoutCardsProps) {
         workKey={w.workKey()}
         onNavigate={props.navigateUnit}
         renderPreview={(direction) => (
-          <CardPreview w={w} direction={direction} pairAt={props.pairAt} unpairAt={props.unpairAt} blockProps={props.blockProps} />
+          <CardPreview
+            w={w}
+            direction={direction}
+            pairAt={props.pairAt}
+            unpairAt={props.unpairAt}
+            blockProps={props.blockProps}
+          />
         )}
       >
         <Switch>

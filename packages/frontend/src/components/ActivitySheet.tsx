@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 
 import { useStore } from '../store/useStore.ts'
@@ -6,7 +5,7 @@ import { useUI } from '../store/useUI.ts'
 import { todayISO, uid } from '../lib/format.ts'
 import { NOTE_MAX } from '../lib/history.ts'
 import { createSheetKeyboard } from '../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import {
   SPORTS,
   SPORT_LABEL,
@@ -16,9 +15,9 @@ import {
   readActivity,
   withActivity,
 } from '../lib/activities.ts'
-import DateField from './DateField.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button, Stepper } from './ui.solid.ts'
+import DateField from './DateField.tsx'
+import Icon from './Icon.tsx'
+import { Button, Stepper } from './ui.ts'
 
 export type LogOptions = { id?: string | null; day?: string | null }
 
@@ -145,4 +144,4 @@ function ActivityLog(props: LogOptions & { close: () => void }) {
 
 /** Log a new activity (on `day`, else today), or open the one with `id`. */
 export const activitySheet = ({ id = null, day = null }: LogOptions = {}) =>
-  openSolidSheet((close) => <ActivityLog id={id} day={day} close={close} />)
+  openSheet((close) => <ActivityLog id={id} day={day} close={close} />)

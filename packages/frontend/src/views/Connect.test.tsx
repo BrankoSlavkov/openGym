@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The MCP connector's consent screen (Solid): who asks, what it may see, and the answer.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
@@ -24,7 +23,7 @@ vi.mock('../lib/api.ts', () => ({
   appBase: () => '/',
   remoteAuth: () => null,
 }))
-const { default: Connect } = await import('./Connect.solid.tsx')
+const { default: Connect } = await import('./Connect.tsx')
 const { setNav } = await import('../lib/nav.ts')
 
 let host: HTMLDivElement, root: TestRoot

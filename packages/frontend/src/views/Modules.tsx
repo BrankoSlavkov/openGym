@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Modules (v1.4.4), in Solid (migration-plan.md, C5; was Modules.tsx): whole feature areas
-// on and off (lib/modules.ts has the rules). A lazy page of Settings (settings/settings-page-views.solid.ts).
+// on and off (lib/modules.ts has the rules). A lazy page of Settings (settings/settings-page-views.ts).
 //
 // A preset row on top (Just training, Training and body, Everything, or Custom once the switches
 // below make a mix of their own), then one row per module in three groups, each with its switch.
@@ -22,8 +21,8 @@ import {
   turnedOff,
 } from '../lib/modules.ts'
 import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.ts'
-import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
-import { Section, Row, SelectRow, Switch } from '../components/ui.solid.ts'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.tsx'
+import { Section, Row, SelectRow, Switch } from '../components/ui.ts'
 import { connectionNotes, connectionsOf } from './modules/connection-notes.ts'
 
 const update = (apply: (state: ModuleState) => void) => useStore.getState().update(apply)

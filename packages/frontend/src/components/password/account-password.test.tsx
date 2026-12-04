@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Account → Password and Sign-in e-mail in Solid (#118; were in PasswordAuth.test.tsx,
 // migration-plan.md, D1): the row that sets, changes or removes a password — removing behind the same
@@ -7,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useUI } from '../../store/useUI.ts'
 import { normalizeEmail } from '../../../../api/password.ts'
-import { accountScope } from '../../data/account-auth.solid.ts'
+import { accountScope } from '../../data/account-auth.ts'
 import type { GetAccountPassword200 } from '../../generated/models/index.ts'
 import {
   alertText,
@@ -31,9 +30,9 @@ import {
   type Proof,
 } from '../account/account.test-util.tsx'
 import { passwordError, looksLikeEmail } from './password-core.ts'
-import { PasswordRow } from './PasswordRow.solid.tsx'
-import { PasswordSheet } from './PasswordSheet.solid.tsx'
-import { EmailSheet } from './EmailSheet.solid.tsx'
+import { PasswordRow } from './PasswordRow.tsx'
+import { PasswordSheet } from './PasswordSheet.tsx'
+import { EmailSheet } from './EmailSheet.tsx'
 
 vi.mock('../../lib/api.ts', async (orig) => (await import('../account/account-net.test-util.ts')).apiMock(await orig()))
 

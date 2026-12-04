@@ -1,24 +1,23 @@
-/** @jsxImportSource @solidjs/web */
-import { For, Switch as SolidSwitch, Match, createMemo, createSignal } from 'solid-js'
+import { For, Switch, Match, createMemo, createSignal } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { sameSession, sessionSignal } from '../../data/session.solid.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
+import { sameSession, sessionSignal } from '../../data/session.ts'
 import { saveConfig, errorText, DavError } from '../../lib/webdav.ts'
 import { runBackup, listBackups, fetchBackup, forgetWebdav, webdavView } from '../../lib/webdav-run.ts'
 import { confirmBackupImport } from '../backup-restore.ts'
-import { confirmSheet } from './ConfirmSheet.solid.tsx'
-import { Section, Row, Switch, Button } from '../ui.solid.ts'
-import Icon from '../Icon.solid.tsx'
-import { createWebdavConfig, webdavStatus } from '../WebDavBackup.solid.tsx'
-import { SettingsSession } from '../SettingsSession.solid.tsx'
-import { WebDavSetup } from './WebDavSetup.solid.tsx'
+import { confirmSheet } from './ConfirmSheet.tsx'
+import { Section, Row, Switch as Toggle, Button } from '../ui.ts'
+import Icon from '../Icon.tsx'
+import { createWebdavConfig, webdavStatus } from '../WebDavBackup.tsx'
+import { SettingsSession } from '../SettingsSession.tsx'
+import { WebDavSetup } from './WebDavSetup.tsx'
 
 type ConfigView = NonNullable<ReturnType<typeof webdavView>>
 type BackupItem = Awaited<ReturnType<typeof listBackups>>[number]
 type SheetProps = { close: () => void }
 
-export const webdavSheet = () => openSolidSheet((close) => <WebDavSheet close={close} />)
+export const webdavSheet = () => openSheet((close) => <WebDavSheet close={close} />)
 
 export function WebDavSheet(props: SheetProps) {
   const account = useStore.select((s) => s.user?.id)
@@ -28,7 +27,7 @@ export function WebDavSheet(props: SheetProps) {
 function WebDavContent(props: SheetProps) {
   const cfg = createWebdavConfig()
   return (
-    <SolidSwitch>
+    <Switch>
       <Match when={cfg()?.foreign}>
         <WebDavForeign close={props.close} />
       </Match>
@@ -36,7 +35,7 @@ function WebDavContent(props: SheetProps) {
       <Match when={!cfg()}>
         <WebDavSetup close={props.close} />
       </Match>
-    </SolidSwitch>
+    </Switch>
   )
 }
 
@@ -129,7 +128,7 @@ function WebDavManage(props: SheetProps & { cfg: ConfigView }) {
       toast('No RepLedger backups in that folder yet.')
       return
     }
-    openSolidSheet((c) => (
+    openSheet((c) => (
       <SettingsSession close={c}>
         <RestoreList list={list} close={c} />
       </SettingsSession>
@@ -160,7 +159,7 @@ function WebDavManage(props: SheetProps & { cfg: ConfigView }) {
           title="Back up every day"
           subtitle="When the app is open, at most once a day, on this device."
         >
-          <Switch
+          <Toggle
             aria-label="Back up every day"
             checked={props.cfg.daily}
             onChange={(v) => saveConfig({ ...props.cfg, daily: v })}
@@ -186,7 +185,7 @@ function WebDavManage(props: SheetProps & { cfg: ConfigView }) {
           disabled={busy()}
           onClick={() => {
             const config = props.cfg
-            openSolidSheet((c) => (
+            openSheet((c) => (
               <SettingsSession close={c}>
                 <WebDavSetup cfg={config} close={c} />
               </SettingsSession>

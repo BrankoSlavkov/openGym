@@ -1,9 +1,9 @@
 // Drawing the Solid SwipeCards for its tests, and a finger on it (migration-plan.md, D9).
-import { createComponent, createSignal, type Element as SolidElement } from 'solid-js'
+import { createComponent, createSignal, type Element as JSXElement } from 'solid-js'
 import { vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import SwipeCards from './SwipeCards.solid.tsx'
+import SwipeCards from './SwipeCards.tsx'
 
 interface State {
   index: number
@@ -47,7 +47,7 @@ function plainCard() {
   return card
 }
 
-export function render(over: Partial<State> = {}, content: () => SolidElement = plainCard) {
+export function render(over: Partial<State> = {}, content: () => JSXElement = plainCard) {
   const [state, setState] = createSignal<State>({ index: 0, count: 3, revision: { id: 'session' }, ...over })
   change = (patch) => interact(() => setState((s) => ({ ...s, ...patch })))
   const props = {

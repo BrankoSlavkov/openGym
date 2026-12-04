@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The comparison's figures, for someone who shares: the tiles, and each lift beside the median.
 import { createMemo, For, Show } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import type { CohortView } from '../../components/coach/coach-requests.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
-import Tile from './Tile.solid.tsx'
+import Tile from './Tile.tsx'
 
 const share = (n: number, max: number) => Math.round((n / max) * 100) + '%'
 

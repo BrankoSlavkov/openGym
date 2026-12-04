@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // The day sheet's header names the plan the day would have without its override. In a coach
@@ -9,7 +8,7 @@ import { requiredTestValue } from '../../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
+import { dayOverrideSheet } from './DayOverrideSheet.tsx'
 import { todayISO, isoOf, fmtDate, exCount } from '../../lib/format.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { mountAnySheet } from './top-sheet.test-util.ts'
@@ -25,7 +24,12 @@ const daysFromToday = (n: number) => {
   d.setDate(d.getDate() + n)
   return isoOf(d)
 }
-const queue: import('../../lib/domain-types.ts').Queue = { ids: ['d1', 'd2'], since: SINCE, startsOn: daysFromToday(-1), label: 'US W1' }
+const queue: import('../../lib/domain-types.ts').Queue = {
+  ids: ['d1', 'd2'],
+  since: SINCE,
+  startsOn: daysFromToday(-1),
+  label: 'US W1',
+}
 // A finished workout on `id`, started after the apply — the DONE RULE counts it for this week.
 const logged = (id: string) => {
   const start = SINCE + 3600000
@@ -46,9 +50,13 @@ const renderTop = () => mountAnySheet(mounted)
 const header = (host: HTMLDivElement) => requiredTestValue(host.querySelector<HTMLElement>('.muted.small')).textContent
 const heading = (host: HTMLDivElement) => host.querySelector<HTMLElement>('h4.sec')?.textContent
 const lists = (host: HTMLDivElement) =>
-  [...host.querySelectorAll<HTMLElement>('.list')].map((l) => [...l.querySelectorAll<HTMLElement>('.item .tt')].map((e) => e.textContent))
+  [...host.querySelectorAll<HTMLElement>('.list')].map((l) =>
+    [...l.querySelectorAll<HTMLElement>('.item .tt')].map((e) => e.textContent),
+  )
 const rowOf = (host: HTMLDivElement, name: string) =>
-  [...host.querySelectorAll<HTMLElement>('.item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === name)
+  [...host.querySelectorAll<HTMLElement>('.item')].find(
+    (el) => el.querySelector<HTMLElement>('.tt')?.textContent === name,
+  )
 const setS = (over: Partial<import('../../store/useStore.ts').ProfileState> = {}) =>
   useStore.setState((s) => ({
     S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue, ...over },
@@ -109,14 +117,22 @@ describe('Day sheet list in a coach week', () => {
     setS({ dayPlan: { [friday]: 'd2' } })
     dayOverrideSheet(friday)
     const host = renderTop()
-    expect(requiredTestValue(requiredTestValue(rowOf(host, 'US W1 D2')).querySelector<HTMLElement>('.ss')).textContent).toBe(exCount(1))
+    expect(
+      requiredTestValue(requiredTestValue(rowOf(host, 'US W1 D2')).querySelector<HTMLElement>('.ss')).textContent,
+    ).toBe(exCount(1))
     // …while from today's sheet the same session wears Friday.
     dayOverrideSheet(todayISO())
-    expect(requiredTestValue(requiredTestValue(rowOf(renderTop(), 'US W1 D2')).querySelector<HTMLElement>('.ss')).textContent).toBe(fmtDate(friday, true))
+    expect(
+      requiredTestValue(requiredTestValue(rowOf(renderTop(), 'US W1 D2')).querySelector<HTMLElement>('.ss'))
+        .textContent,
+    ).toBe(fmtDate(friday, true))
     // A session pinned to today wears today from another day's sheet, though the row lights it as next.
     setS({ dayPlan: { [todayISO()]: 'd2' } })
     dayOverrideSheet(friday)
-    expect(requiredTestValue(requiredTestValue(rowOf(renderTop(), 'US W1 D2')).querySelector<HTMLElement>('.ss')).textContent).toBe(fmtDate(todayISO(), true))
+    expect(
+      requiredTestValue(requiredTestValue(rowOf(renderTop(), 'US W1 D2')).querySelector<HTMLElement>('.ss'))
+        .textContent,
+    ).toBe(fmtDate(todayISO(), true))
   })
 
   it('lists the remaining sessions first under Coach week, a done session down in the plain list', () => {
@@ -155,8 +171,12 @@ describe('Day sheet list in a coach week', () => {
     setS({ dayPlan: { [friday]: 'd2' } })
     dayOverrideSheet(todayISO())
     const host = renderTop()
-    expect(requiredTestValue(requiredTestValue(rowOf(host, 'US W1 D2')).querySelector<HTMLElement>('.ss')).textContent).toBe(fmtDate(friday, true))
-    expect(requiredTestValue(requiredTestValue(rowOf(host, 'US W1 D1')).querySelector<HTMLElement>('.ss')).textContent).toBe(exCount(1))
+    expect(
+      requiredTestValue(requiredTestValue(rowOf(host, 'US W1 D2')).querySelector<HTMLElement>('.ss')).textContent,
+    ).toBe(fmtDate(friday, true))
+    expect(
+      requiredTestValue(requiredTestValue(rowOf(host, 'US W1 D1')).querySelector<HTMLElement>('.ss')).textContent,
+    ).toBe(exCount(1))
   })
 
   it('without a queue there is no heading and one plain list', () => {

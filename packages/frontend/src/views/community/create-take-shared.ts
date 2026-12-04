@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
-import { importShared } from '../../data/community.solid.ts'
+import { importShared } from '../../data/community.ts'
 import { sharedError, sharedErrorFields } from '../../lib/shared-library.ts'
 import { applyImport, importedRefs } from '../../lib/shared-items.ts'
 import { useStore } from '../../store/useStore.ts'

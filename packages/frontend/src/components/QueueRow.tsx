@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Home's progress row for a coach week (S.queue), in Solid (migration-plan.md, C1; was QueueRow.tsx).
 // It stands in for the seven weekday dots while a planner-written queue runs the week, because its
 // sessions have no weekday: they are done in order, on whatever days you train. One chip per session
@@ -12,7 +11,7 @@ import { queueView } from '../lib/queue.ts'
 import { effectiveRoutineIds, type PlanState } from '../lib/history.ts'
 import { fmtDate } from '../lib/format.ts'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 const WORD = { done: 'Done', next: 'Up next', later: 'Later' } as const
 

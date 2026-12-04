@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Settings (v1.3.11), in Solid (migration-plan.md, D4; was views/Settings.tsx). The root is one screen:
 // an account card, a row per page under four headings (/settings/<page>), and a search over every
 // row. Rare things live one level further down (Workout → Fine-tuning). settings-pages.ts says which
@@ -8,8 +7,8 @@ import { createMemo, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import type { PageId } from '../settings-pages.ts'
 import { settingsCtx, settingsPreview } from './settings-ctx.ts'
-import SettingsPage from './SettingsPage.solid.tsx'
-import SettingsRoot from './SettingsRoot.solid.tsx'
+import SettingsPage from './SettingsPage.tsx'
+import SettingsRoot from './SettingsRoot.tsx'
 
 export interface SettingsScreenProps {
   /** The open page; null for the root. */

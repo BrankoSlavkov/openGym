@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The app's shell, in Solid (migration-plan.md, S4). It owns the router (@solidjs/router, hash
 // history) and draws the page itself rather than through an outlet: during an edge swipe back the
 // page underneath is drawn at its own location next to the current one.
@@ -13,36 +12,36 @@ import { installEdgeSwipeBack } from './lib/edge-swipe-back.ts'
 import { createAppRouter } from './router/app-routes.ts'
 import { appHashHistory } from './router/app-history.ts'
 import { createBridgeStore, parseTo, setAppLocationStore, type LocationSnapshot } from './router/location-store.ts'
-import { RouterBridge } from './router/RouterBridge.solid.tsx'
-import Modals from './components/Modals.solid.tsx'
-import { Page, RoutePage } from './shell/Page.solid.tsx'
-import { createAppPrefs } from './shell/create-app-prefs.solid.ts'
-import { createScrollMemory } from './shell/create-scroll-memory.solid.ts'
-import { createShellEffects } from './shell/create-shell-effects.solid.ts'
-import TabBar from './components/TabBar.solid.tsx'
-import SyncBanner from './components/SyncBanner.solid.tsx'
-import ScrollTopButton from './components/ScrollTopButton.solid.tsx'
-import TimerFlash from './components/TimerFlash.solid.tsx'
-import { BrandMark } from './components/BrandLogo.solid.tsx'
-import { SignedOut } from './shell/SignedOut.solid.tsx'
-import { createShellWork } from './shell/create-shell-work.solid.ts'
+import { RouterBridge } from './router/RouterBridge.tsx'
+import Modals from './components/Modals.tsx'
+import { Page, RoutePage } from './shell/Page.tsx'
+import { createAppPrefs } from './shell/create-app-prefs.ts'
+import { createScrollMemory } from './shell/create-scroll-memory.ts'
+import { createShellEffects } from './shell/create-shell-effects.ts'
+import TabBar from './components/TabBar.tsx'
+import SyncBanner from './components/SyncBanner.tsx'
+import ScrollTopButton from './components/ScrollTopButton.tsx'
+import TimerFlash from './components/TimerFlash.tsx'
+import { BrandMark } from './components/BrandLogo.tsx'
+import { SignedOut } from './shell/SignedOut.tsx'
+import { createShellWork } from './shell/create-shell-work.ts'
 import { createTour } from './primitives/create-tour.ts'
-import WrappedLayer from './components/WrappedLayer.solid.tsx'
-import { prefetchViews } from './shell/solid-views.ts'
+import WrappedLayer from './components/WrappedLayer.tsx'
+import { prefetchViews } from './shell/views.ts'
 import { signInAgain } from './components/account/server-leave.ts'
 import { startOrPreview, startPickerSheet } from './components/start/start-sheets.ts'
 
 type BridgeStore = ReturnType<typeof createBridgeStore>
 
-const loadToast = () => import('./components/Toast.solid.tsx')
+const loadToast = () => import('./components/Toast.tsx')
 const Toast = lazy(loadToast)
 // The rest bar and the circuit player (and the Lucide icons they draw): out of the first load too.
-const loadRestTimer = () => import('./components/RestTimer.solid.tsx')
+const loadRestTimer = () => import('./components/RestTimer.tsx')
 const RestTimer = lazy(loadRestTimer)
-const loadCircuitPlayer = () => import('./components/CircuitPlayer.solid.tsx')
+const loadCircuitPlayer = () => import('./components/CircuitPlayer.tsx')
 const CircuitPlayer = lazy(loadCircuitPlayer)
-// The app tour's overlay (components/Tour.solid.tsx): fetched when it opens, never before.
-const loadTour = () => import('./components/Tour.solid.tsx')
+// The app tour's overlay (components/Tour.tsx): fetched when it opens, never before.
+const loadTour = () => import('./components/Tour.tsx')
 const Tour = lazy(loadTour)
 
 function Shell(props: { store: BridgeStore }) {

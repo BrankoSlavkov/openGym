@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The on/off switch (Solid; the React one is in ui.tsx). Named `Switch` like the React control:
 // import Solid's own <Switch> under another name in a file that needs both.
 import { omit, onSettled } from 'solid-js'

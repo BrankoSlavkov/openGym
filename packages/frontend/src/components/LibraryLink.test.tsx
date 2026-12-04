@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// A routines-library link (LibraryLink.solid.ts, migration-plan.md C2): a website page opens in the
+// A routines-library link (LibraryLink.ts, migration-plan.md C2): a website page opens in the
 // browser, the same link twice in a row opens once, and a routine that cannot be fetched says so in
 // the Solid confirm sheet, whose button opens the website instead.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { openLibraryLink } from './LibraryLink.solid.ts'
+import { openLibraryLink } from './LibraryLink.ts'
 import { useUI } from '../store/useUI.ts'
 import type { TestRoot } from '../test-mount.ts'
 import { interact, interactAsync } from '../test-mount.ts'

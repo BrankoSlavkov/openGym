@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Correcting when a saved session happened: typed in from another app, or logged on the wrong
 // day. Only its place in history moves: the sets, the volume and the notes are the record, and
 // the session keeps the length it had. The PR badges of the exercises it trained are worked out
@@ -8,9 +7,9 @@ import { createSignal, untrack } from 'solid-js'
 import { todayISO } from '../../../lib/format.ts'
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, endsInFuture } from '../../../lib/workout-date.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
-import { openSolidSheet } from '../../../shell/solid-sheet.ts'
-import DateField from '../../DateField.solid.tsx'
-import { Button, Row } from '../../ui.solid.ts'
+import { openSheet } from '../../../shell/open-sheet.ts'
+import DateField from '../../DateField.tsx'
+import { Button, Row } from '../../ui.ts'
 import { S, toast, update } from '../shared/store.ts'
 
 export interface WorkoutEditProps {
@@ -75,4 +74,4 @@ function WorkoutDateEdit(props: WorkoutEditProps) {
 }
 
 export const workoutDateSheet = (w: Workout, onDone?: (() => void) | null) =>
-  openSolidSheet((close) => <WorkoutDateEdit w={w} onDone={onDone} close={close} />)
+  openSheet((close) => <WorkoutDateEdit w={w} onDone={onDone} close={close} />)

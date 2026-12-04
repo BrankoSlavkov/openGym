@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A routine's folder (lib/routine-folders.ts): the row in the routine editor and the sheet it
 // opens, one field with the folders already in use as chips to tap, and No folder.
 // In Solid (migration-plan.md, C7a; was RoutineFolder.tsx).
@@ -6,8 +5,8 @@ import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.ts'
 import { createSheetKeyboard } from '../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { Button, Row } from './ui.solid.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import { Button, Row } from './ui.ts'
 
 type FolderRoutine = { id: string; folder?: string }
 
@@ -72,7 +71,7 @@ function FolderSheet(props: { id: string; close: () => void }) {
   )
 }
 
-const routineFolderSheet = (id: string) => openSolidSheet((close) => <FolderSheet id={id} close={close} />)
+const routineFolderSheet = (id: string) => openSheet((close) => <FolderSheet id={id} close={close} />)
 
 export function RoutineFolderRow(props: { r: FolderRoutine }) {
   return (

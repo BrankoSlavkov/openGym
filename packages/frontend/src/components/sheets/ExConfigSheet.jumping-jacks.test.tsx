@@ -2,15 +2,15 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXIDX } from '../../lib/exercises.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: [TestRoot, HTMLDivElement][] = []
 function open(existing?: EntryTarget) {
@@ -24,7 +24,9 @@ function open(existing?: EntryTarget) {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   const labels = [...host.querySelectorAll<HTMLElement>('.stp-l')].map((el) => el.textContent)
   const save = () =>
-    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() =>
+      requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click(),
+    )
   return { host, labels, save, onSave }
 }
 

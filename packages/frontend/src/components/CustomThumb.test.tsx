@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -17,7 +16,7 @@ afterEach(() => {
   host.remove()
   _setMediaStore(null)
 })
-import Thumb, { type ThumbExercise } from './Thumb.solid.tsx'
+import Thumb, { type ThumbExercise } from './Thumb.tsx'
 
 const H = (c: string) => c.repeat(64)
 const MAIN = H('a'),

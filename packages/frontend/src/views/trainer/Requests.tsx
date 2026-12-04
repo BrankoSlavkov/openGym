@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import { type TrainerOverview, type TrainerRequest } from '../../components/trainer-types.ts'
 import { useUI } from '../../store/useUI.ts'
 import { categoryLabel } from '../../lib/sharing-labels.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { answerTrainerRequest } from '../../data/trainer.solid.ts'
-import { Section, Button } from '../../components/ui.solid.ts'
-import { Avatar } from '../../components/trainer-member/Avatar.solid.tsx'
+import { answerTrainerRequest } from '../../data/trainer.ts'
+import { Section, Button } from '../../components/ui.ts'
+import { Avatar } from '../../components/trainer-member/Avatar.tsx'
 
 export function Requests(props: { overview: TrainerOverview | null; reload: () => void }) {
   const toast = useUI.getState().toast

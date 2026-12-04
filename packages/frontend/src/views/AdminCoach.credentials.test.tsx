@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { describe, expect, it } from 'vite-plus/test'
@@ -14,7 +13,7 @@ import {
   sheetBtn,
   sheetFields,
   host,
-} from './admin-coach/admin-coach.test-util.solid.tsx'
+} from './admin-coach/admin-coach.test-util.tsx'
 
 type CoachStatus = import('../generated/models/index.ts').AdminCoach
 

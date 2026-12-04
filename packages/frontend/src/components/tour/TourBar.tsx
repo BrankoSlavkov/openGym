@@ -1,19 +1,18 @@
-/** @jsxImportSource @solidjs/web */
 // A stop where the screen is the user's (migration-plan.md, A6; was part of Run in Tour.tsx): a bar
 // out of the way of the open sheet, and a ring, not a dimmer.
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Tour.styles.ts'
-import Button from '../Button.solid.tsx'
+import Button from '../Button.tsx'
 import { viewBand } from './tour-frame.ts'
-import type { TourRun } from './create-tour-run.solid.ts'
+import type { TourRun } from './create-tour-run.ts'
 
 export default function TourBar(props: {
   run: TourRun
   title: string
   body: string
-  counter: SolidElement
-  skip: SolidElement
+  counter: JSXElement
+  skip: JSXElement
 }) {
   const run = props.run
   const view = () => run.band() || viewBand(run.insets)

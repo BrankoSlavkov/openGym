@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The tempo guide for one set (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx,
 // gone since E3b): it counts a set through the tempo, with a tone and a buzz at
 // each phase so the phone can sit on the floor. The tones, buzzes and clock are tempo-core.ts.
 import { createEffect, createMemo, createSignal, onCleanup, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { tempoSteps, tutSec, PHASE_LABEL } from '../../lib/tempo.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Tempo.styles.ts'
-import { Button, Row, Section, Stepper, Switch } from '../ui.solid.ts'
+import { Button, Row, Section, Stepper, Switch } from '../ui.ts'
 import { clampReps, guideView, startGuide, startReps } from './tempo-core.ts'
 
 /** The guide for one set: `reps` reps at `tempo`. `onTick` ticks the set off when it is done. */
@@ -161,7 +160,7 @@ export function TempoGuide(props: TempoGuideOptions & { close: () => void }) {
 }
 
 export function tempoGuideSheet(opts: TempoGuideOptions) {
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <TempoGuide
       {...opts}
       close={close}

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // How much of the log a proposal was based on.
 import { createMemo, Show } from 'solid-js'
 import { fmtDate } from '../../lib/format.ts'

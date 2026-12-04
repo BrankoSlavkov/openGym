@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid stepper against the same cases as the React one (ui.test.tsx).
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Stepper, { type StepperProps } from './Stepper.solid.tsx'
+import Stepper, { type StepperProps } from './Stepper.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLDivElement, root: TestRoot

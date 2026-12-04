@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { action } from 'solid-js'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
-import AdminOidc from '../components/AdminOidc.solid.tsx'
+import AdminOidc from '../components/AdminOidc.tsx'
 import { buttonIn } from '../components/sheets/top-sheet.test-util.ts'
 import { apiClient } from '../lib/api-client.ts'
 import { useStore } from '../store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 import { requiredTestValue } from '../test-required.ts'
-import ReasonSheet from './admin/ReasonSheet.solid.tsx'
+import ReasonSheet from './admin/ReasonSheet.tsx'
 
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))
 

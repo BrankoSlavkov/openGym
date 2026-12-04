@@ -1,6 +1,6 @@
 // The Solid password sheets for React callers (ServerSync, Settings → Account), same names and
 // arguments as before, loading their chunk on first use so the sheets' icons (Lucide) and controls
-// stay out of the first load (migration-plan.md, A5; like sheets/solid-sheets-lazy.ts). Once loaded a
+// stay out of the first load (migration-plan.md, A5; like sheets/sheets-lazy.ts). Once loaded a
 // sheet opens in the same tick; `loadPasswordSheets()` fetches it ahead (tests call it in beforeAll).
 type Sheets = typeof import('./password-sheets.ts')
 let loaded: Sheets | null = null

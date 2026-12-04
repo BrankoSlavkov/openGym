@@ -4,17 +4,17 @@ import { requiredTestValue } from './test-required.ts'
 // count (search-count.test.tsx). It shows while there is text, one tap empties the search, and it
 // clears only the text: a body-part filter that also narrows the list keeps its count.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.solid.tsx'
+import { exercisePicker } from './sheets.ts'
+import Library from './views/Library.tsx'
 import { createComponent } from 'solid-js'
 import { EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 function mount(node: import('./test-mount.ts').Renderable) {
@@ -30,10 +30,14 @@ const renderTopSheet = () => {
   return mount(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 function type(el: HTMLElement, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(el, value)
+  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(
+    el,
+    value,
+  )
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
-const chip = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
+const chip = (host: HTMLElement, text: string) =>
+  [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
 const clear = (host: HTMLElement) => host.querySelector<HTMLElement>('.search .clear')
 const count = (host: HTMLElement) => host.querySelector<HTMLElement>('.search .search-count')
 

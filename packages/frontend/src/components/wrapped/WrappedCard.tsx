@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // One card of the year or month stories (migration-plan.md, A6; was Card in Wrapped.tsx): the
 // kicker, the big number or word, lines, the body map, bars or tiles, each coming up in turn.
-// Drawn anew for every card (Wrapped.solid.tsx keys it on the card's id).
+// Drawn anew for every card (Wrapped.tsx keys it on the card's id).
 import { For, Show, untrack } from 'solid-js'
 import type { StoryCard } from '../../lib/wrapped-cards.ts'
 import type { MuscleLoad } from '../../lib/muscles.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Wrapped.styles.ts'
-import { createCountUp } from './create-count-up.solid.ts'
-import BodyMap from '../BodyMap.solid.tsx'
+import { createCountUp } from './create-count-up.ts'
+import BodyMap from '../BodyMap.tsx'
 
 export interface WrappedCardProps {
   card: StoryCard

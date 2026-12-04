@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
 import type { MediaRef } from '../../lib/domain-types.ts'
 import type { containRect } from '../../lib/camera-frame.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../PhotoCamera.styles.ts'
-import { createProgressMediaUrl } from '../progress-media-url.solid.ts'
+import { createProgressMediaUrl } from '../progress-media-url.ts'
 
 type Rect = ReturnType<typeof containRect>
 

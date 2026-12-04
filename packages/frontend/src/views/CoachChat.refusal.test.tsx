@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // When the server refuses a Coach request at enqueue it answers with its own words and the
 // refusal's class beside them: { error: 'the Coach is already thinking about your training',

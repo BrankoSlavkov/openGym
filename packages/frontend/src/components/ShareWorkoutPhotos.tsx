@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, For, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { componentStyles, styles } from './ShareWorkout.styles.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { fetchToStore } from '../lib/media-sync.ts'
 import { ZOOM_MAX } from '../lib/share-card.ts'
-import { createProgressMediaUrl } from './progress-media-url.solid.ts'
-import { Button, Slider } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { createProgressMediaUrl } from './progress-media-url.ts'
+import { Button, Slider } from './ui.ts'
+import Icon from './Icon.tsx'
 import type { Photo, WorkoutPhoto } from './share-workout.ts'
 
 function Poster(props: { file: WorkoutPhoto['file']; video: boolean }) {

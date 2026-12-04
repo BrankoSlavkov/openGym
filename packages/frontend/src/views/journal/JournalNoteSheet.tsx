@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -14,13 +13,13 @@ import {
   type JournalNote,
 } from '../../lib/journal.ts'
 import type { EquipProfile } from '../../lib/domain-types.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import { dayNoteSheet, recoverySheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { exerciseHistorySheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { workoutDetailSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import Icon from '../../components/Icon.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import { dayNoteSheet, recoverySheet } from '../../components/sheets/sheets-lazy.ts'
+import { exerciseHistorySheet } from '../../components/sheets/sheets-lazy.ts'
+import { workoutDetailSheet } from '../../components/sheets/sheets-lazy.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { tappable } from '../../solid/tappable.ts'
 import { styles } from '../Journal.styles.ts'
@@ -148,4 +147,4 @@ function NoteView(props: { n: JournalNote; close: () => void }) {
     </>
   )
 }
-export const noteSheet = (n: JournalNote) => openSolidSheet((close) => <NoteView n={n} close={close} />)
+export const noteSheet = (n: JournalNote) => openSheet((close) => <NoteView n={n} close={close} />)

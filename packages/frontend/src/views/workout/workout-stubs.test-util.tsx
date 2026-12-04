@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // Stand-ins the workout tests draw instead of the media pieces (migration-plan.md, E3b): the
 // React Workout.test.tsx stood in for SetVideo, WorkoutThumb and Media with these same elements.
-// A factory imports them: vi.mock('../components/WorkoutThumb.solid.tsx', async () =>
-//   ({ default: (await import('./workout/workout-stubs.test-util.solid.tsx')).ThumbStub, hasWorkoutMedia: () => true }))
+// A factory imports them: vi.mock('../components/WorkoutThumb.tsx', async () =>
+//   ({ default: (await import('./workout/workout-stubs.test-util.tsx')).ThumbStub, hasWorkoutMedia: () => true }))
 
 export function ThumbStub(props: { onExpand: () => void }) {
   return <button class="wthumb" aria-label="Expand" onClick={() => props.onExpand()} />

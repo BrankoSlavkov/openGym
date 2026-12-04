@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Stats redesign: half the page, nothing lost. The streak once, Challenges folded, three
 // recent workouts, the pages behind Stats as one list; one Muscles card where there were three
@@ -12,7 +11,7 @@ import { buildDemoState } from '../lib/demoSeed.ts'
 import { setNav } from '../lib/nav.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from '../components/sheets/top-sheet.test-util.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.ts'
@@ -20,12 +19,12 @@ import { drawStats, exerciseCard } from './stats-screen.test-util.ts'
 import type { AppState } from '../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../components/BodyMap.solid.tsx', () => import('./stats-map-stub.test-util.solid.tsx'))
+vi.mock('../components/BodyMap.tsx', () => import('./stats-map-stub.test-util.tsx'))
 
 const nav = vi.fn()
 const sheets: TestRoot[] = []
 // The sheets load on first use; loaded ahead, they open in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 const press = {

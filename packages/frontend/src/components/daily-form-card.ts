@@ -1,5 +1,5 @@
 // The words and numbers of Stats → Overview → Daily form (lib/form-insights.js), for
-// DailyFormCard.solid.tsx (migration-plan.md, C1). Framework-free.
+// DailyFormCard.tsx (migration-plan.md, C1). Framework-free.
 import { fmtNum } from '../lib/format.ts'
 import { formInsights, workoutPerformance } from '../lib/form-insights.ts'
 import { displayScale } from '../lib/effort.ts'

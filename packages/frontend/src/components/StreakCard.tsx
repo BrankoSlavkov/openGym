@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { componentStyles, styles } from './Streak.styles.ts'
 import { fmtDate } from '../lib/format.ts'
 import { STREAK_BADGES, FREEZE_MAX } from '../lib/streak.ts'
 import { freezeLine } from '../lib/streak-explain.ts'
-import Icon from './Icon.solid.tsx'
-import { StreakFlame, Freezes, FreezeGlyph, Medal } from './Streak.solid.tsx'
+import Icon from './Icon.tsx'
+import { StreakFlame, Freezes, FreezeGlyph, Medal } from './Streak.tsx'
 import { TIERS } from './streak-symbols.ts'
-import { LevelBar } from './ProfileBadges.solid.tsx'
+import { LevelBar } from './ProfileBadges.tsx'
 import type { StreakInfo } from '../../../api/coach/core/streak.ts'
 
 type InfoProps = { info: StreakInfo }

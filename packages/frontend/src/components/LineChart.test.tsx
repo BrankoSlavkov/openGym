@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The line chart (migration-plan.md, D5a): what it draws, the hover date, the hover cleared by new
 // points, and the y and x axes.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import LineChart, { type LineChartProps } from './LineChart.solid.tsx'
+import LineChart, { type LineChartProps } from './LineChart.tsx'
 import type { ChartPoint } from './line-chart-core.ts'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { $ } from '../test-dom.test-util.ts'

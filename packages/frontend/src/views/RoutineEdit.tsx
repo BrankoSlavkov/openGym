@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // A routine's editor (Plan → a routine), in Solid (migration-plan.md, D8). The pieces live in
 // ./routine-edit/: the header, the settings, one row per exercise, the coverage and the actions;
-// every change is routine-edits.ts, the drag is create-routine-reorder.solid.ts.
+// every change is routine-edits.ts, the drag is create-routine-reorder.ts.
 import { createEffect, createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nav } from '../lib/nav.ts'
@@ -9,17 +8,17 @@ import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { supersetUnits } from '../lib/history.ts'
 import { circuitOf } from '../lib/circuit.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Button } from '../components/ui.solid.ts'
+import Icon from '../components/Icon.tsx'
+import { Button } from '../components/ui.ts'
 import { workoutControls } from '../lib/workout-controls.ts'
-import type { ScreenProps } from '../shell/solid-views.ts'
-import { createRoutineReorder } from './routine-edit/create-routine-reorder.solid.ts'
+import type { ScreenProps } from '../shell/views.ts'
+import { createRoutineReorder } from './routine-edit/create-routine-reorder.ts'
 import { routineEdits, routineTypeOf } from './routine-edit/routine-edits.ts'
-import RoutineHeader from './routine-edit/RoutineHeader.solid.tsx'
-import RoutineSettings from './routine-edit/RoutineSettings.solid.tsx'
-import RoutineExerciseRow from './routine-edit/RoutineExerciseRow.solid.tsx'
-import RoutineCoverage from './routine-edit/RoutineCoverage.solid.tsx'
-import RoutineActions from './routine-edit/RoutineActions.solid.tsx'
+import RoutineHeader from './routine-edit/RoutineHeader.tsx'
+import RoutineSettings from './routine-edit/RoutineSettings.tsx'
+import RoutineExerciseRow from './routine-edit/RoutineExerciseRow.tsx'
+import RoutineCoverage from './routine-edit/RoutineCoverage.tsx'
+import RoutineActions from './routine-edit/RoutineActions.tsx'
 
 export default function RoutineEdit(props: Partial<ScreenProps>) {
   // No id finds no routine, which sends you back to Plan like an unknown one.

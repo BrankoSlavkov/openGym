@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #656: an exercise's details offer Merge into…, which picks the target, says what moves, merges,
 // and the toast's Undo puts it all back. (Was sheets.merge.test.tsx; the picker and the confirm are
@@ -10,7 +9,7 @@ import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { exerciseDetailSheet } from './ExerciseDetailSheet.solid.tsx'
+import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
 import { mountAnySheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const BENCH = '0025'

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // createListReorder: the held row follows the finger, the rows it passes slide out of its way,
 // letting go commits one move; the arrow keys on a handle move a row one place.

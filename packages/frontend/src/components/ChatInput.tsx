@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Coach's message box, in Solid (migration-plan.md, D6; was ChatInput.tsx): it grows with what is
 // typed, up to about 40% of what the keyboard leaves of the screen, and scrolls inside after that. A
 // toggle opens it into a tall editor for a long message and back. The heights are chat-input-core.ts.
@@ -7,7 +6,7 @@ import { visibleBottom } from '../lib/keyboard-viewport.ts'
 import { sx } from '../solid/sx.ts'
 import { composerHeight, MIN_HEIGHT, TOGGLE_FROM } from './chat-input-core.ts'
 import { styles } from './ChatInput.styles.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export default function ChatInput(props: {
   value: string

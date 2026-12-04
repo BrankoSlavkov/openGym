@@ -1,27 +1,26 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, createEffect, onSettled, untrack, Show } from 'solid-js'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 
 import type { AdminUserRow, Invite } from '../generated/models/index.ts'
-import { useAppLocation } from '../router/solid-location.solid.ts'
+import { useAppLocation } from '../router/location.ts'
 import { locationStateString } from '../router/location-state.ts'
 import { useStore } from '../store/useStore.ts'
-import { getAdminUsers, getAdminInvites } from '../data/admin.solid.ts'
-import { readFresh, sessionSignal } from '../data/session.solid.ts'
+import { getAdminUsers, getAdminInvites } from '../data/admin.ts'
+import { readFresh, sessionSignal } from '../data/session.ts'
 import { nav, pathBefore, historyIndex } from '../lib/nav.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Button } from '../components/ui.solid.ts'
-import AdminCoach from './AdminCoach.solid.tsx'
-import AdminCommunity from './AdminCommunity.solid.tsx'
-import AdminOidc from '../components/AdminOidc.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import { Button } from '../components/ui.ts'
+import AdminCoach from './AdminCoach.tsx'
+import AdminCommunity from './AdminCommunity.tsx'
+import AdminOidc from '../components/AdminOidc.tsx'
 import { sx } from '../solid/sx.ts'
 import { styles as adm } from './Admin.styles.ts'
-import UserDetail from './admin/UserDetail.solid.tsx'
-import GymsCard from './admin/GymsCard.solid.tsx'
-import InvitesCard from './admin/InvitesCard.solid.tsx'
-import AuditCard from './admin/AuditCard.solid.tsx'
-import LiveUsersCard from './admin/LiveUsersCard.solid.tsx'
-import UsersCard from './admin/UsersCard.solid.tsx'
+import UserDetail from './admin/UserDetail.tsx'
+import GymsCard from './admin/GymsCard.tsx'
+import InvitesCard from './admin/InvitesCard.tsx'
+import AuditCard from './admin/AuditCard.tsx'
+import LiveUsersCard from './admin/LiveUsersCard.tsx'
+import UsersCard from './admin/UsersCard.tsx'
 
 // Admin-only operator dashboard (owner passkey + admin flag; guarded again server-side).
 // Deliberately English-only — it isn't part of the translated end-user surface, so it stays
@@ -91,13 +90,13 @@ function AdminDashboard(props: { adminId: string }) {
 
   // From the list rather than the stored session, which may predate a handover.
   const viewerOwner = createMemo(() => !!(users() || []).find((u) => u.id === props.adminId)?.owner)
-  let userSheet: ReturnType<typeof openSolidSheet> | undefined
+  let userSheet: ReturnType<typeof openSheet> | undefined
   const openUser = (id: string | undefined) => {
     if (!id) return
     const owner = viewerOwner()
     const account = sessionSignal()
     userSheet?.close()
-    const opened = openSolidSheet((close) => (
+    const opened = openSheet((close) => (
       <UserDetail
         id={id}
         viewerOwner={owner}

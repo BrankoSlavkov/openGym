@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The daily-form check-in as a sheet, before a workout starts (lib/daily-form.ts; migration-plan.md,
 // B8). It closes, then hands the answers back; the start flow (start-flow.ts) stores them and starts.
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import type { DailyFormLighter } from '../../lib/domain-types.ts'
-import DailyCheckin from '../DailyCheckin.solid.tsx'
+import DailyCheckin from '../DailyCheckin.tsx'
 import type { Answers } from '../daily-checkin-core.ts'
 
 export interface DailyCheckinOptions {
@@ -14,7 +13,7 @@ export interface DailyCheckinOptions {
 }
 
 export const dailyCheckinSheet = (opts: DailyCheckinOptions) =>
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <DailyCheckin
       lighter={opts.lighter}
       onDone={(result) => {

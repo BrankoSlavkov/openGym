@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-// The page's screen is a React island (solid/ReactIsland.solid.tsx): its root sits one level down, under the island's element.
 // @vitest-environment happy-dom
 // The edge swipe back shows the page it returns to underneath while the finger moves (beta
 // 1.4.2 (27): only a dark backdrop, then the app "teleported"). App renders that page from the
@@ -7,7 +5,7 @@
 // the swipe lands it IS the page (the same element, not a second mount), and the window is back
 // at that position in the same pass. A cancelled swipe takes it away again.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import App from './App.solid.tsx'
+import App from './App.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { ok } from 'node:assert/strict'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'

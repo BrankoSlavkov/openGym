@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // History renders its rows a page at a time as the list is scrolled (performance round 2): a
@@ -52,7 +51,7 @@ function install(n: number) {
 }
 
 const roots: TestRoot[] = []
-function mount(History: typeof import('./History.solid.tsx').default) {
+function mount(History: typeof import('./History.tsx').default) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -63,13 +62,13 @@ function mount(History: typeof import('./History.solid.tsx').default) {
 const rows = (host: HTMLDivElement) => host.querySelectorAll<HTMLElement>('.list .item').length
 
 describe('History grows as it is scrolled', () => {
-  let History: typeof import('./History.solid.tsx').default, PAGE: number
+  let History: typeof import('./History.tsx').default, PAGE: number
   beforeEach(async () => {
     vi.resetModules()
     observers = []
     Object.defineProperty(window, 'IntersectionObserver', { configurable: true, writable: true, value: FakeIO })
     ;({ DEF, useStore } = await import('../store/useStore.ts'))
-    ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.solid.tsx'))
+    ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.tsx'))
   })
   afterEach(() => {
     for (const r of roots.splice(0)) interact(() => r.unmount())

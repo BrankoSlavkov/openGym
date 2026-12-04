@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // S1 check (migration-plan.md): a Solid 2 component compiled by @solidjs/vite-plugin beside React,
 // styled with StyleX. Deleted once the first real Solid component (S4) covers the same ground.
 import * as stylex from '@stylexjs/stylex'

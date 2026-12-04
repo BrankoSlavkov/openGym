@@ -1,20 +1,22 @@
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets, exConfigSheet } from './solid-sheets-lazy.ts'
+import { loadSheets, exConfigSheet } from './sheets-lazy.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const ex = EXDB.find((e) => e.id === '0009')
 const mounted: TestRoot[] = []
 
-function type(el: HTMLInputElement|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+function type(el: HTMLInputElement | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
 
@@ -99,4 +101,3 @@ describe('exercise configuration progression step', () => {
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 })
-

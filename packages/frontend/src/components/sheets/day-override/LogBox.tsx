@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // A box in the day sheet for what else happened on the day: its rows (activities or recovery
 // sessions, still React, drawn by the caller) and, on today or a past day, a row to log another
 // (migration-plan.md, B2; was inline in DayOverrideSheet.tsx).
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { tappable } from '../../../solid/tappable.ts'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 
 export interface LogBoxProps {
   /** The row's own classes: `act` (activities) or `rec` (recovery). */
@@ -14,7 +13,7 @@ export interface LogBoxProps {
   sub: string
   loggable: boolean
   onLog: () => void
-  children?: SolidElement
+  children?: JSXElement
 }
 
 export default function LogBox(props: LogBoxProps) {

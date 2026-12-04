@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The ring: a full circle is the step, the arc what is left of it. Updated with the clock.
 import { Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'

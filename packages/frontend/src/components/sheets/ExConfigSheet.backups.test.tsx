@@ -2,22 +2,22 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB, EXIDX } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet, exercisePicker, swapActiveWorkoutToBackup } from '../../sheets.tsx'
+import { exConfigSheet, exercisePicker, swapActiveWorkoutToBackup } from '../../sheets.ts'
 import { exerciseNameFor } from '../../lib/exercise-name.ts'
 import { exerciseNameText } from '../../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 /* Planned substitutes (Discord "Substitutions for a routine"): picked in the routine editor's
    exercise sheet, offered first by the swap picker, kept by every sheet that saves the slot. */
 const ex = EXDB.find((e) => e.id === '0025')
 const mounted: [TestRoot, HTMLDivElement][] = []
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -26,8 +26,11 @@ function render(sheet: SheetEntry|undefined) {
   return host
 }
 const row = (host: HTMLDivElement, title: string) =>
-  [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
-const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
+  [...host.querySelectorAll<HTMLElement>('.lrow')].find(
+    (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title,
+  )
+const save = (host: HTMLDivElement) =>
+  requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
 
 beforeEach(() => {
   useUI.setState({ sheets: [] })
@@ -58,15 +61,27 @@ describe("the routine editor's exercise sheet", () => {
       { backups: true },
     )
     const host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Backups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('2')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Backups')).querySelector<HTMLElement>('.lrow-v')).textContent,
+    ).toBe('2')
     expect(requiredTestValue(row(host, 'Backups')).textContent).toContain(exerciseNameFor(EXIDX['0047']))
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0].subs).toEqual(['0047', '0289'])
 
     const none = vi.fn()
-    exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 8, weight: 60, mode: 'reps' }, none, null, null, null, null, undefined, {
-      backups: true,
-    })
+    exConfigSheet(
+      requiredTestValue(ex),
+      { sets: 3, reps: 8, weight: 60, mode: 'reps' },
+      none,
+      null,
+      null,
+      null,
+      null,
+      undefined,
+      {
+        backups: true,
+      },
+    )
     const second = render(useUI.getState().sheets.at(-1))
     void interact(() => save(second))
     expect('subs' in none.mock.calls[0][0]).toBe(false)
@@ -89,23 +104,39 @@ describe("the routine editor's exercise sheet", () => {
     void interact(() => requiredTestValue(row(host, 'Backups')).click())
     const sheet = render(useUI.getState().sheets.at(-1))
     // The name in a sentence is title-cased like everywhere else it is shown (QA v1.4.2).
-    expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe('Backups for ' + exerciseNameText(ex))
-    expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe('Backups for Barbell Bench Press')
-    interact(() => requiredTestValue([...sheet.querySelectorAll('button')].find((b) => b.textContent === 'Add a backup')).click())
+    expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe(
+      'Backups for ' + exerciseNameText(ex),
+    )
+    expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe(
+      'Backups for Barbell Bench Press',
+    )
+    interact(() =>
+      requiredTestValue([...sheet.querySelectorAll('button')].find((b) => b.textContent === 'Add a backup')).click(),
+    )
     const picker = render(useUI.getState().sheets.at(-1))
     const name = exerciseNameFor(EXIDX['0289'])
-    void interact(() => requiredTestValue([...picker.querySelectorAll<HTMLElement>('.chip')].find((c) => c.textContent === 'All')).click())
+    void interact(() =>
+      requiredTestValue(
+        [...picker.querySelectorAll<HTMLElement>('.chip')].find((c) => c.textContent === 'All'),
+      ).click(),
+    )
     const input = picker.querySelector<HTMLInputElement>('input.input')
     interact(() => {
-      requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(input, name)
+      requiredTestValue(
+        requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set,
+      ).call(input, name)
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
-    const pick = [...picker.querySelectorAll<HTMLElement>('.item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === name)
+    const pick = [...picker.querySelectorAll<HTMLElement>('.item')].find(
+      (el) => el.querySelector<HTMLElement>('.tt')?.textContent === name,
+    )
     void interact(() => requiredTestValue(requiredTestValue(pick).querySelector<HTMLElement>('.tap-main')).click())
     interact(() =>
-      requiredTestValue([...sheet.querySelectorAll('button')]
-        .find((b) => b.getAttribute('aria-label') === 'Remove “' + exerciseNameText(EXIDX['0047']) + '”'))
-        .click(),
+      requiredTestValue(
+        [...sheet.querySelectorAll('button')].find(
+          (b) => b.getAttribute('aria-label') === 'Remove “' + exerciseNameText(EXIDX['0047']) + '”',
+        ),
+      ).click(),
     )
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0].subs).toEqual(['0289'])
@@ -113,9 +144,19 @@ describe("the routine editor's exercise sheet", () => {
 
   it('suggests a few backups to add in one tap, no Coach needed (#1003)', () => {
     const onSave = vi.fn()
-    exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 8, weight: 60, mode: 'reps' }, onSave, null, null, null, null, undefined, {
-      backups: true,
-    })
+    exConfigSheet(
+      requiredTestValue(ex),
+      { sets: 3, reps: 8, weight: 60, mode: 'reps' },
+      onSave,
+      null,
+      null,
+      null,
+      null,
+      undefined,
+      {
+        backups: true,
+      },
+    )
     const host = render(useUI.getState().sheets.at(-1))
     void interact(() => requiredTestValue(row(host, 'Backups')).click())
     const sheet = render(useUI.getState().sheets.at(-1))
@@ -164,7 +205,9 @@ describe("the routine editor's exercise sheet", () => {
     )
     expect(plus).toBeTruthy()
     void interact(() => save(cfg))
-    expect(requiredTestValue(sheet.querySelector<HTMLElement>('.backup-open')).textContent).not.toContain('Same plan as this exercise')
+    expect(requiredTestValue(sheet.querySelector<HTMLElement>('.backup-open')).textContent).not.toContain(
+      'Same plan as this exercise',
+    )
     void interact(() => save(host))
     const saved = onSave.mock.calls[0][0]
     expect(saved.subs).toEqual(['0047'])

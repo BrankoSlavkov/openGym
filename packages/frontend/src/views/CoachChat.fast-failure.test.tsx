@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A run that fails before the first status poll. A provider that refuses the connection fails
 // the job in milliseconds, so by the time the chat asks for the status the job is already gone

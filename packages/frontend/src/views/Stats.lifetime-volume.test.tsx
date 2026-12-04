@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Everything ever lifted, a tile on Stats (Discord): imported sessions count, warm-ups only when

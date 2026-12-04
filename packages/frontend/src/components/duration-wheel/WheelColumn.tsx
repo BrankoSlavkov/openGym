@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One column of the scroll-wheel picker, in Solid (migration-plan.md, A4). The scrolling, settling,
 // ticking and the drum look are duration-wheel-core.ts, shared with the React wheel; this is the
 // markup and the spinbutton keys around it.

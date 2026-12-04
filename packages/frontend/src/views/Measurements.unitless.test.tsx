@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Measurements from './Measurements.solid.tsx'
-import { measurementLogSheet } from './measurements/MeasurementLog.solid.tsx'
-import { manageMeasurementsSheet } from './measurements/ManageMeasurements.solid.tsx'
+import Measurements from './Measurements.tsx'
+import { measurementLogSheet } from './measurements/MeasurementLog.tsx'
+import { manageMeasurementsSheet } from './measurements/ManageMeasurements.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { normalizeMeasurementsState } from '../lib/measurements.ts'

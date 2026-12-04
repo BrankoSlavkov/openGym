@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import ProgressPhotos from './ProgressPhotos.solid.tsx'
+import ProgressPhotos from './ProgressPhotos.tsx'
 import { isoOf } from '../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 import { mountTopSheet, unmountAll } from '../components/sheets/top-sheet.test-util.ts'

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* Tap muscles, get a session (lib/session-builder.ts), in Solid (migration-plan.md, C7b; was
    SessionBuilder.tsx). Opened from Exercises → By muscle once a muscle or a group is picked: how long
    you have, the session it makes with a line on why each exercise is there, one exercise swapped or
@@ -15,14 +14,14 @@ import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { groupOfTerm } from '../lib/muscle-filter.ts'
 import { buildSession, swapPick, sessionRoutine, DURATIONS } from '../lib/session-builder.ts'
 import { startBuiltSession } from './start/start-flow.ts'
-import { exerciseDetailSheet } from './sheets/solid-sheets-lazy.ts'
+import { exerciseDetailSheet } from './sheets/sheets-lazy.ts'
 import { nav } from '../lib/nav.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './SessionBuilder.styles.ts'
-import Thumb from './Thumb.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button, Segmented } from './ui.solid.ts'
+import Thumb from './Thumb.tsx'
+import Icon from './Icon.tsx'
+import { Button, Segmented } from './ui.ts'
 
 const termName = (term: string) => {
   const g = groupOfTerm(term)
@@ -172,4 +171,4 @@ function SessionBuilder(props: { terms: readonly string[]; close: () => void }) 
 }
 
 export const sessionBuilderSheet = (terms: readonly string[]) =>
-  openSolidSheet((close) => <SessionBuilder terms={terms} close={close} />)
+  openSheet((close) => <SessionBuilder terms={terms} close={close} />)

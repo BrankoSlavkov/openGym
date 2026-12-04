@@ -11,7 +11,7 @@ import type { MenuSectionOf } from '../../components/sheets/menu-model.ts'
 import type { BlockCtx } from './block-ctx.ts'
 
 // The exercise's ⋯ menu as data, text only, so it fits the React menu sheet (exercise-menu.ts) and
-// the Solid one (ExerciseBlock.solid.tsx). The sheets its rows open are handed in, each side's own.
+// the Solid one (ExerciseBlock.tsx). The sheets its rows open are handed in, each side's own.
 export interface ExerciseMenuSheets {
   exerciseNoteSheet: (entryIdx: number) => unknown
   exerciseHistorySheet: (exId: string) => unknown

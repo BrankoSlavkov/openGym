@@ -7,7 +7,7 @@ import { requiredTestValue } from '../../test-required.ts'
 import { useStore, DEF } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { plateInventorySheet } from './PlateInventorySheet.solid.tsx'
+import { plateInventorySheet } from './PlateInventorySheet.tsx'
 import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { action, createOptimistic, createSignal, createMemo } from 'solid-js'
-import { Button } from '../../components/ui.solid.ts'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 

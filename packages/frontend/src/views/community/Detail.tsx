@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
 import { exCount } from '../../lib/format.ts'
 import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
 import { files, knownExercise, oneFile, payloadOf, summaryRoutines } from './community-model.ts'
-import Pic from './Pic.solid.tsx'
-import SharedVideo from './SharedVideo.solid.tsx'
+import Pic from './Pic.tsx'
+import SharedVideo from './SharedVideo.tsx'
 
 export default function Detail(props: { item: SharedItem }) {
   const p = createMemo(() => payloadOf(props.item))

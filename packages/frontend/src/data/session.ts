@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { query, revalidate } from '@solidjs/router'
 import { runWithOwner } from 'solid-js'
 import { useStore } from '../store/useStore.ts'

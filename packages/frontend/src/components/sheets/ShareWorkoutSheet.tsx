@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import type { Workout } from '../../lib/domain-types.ts'
-import ShareWorkout from '../ShareWorkout.solid.tsx'
+import ShareWorkout from '../ShareWorkout.tsx'
 
-export const shareWorkoutSheet = (w: Workout) => openSolidSheet((close) => <ShareWorkout w={w} close={close} />)
+export const shareWorkoutSheet = (w: Workout) => openSheet((close) => <ShareWorkout w={w} close={close} />)

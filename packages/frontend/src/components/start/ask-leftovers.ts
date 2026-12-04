@@ -1,7 +1,7 @@
 // "You didn’t get to N exercises last time" (#985), asked on Start before the session begins: with
 // them first, or just today's plan. On the Solid menu sheet (migration-plan.md, B8).
 import type { Leftovers } from '../../lib/leftovers.ts'
-import { menuSheet } from '../sheets/MenuSheet.solid.tsx'
+import { menuSheet } from '../sheets/MenuSheet.tsx'
 import { answered, leftFrom, leftoversLabel, startWithLeftovers } from './leftovers-start.ts'
 import { startOrPreview } from './start-sheets.ts'
 

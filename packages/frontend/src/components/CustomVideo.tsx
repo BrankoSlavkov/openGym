@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { StoredMediaProps } from './custom-media-core.ts'
-import { createMediaUrl } from './create-media-url.solid.ts'
-import Tile from './StoredMediaTile.solid.tsx'
+import { createMediaUrl } from './create-media-url.ts'
+import Tile from './StoredMediaTile.tsx'
 import {
   loops,
   mediaHint,
@@ -13,7 +12,7 @@ import {
   tapStoredVideo,
 } from './custom-media-core.ts'
 import { prefetchAllowed } from '../lib/media-prefetch.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export function CustomVideo(props: StoredMediaProps<JSX.Element> & { still: boolean }) {
   const loop = createMemo(() => loops(props.m))

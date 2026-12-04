@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Connects the Solid router to the location store (location-store.ts), both ways: each location the
 // router settles on is published, and the store's navigate() goes through the router. Rendered once,
 // under <Router>, by the shell (and by tests that need real history).

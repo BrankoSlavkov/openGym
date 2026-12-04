@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Your form videos" of one exercise, newest first, in its history and its details, in Solid
 // (migration-plan.md, E1; was FormVideosSection in SetVideo.tsx): a tap plays one, Compare puts two
 // dates side by side (the newest and the oldest to start with). Nothing while the exercise has none.
@@ -10,11 +9,11 @@ import { fmtDate } from '../../lib/format.ts'
 import { defaultComparePair, formVideosFor, toggleCompare, type FormVideo } from '../../lib/set-videos.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles, styles } from '../SetVideo.styles.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { CustomThumb } from '../CustomThumb.solid.tsx'
-import { openCompare } from './CompareVideos.solid.tsx'
-import { openSavedVideo } from './SavedVideo.solid.tsx'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { CustomThumb } from '../CustomThumb.tsx'
+import { openCompare } from './CompareVideos.tsx'
+import { openSavedVideo } from './SavedVideo.tsx'
 import { itemLabel } from './set-video-core.ts'
 
 function FormVideosList(props: { exId: string }) {

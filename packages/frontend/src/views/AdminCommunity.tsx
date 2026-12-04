@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createSignal, createMemo, untrack, Show, For } from 'solid-js'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 // Admin → Community (library design 6.2): what was reported, what waits for a look (SHARE_REVIEW),
 // and everything shared. Approve, hide, restore, remove, and pause sharing for a person, each with
 // a short reason that lands in the activity log. English only, like the rest of the admin page.
@@ -14,10 +13,10 @@ import type {
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { libraryOf, sharedDay } from '../lib/shared-library.ts'
-import { listAdminShared, moderateShared, banSharing } from '../data/community.solid.ts'
-import { readFresh } from '../data/session.solid.ts'
+import { listAdminShared, moderateShared, banSharing } from '../data/community.ts'
+import { readFresh } from '../data/session.ts'
 import { TYPE } from '../lib/shared-items.ts'
-import ReasonSheet from './admin/ReasonSheet.solid.tsx'
+import ReasonSheet from './admin/ReasonSheet.tsx'
 import { sx } from '../solid/sx.ts'
 import { styles as adm, pill } from './Admin.styles.ts'
 
@@ -67,7 +66,7 @@ export default function AdminCommunity(props: { tick: number }) {
     if (key !== null) void load()
   })
   const act = (item: AdminItem, action: AdminModerateSharedBodyAction) =>
-    openSolidSheet((close: () => void) => (
+    openSheet((close: () => void) => (
       <ReasonSheet
         title={`${VERB[action]} “${item.title}”?`}
         lead={
@@ -94,7 +93,7 @@ export default function AdminCommunity(props: { tick: number }) {
       />
     ))
   const ban = (item: AdminItem) =>
-    openSolidSheet((close: () => void) => (
+    openSheet((close: () => void) => (
       <ReasonSheet
         title={
           (item.owner.banned ? 'Let ' : 'Pause sharing for ') +

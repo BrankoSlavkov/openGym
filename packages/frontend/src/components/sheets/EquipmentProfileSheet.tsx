@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Create or edit one equipment profile ("Home", "Gym", ...): a name plus a checklist of what you
 // have, the machines one sheet deeper, and your own kit. (migration-plan.md, B3; was
 // EquipmentProfileSheet.tsx; KitChips in Solid since B6.)
@@ -7,12 +6,12 @@ import { useStore } from '../../store/useStore.ts'
 import { ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from '../../lib/equipment.ts'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from '../../lib/machine-kinds.ts'
 import type { EquipProfile } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { machinePickerSheet } from '../MachinePicker.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { TextField } from '../ui/fields.solid.tsx'
-import { Row } from '../ui/list.solid.tsx'
-import KitChips from '../KitChips.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import { machinePickerSheet } from '../MachinePicker.tsx'
+import Button from '../Button.tsx'
+import { TextField } from '../ui/fields.tsx'
+import { Row } from '../ui/list.tsx'
+import KitChips from '../KitChips.tsx'
 import { update } from './shared/store.ts'
 
 const CHECKLIST = ALL_EQUIPMENT.filter((k) => !MACHINE_EQ.includes(k))
@@ -138,4 +137,4 @@ function EquipmentProfileSheet(props: { profile?: EquipProfile | null; close: ()
 }
 
 export const equipmentProfileSheet = (profile?: EquipProfile | null) =>
-  openSolidSheet((close) => <EquipmentProfileSheet profile={profile} close={close} />)
+  openSheet((close) => <EquipmentProfileSheet profile={profile} close={close} />)

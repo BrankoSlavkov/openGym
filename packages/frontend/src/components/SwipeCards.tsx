@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The workout's swipe between exercises (Cards and Focus), in Solid (migration-plan.md, D9,
 // drawn by the Solid workout screen since E3b), over the gesture in swipe-cards-core.ts.
-import { createEffect, createMemo, createSignal, onSettled, Show, type Element as SolidElement } from 'solid-js'
+import { createEffect, createMemo, createSignal, onSettled, Show, type Element as JSXElement } from 'solid-js'
 import { sameItems } from '../solid/create-deps-memo.ts'
 import { createCardSwipe, type CardSwipeState, type SwipeDirection } from './swipe-cards-core.ts'
 
 export interface SwipeCardsProps extends CardSwipeState {
-  children?: SolidElement
+  children?: JSXElement
   /** The neighbour's card, called once per direction while a swipe shows it. */
-  renderPreview: (direction: SwipeDirection) => SolidElement
+  renderPreview: (direction: SwipeDirection) => JSXElement
 }
 
 export default function SwipeCards(props: SwipeCardsProps) {

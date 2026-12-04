@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, createEffect, onSettled, untrack, Show, lazy, Loading, Errored } from 'solid-js'
 // Settings → Account → "Sign in with {provider}": link this profile to the server's identity
 // provider (OIDC), or unlink it. Linking asks the same proof as adding a passkey, then goes to
@@ -6,9 +5,9 @@ import { createSignal, createMemo, createEffect, onSettled, untrack, Show, lazy,
 
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { oidcOn, oidcLabel, oidcArrival, clearOidcArrival, oidcErrorText, oidcOkText } from '../lib/oidc.ts'
-import { Row } from './ui.solid.ts'
+import { Row } from './ui.ts'
 
 const ui = () => useUI.getState()
 
@@ -40,7 +39,7 @@ export default function OidcRow(props: OidcRowProps) {
   })
   const open = () => {
     const snapshot = { linked: linked(), label: label(), state: props.state }
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <Errored fallback={<div class="muted small">Failed to load</div>}>
         <Loading fallback={null}>
           <LazyOidcSheet
@@ -69,4 +68,4 @@ export default function OidcRow(props: OidcRowProps) {
   )
 }
 
-const LazyOidcSheet = lazy(() => import('./OidcSheet.solid.tsx'))
+const LazyOidcSheet = lazy(() => import('./OidcSheet.tsx'))

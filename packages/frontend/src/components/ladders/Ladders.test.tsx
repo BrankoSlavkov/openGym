@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Skill ladders in Solid (migration-plan.md, E1; the React Ladders.tsx had no test of its own): the
 // list with the rungs you reached, Train it putting the next rung into a routine on the Skill ladder
@@ -12,11 +11,11 @@ import type { Routine, Workout } from '../../lib/domain-types.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { laddersSheet, loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { laddersSheet, loadSheets } from '../sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from '../sheets/top-sheet.test-util.ts'
 import { addRung, ladderProgress, moveRung } from './ladders-core.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S

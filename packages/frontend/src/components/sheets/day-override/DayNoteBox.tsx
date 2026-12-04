@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The day sheet's note row (#261): the note there is, or a way to add one (migration-plan.md, B2).
 import { Show } from 'solid-js'
 import { DAY_NOTE_ICON, DAY_NOTE_LABEL, type dayNoteOf } from '../../../lib/day-notes.ts'
 import { tappable } from '../../../solid/tappable.ts'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 
 type Note = ReturnType<typeof dayNoteOf>
 const noteLabel = (n: NonNullable<Note>) => (n.tag ? DAY_NOTE_LABEL[n.tag] : 'Day note')

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The questionnaire, in Solid (migration-plan.md, C6; was CoachIntake.tsx): the first thing the Coach
 // asks, the moment somebody first opens it.
 //
@@ -10,25 +9,25 @@
 //
 // `?edit=1` reuses every screen as the profile editor: consent is skipped, answers are prefilled,
 // and the last button saves instead of building. The rules are coach-intake/intake-model.ts, the
-// requests coach-intake/plan-request.ts, the flow coach-intake/create-intake.solid.ts.
+// requests coach-intake/plan-request.ts, the flow coach-intake/create-intake.ts.
 import { createEffect, For, Match, Show, Switch as Branch } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'
 import { nav } from '../lib/nav.ts'
 import { createCoachGate } from '../primitives/create-coach-gate.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from '../components/Icon.solid.tsx'
-import Button from '../components/Button.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import Button from '../components/Button.tsx'
 import { styles as x } from './CoachIntake.styles.ts'
 import { EXPERIENCE, GOALS } from './coach-intake/intake-model.ts'
-import { createIntake } from './coach-intake/create-intake.solid.ts'
-import ChoiceStep from './coach-intake/ChoiceStep.solid.tsx'
-import Consent from './coach-intake/Consent.solid.tsx'
-import DaysStep from './coach-intake/DaysStep.solid.tsx'
-import LengthStep from './coach-intake/LengthStep.solid.tsx'
-import EquipmentStep from './coach-intake/EquipmentStep.solid.tsx'
-import LimitsStep from './coach-intake/LimitsStep.solid.tsx'
-import ExtrasStep from './coach-intake/ExtrasStep.solid.tsx'
+import { createIntake } from './coach-intake/create-intake.ts'
+import ChoiceStep from './coach-intake/ChoiceStep.tsx'
+import Consent from './coach-intake/Consent.tsx'
+import DaysStep from './coach-intake/DaysStep.tsx'
+import LengthStep from './coach-intake/LengthStep.tsx'
+import EquipmentStep from './coach-intake/EquipmentStep.tsx'
+import LimitsStep from './coach-intake/LimitsStep.tsx'
+import ExtrasStep from './coach-intake/ExtrasStep.tsx'
 
 export default function CoachIntake() {
   const gate = createCoachGate({

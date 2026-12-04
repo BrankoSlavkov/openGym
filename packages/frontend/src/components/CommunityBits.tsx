@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Where your exercise copy came from, plus tips people on this server shared about it.
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import * as stylex from '@stylexjs/stylex'
@@ -9,7 +8,7 @@ import { libraryOn, sharedDay, sharedError, sharedErrorFields } from '../lib/sha
 import { originOf, originLine, applyImport, bylineOf } from '../lib/shared-items.ts'
 import type { SharedItem } from '../generated/models/sharedItem.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 const styles = stylex.create({
   origin: { display: 'flex', alignItems: 'center', gap: 6, margin: '8px 2px' },
@@ -40,7 +39,7 @@ export default function CommunityBits(props: { ex: { id: string; missing?: boole
     let live = true
     // The shared sheet chunk can load before Community is available on this profile.
     const read = async () => {
-      const { listShared } = await import('../data/community.solid.ts')
+      const { listShared } = await import('../data/community.ts')
       if (!live) return
       const r = await listShared({ type: 'tip', ex: key.id, sort: 'popular' })
       if (live) setTips((r.items || []).filter((i) => !i.mine).slice(0, 5))
@@ -59,7 +58,7 @@ export default function CommunityBits(props: { ex: { id: string; missing?: boole
     const toast = useUI.getState().toast
     pending.add(id)
     try {
-      const { importShared } = await import('../data/community.solid.ts')
+      const { importShared } = await import('../data/community.ts')
       if (account() !== who) return
       const res = await importShared(id)
       let msg = ''

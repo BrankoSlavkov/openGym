@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show, createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import type { CueMoment } from '../../lib/domain-types.ts'
@@ -12,7 +11,7 @@ import {
   LINE_MAX,
   LINES_MAX,
 } from '../../lib/voice-styles.ts'
-import { Button, Row, Section, TextField } from '../ui.solid.ts'
+import { Button, Row, Section, TextField } from '../ui.ts'
 import { sayIt } from './voice-preview.ts'
 
 /** A moment's lines: read and heard in a pack, written and heard when the style is your own. */

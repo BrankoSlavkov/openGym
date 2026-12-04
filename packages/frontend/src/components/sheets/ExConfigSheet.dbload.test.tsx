@@ -5,15 +5,15 @@ import { requiredTestValue } from '../../test-required.ts'
 // (cfg.dbLoad, written only when it differs from the exercise's default).
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { useStore, DEF } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { withDbLoad } from '../../lib/dumbbells.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const BENCH = EXIDX['0289'] // dumbbell bench press
 const mounted: [TestRoot, HTMLDivElement][] = []
@@ -22,9 +22,7 @@ function render(sheet: SheetEntry | undefined) {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push([root, host])
-  interact(() =>
-    root.render(sheetNode(requiredTestValue(sheet))),
-  )
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const S = () => useStore.getState().S
@@ -48,7 +46,7 @@ describe('weight means', () => {
     })
   })
 
-  // The exercise default, on the detail sheet: components/sheets/ExerciseDetailSheet.solid.test.tsx.
+  // The exercise default, on the detail sheet: components/sheets/ExerciseDetailSheet.test.tsx.
 
   it('a routine slot saves its own pick and nothing when it follows the exercise', () => {
     const onSave = vi.fn()

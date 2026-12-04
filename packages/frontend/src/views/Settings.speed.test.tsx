@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Settings → General → Speed unit (Discord "miles per hour"): follows the weight unit until
 // chosen, and choosing converts nothing — speeds stay stored in km/h.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import UnitsPage from './settings/UnitsPage.solid.tsx'
+import UnitsPage from './settings/UnitsPage.tsx'
 import { setSettingsProfile } from './settings/profile-fixture.test-util.ts'
 import { useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
@@ -6,7 +5,7 @@ import { useUI } from '../store/useUI.ts'
 import { buttonIn } from './sheets/top-sheet.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 import { requiredTestValue } from '../test-required.ts'
-import CommunityBits from './CommunityBits.solid.tsx'
+import CommunityBits from './CommunityBits.tsx'
 
 const mock = vi.hoisted(() => {
   const tip = {

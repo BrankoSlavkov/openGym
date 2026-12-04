@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Progress photos in the trainer dashboard: each file comes through the scope-checked trainer
@@ -30,7 +29,7 @@ vi.mock('../lib/media-store.ts', () => ({
   },
 }))
 
-import TrainerPhotos from './TrainerPhotos.solid.tsx'
+import TrainerPhotos from './TrainerPhotos.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 

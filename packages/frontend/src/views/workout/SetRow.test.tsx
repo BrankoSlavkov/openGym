@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The set rows of the Solid exercise block (migration-plan.md, E3a): what a tap on a cell, a tick, a
 // drop or the set's number writes to the session. NumCell, EffortCell, SideCell, SideEffortCell,
@@ -8,10 +7,10 @@ import type { ActiveEntry, AppState } from '../../lib/domain-types.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { useUI } from '../../store/useUI.ts'
 import { requiredTestValue } from '../../test-required.ts'
-import { loadSolidSheets } from '../../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../../components/sheets/sheets-lazy.ts'
 import { mountTopSheet, typeInto, unmountAll } from '../../components/sheets/top-sheet.test-util.ts'
 import { drawInto } from '../../components/workout-pieces/draw.test-util.ts'
-import ExerciseBlock from './ExerciseBlock.solid.tsx'
+import ExerciseBlock from './ExerciseBlock.tsx'
 import type { ExerciseBlockProps } from './block-ctx.ts'
 import { blockCallbacks, rowAt, seedSession } from './block.test-util.ts'
 
@@ -19,7 +18,7 @@ const SQUAT = '0043' // barbell full squat
 const LUNGE = '0054' // barbell lunge, here per side
 
 const mounted: TestRoot[] = []
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 afterEach(() => unmountAll(mounted))
 
 function draw(entries: ActiveEntry[], patch: Partial<AppState> = {}) {

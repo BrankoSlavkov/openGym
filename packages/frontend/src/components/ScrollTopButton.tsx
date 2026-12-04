@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // The way back up from far down a long page: Exercises, History, any list that runs on. It comes
 // in once the page is SHOW_AT screens down and leaves under HIDE_AT (lib/scroll-top.ts); a tap
-// sends it out at once rather than riding the glide up with you. App.solid.tsx leaves it out
+// sends it out at once rather than riding the glide up with you. App.tsx leaves it out
 // wherever the tab bar is gone (a workout, the Coach chat), and `off` covers the workout screen
 // besides. While it shows, body.totop-on gives the page enough room at the bottom that the last
 // row's buttons scroll clear of it (index.css).
 import { createEffect, createSignal, Show } from 'solid-js'
 import { HIDE_AT, SHOW_AT, scrollToTop } from '../lib/scroll-top.ts'
-import Icon from './shell-icon.solid.tsx'
+import Icon from './shell-icon.tsx'
 
 export default function ScrollTopButton(props: { off?: boolean; path?: string }) {
   const [on, setOn] = createSignal(false, { ownedWrite: true })
@@ -27,7 +26,7 @@ export default function ScrollTopButton(props: { off?: boolean; path?: string })
         return
       }
       const check = () => {
-        // A sheet pins the body (Modals.solid.tsx): scrollY reads 0 then, not where the page is.
+        // A sheet pins the body (Modals.tsx): scrollY reads 0 then, not where the page is.
         if (document.body.style.position === 'fixed') return
         const y = window.scrollY,
           vh = window.innerHeight || 1

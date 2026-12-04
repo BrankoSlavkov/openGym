@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // An empty list's place (Solid; the React one is EmptyState.tsx): the sentence and the first action
 // together, centred where the list will appear, in a quiet frame the size of a first row or two.
 // `children` are the actions (Buttons); the first one is the way in.
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { styles } from './EmptyState.styles.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export default function EmptyState(props: {
   icon?: string
-  title?: SolidElement
-  text?: SolidElement
-  children?: SolidElement
+  title?: JSXElement
+  text?: JSXElement
+  children?: JSXElement
   inSection?: boolean
   class?: string
   tour?: string

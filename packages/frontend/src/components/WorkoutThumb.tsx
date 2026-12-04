@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The small picture next to the exercise name when animations are set to Small, in Solid
 // (migration-plan.md, E1; the React one, WorkoutThumb.tsx, went in E3b).
 // A tap brings the full animation back; `dense`, the compact layout's smaller still, opens How to
 // do it instead.
 import { Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
-import Icon from './Icon.solid.tsx'
-import Thumb from './Thumb.solid.tsx'
+import Icon from './Icon.tsx'
+import Thumb from './Thumb.tsx'
 import { styles } from './WorkoutThumb.styles.ts'
 import { thumbName, thumbTitle, type MediaExercise } from './workout-pieces/workout-thumb-core.ts'
 

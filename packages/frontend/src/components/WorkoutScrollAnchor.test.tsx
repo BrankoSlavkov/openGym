@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The workout list held still while finished tiles fold (#642), in Solid (migration-plan.md, E1; the
 // same cases as WorkoutScrollAnchor.test.tsx). Tiles carry their page position in data-top and
@@ -7,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { createRenderEffect, createSignal, For } from 'solid-js'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import WorkoutScrollAnchor from './WorkoutScrollAnchor.solid.tsx'
+import WorkoutScrollAnchor from './WorkoutScrollAnchor.tsx'
 
 type Tile = [key: string, top: number, height: number]
 

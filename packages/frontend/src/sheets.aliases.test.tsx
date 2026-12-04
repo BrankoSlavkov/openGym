@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from './test-required.ts'
 import { beforeAll, afterEach, beforeEach, expect, it } from 'vite-plus/test'
-import { customExSheet, loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { customExSheet, loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { registerCustom, searchExercises } from './lib/exercises.ts'
@@ -10,7 +9,7 @@ import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { mountTopSheet, typeInto, unmountAll } from './components/sheets/top-sheet.test-util.ts'
 import { interact, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 let host: HTMLDivElement

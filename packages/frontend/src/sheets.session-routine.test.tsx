@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { workoutDetailSheet } from './sheets.tsx'
+import { workoutDetailSheet } from './sheets.ts'
 import { setNav } from './lib/nav.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
@@ -42,13 +41,13 @@ function renderTop() {
   return host
 }
 
-const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
-
+const button = (host: HTMLDivElement, label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 describe('WorkoutDetail — save as routine', () => {
-  let navigated: string|number|null
+  let navigated: string | number | null
 
   beforeEach(() => {
     navigated = null

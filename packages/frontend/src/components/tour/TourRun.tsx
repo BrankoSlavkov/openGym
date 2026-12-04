@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // A run of the tour or a tutorial on the real screens (migration-plan.md, A6; was Run in Tour.tsx).
 // A spotlight is cut out over one element (data-tour="..."), the rest of the screen is dimmed and
 // takes no taps or scrolling, and a small card says what it is. While the element is off screen
 // the card speaks from the middle instead of pointing at nothing. The run itself (stops, moves,
-// following) is create-tour-run.solid.ts.
+// following) is create-tour-run.ts.
 import { createMemo, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import {
@@ -17,13 +16,13 @@ import {
 } from '../../lib/tour.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Tour.styles.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
 import { copyOf } from './tour-copy.ts'
 import { holeOf, nameOf, viewBand } from './tour-frame.ts'
 import { leaveSandbox } from './tour-sandbox.ts'
-import { createTourRun } from './create-tour-run.solid.ts'
-import TourBar from './TourBar.solid.tsx'
+import { createTourRun } from './create-tour-run.ts'
+import TourBar from './TourBar.tsx'
 
 // A tutorial from the closing card: the tour counts as seen, the tutorial runs from its start.
 const runTutorial = (flow: Tutorial) => {
@@ -34,7 +33,7 @@ const runTutorial = (flow: Tutorial) => {
 const px = (v: number) => v + 'px'
 
 export default function TourRun(props: { at: string | null; flow: Flow }) {
-  // A run starts once, at its stop; a new run (another flow) is a new component (Tour.solid.tsx).
+  // A run starts once, at its stop; a new run (another flow) is a new component (Tour.tsx).
   const run = createTourRun(
     untrack(() => props.at),
     untrack(() => props.flow),

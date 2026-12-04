@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ starter plan ============================ */
 // The starter plan chooser: a plan per row, the gym ones first, the four for away from the gym under
 // their own heading, and the equipment profile to fit it to. Asks first only when a weekday the plan
@@ -8,10 +7,10 @@ import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { activeProfile } from '../../lib/equipment.ts'
 import { starterPlanDays, starterPlanOptions, AWAY_PLANS } from '../../lib/starter.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
-import { confirmSheet } from './ConfirmSheet.solid.tsx'
+import Icon from '../Icon.tsx'
+import { confirmSheet } from './ConfirmSheet.tsx'
 import { dayList, loadStarterPlan, PLAN_COPY } from './starter-plan-load.ts'
 
 const planIcon = (away: boolean, id: string) =>
@@ -108,4 +107,4 @@ function StarterPlanChooser(props: { close: () => void }) {
   )
 }
 
-export const starterPlanSheet = () => openSolidSheet((close) => <StarterPlanChooser close={close} />)
+export const starterPlanSheet = () => openSheet((close) => <StarterPlanChooser close={close} />)

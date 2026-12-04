@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The account's id, small and one tap to copy (#219; was AccountIdRow.tsx). It is what an admin puts
 // in ADMIN_UIDS, and the one thing that names an account beyond doubt when someone asks their admin
 // for help: display names are free text and need not be unique. copyText also reaches the clipboard
@@ -9,7 +8,7 @@ import { useUI } from '../../../store/useUI.ts'
 import { copyText } from '../../../lib/clipboard.ts'
 import { sx } from '../../../solid/sx.ts'
 import { styles } from '../../Settings.styles.ts'
-import { Row } from '../../../components/ui.solid.ts'
+import { Row } from '../../../components/ui.ts'
 
 export function AccountIdRow(props: { id: string | null | undefined }) {
   const copy = async () => {

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The headline numbers as one divided card, with the lifetime total under them at full width (a few
 // hundred sessions make a long number). The week streak is not a tile any more: it is the card
 // right below, once.

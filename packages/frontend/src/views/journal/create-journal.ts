@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -15,8 +14,8 @@ import {
   type JournalFilter,
   type NoteKind,
 } from '../../lib/journal.ts'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import { datesSheet, folderNameSheet } from './JournalFilterSheets.solid.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import { datesSheet, folderNameSheet } from './JournalFilterSheets.tsx'
 import { exName } from './note-labels.ts'
 
 const ui = () => useUI.getState()

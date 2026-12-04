@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The warm-up part of an exercise's settings (#156, #525): where its warm-ups come from, and the
 // rows of a block of your own. The rules live in lib/warmup-ramp.ts; this only edits the slot's
 // `warmup`, `warmupRows` and the older `warmupSets` count (warmup-config-core.ts).
@@ -8,9 +7,9 @@ import type { AppState, EntryTarget, OwnWarmupRow } from '../lib/domain-types.ts
 import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.ts'
 import { warmupAutoOf, isCompoundEx, ownRowsOf } from '../lib/warmup-ramp.ts'
 import { isAssisted } from '../lib/exercises.ts'
-import Stepper from './Stepper.solid.tsx'
-import { SelectRow } from './ui/select.solid.tsx'
-import OwnWarmupRows from './warmup-config/OwnWarmupRows.solid.tsx'
+import Stepper from './Stepper.tsx'
+import { SelectRow } from './ui/select.tsx'
+import OwnWarmupRows from './warmup-config/OwnWarmupRows.tsx'
 import {
   type Choice,
   LB_KG,

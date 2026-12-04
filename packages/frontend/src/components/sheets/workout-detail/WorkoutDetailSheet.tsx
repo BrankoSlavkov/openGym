@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // A past workout: what was done, its media and note, Edit and Repeat, and the rest behind
 // "Workout options". migration-plan.md, B5; was WorkoutDetailSheet.tsx (split: detail-model.ts,
-// DetailEntries, DetailEntryRow, DetailSets, workout-actions.ts, create-detail-note.solid.ts).
+// DetailEntries, DetailEntryRow, DetailSets, workout-actions.ts, create-detail-note.ts).
 import { Show, untrack } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { fmtDate, fmtVol, fmtWeight, durPart } from '../../../lib/format.ts'
@@ -10,16 +9,16 @@ import { closeThenNav } from '../../../lib/nav.ts'
 import { editCompletedSession } from '../../../lib/session-edit.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
 import { createSheetKeyboard } from '../../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../../shell/solid-sheet.ts'
+import { openSheet } from '../../../shell/open-sheet.ts'
 import { tappable } from '../../../solid/tappable.ts'
-import CircuitResults from '../../CircuitResults.solid.tsx'
-import Icon from '../../Icon.solid.tsx'
-import { Button } from '../../ui.solid.ts'
+import CircuitResults from '../../CircuitResults.tsx'
+import Icon from '../../Icon.tsx'
+import { Button } from '../../ui.ts'
 import { repeatWorkout } from '../../start/start-flow.ts'
-import WorkoutMediaSection from '../../workout-media/WorkoutMediaSection.solid.tsx'
+import WorkoutMediaSection from '../../workout-media/WorkoutMediaSection.tsx'
 import { toast, update } from '../shared/store.ts'
-import { createDetailNote } from './create-detail-note.solid.ts'
-import DetailEntries from './DetailEntries.solid.tsx'
+import { createDetailNote } from './create-detail-note.ts'
+import DetailEntries from './DetailEntries.tsx'
 import { workoutActions } from './workout-actions.ts'
 
 function WorkoutDetail(props: { w: Workout; close: () => void }) {
@@ -116,4 +115,4 @@ function WorkoutDetail(props: { w: Workout; close: () => void }) {
   )
 }
 
-export const workoutDetailSheet = (w: Workout) => openSolidSheet((close) => <WorkoutDetail w={w} close={close} />)
+export const workoutDetailSheet = (w: Workout) => openSheet((close) => <WorkoutDetail w={w} close={close} />)

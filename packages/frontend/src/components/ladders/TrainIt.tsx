@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Train it (Skill ladders, lib/ladders.ts), in Solid (migration-plan.md, E1; was TrainIt in
 // Ladders.tsx): the next rung into a routine of your choice, or a new one, on the Skill ladder rule.
 import { createMemo, For, Show } from 'solid-js'
@@ -10,7 +9,7 @@ import { exOr } from '../../lib/exercises.ts'
 import { LADDER_TOP, LADDER_BOTTOM } from '../../lib/progression.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import type { LadderDef } from '../../lib/ladders.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import { putRung } from './ladders-core.ts'
 
 export default function TrainIt(props: { ladder: LadderDef; rung: number; close: () => void }) {

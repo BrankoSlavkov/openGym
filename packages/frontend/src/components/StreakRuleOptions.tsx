@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show } from 'solid-js'
 import type { StreakRuleId } from '../lib/domain-types.ts'
 import { ruleDesc, ruleLabel } from '../lib/streak-explain.ts'
 import { RULE_IDS } from '../lib/streak-rule.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import { styles } from './StreakRule.styles.ts'
 
 /** The three rules as a radio list, each with what it does. */

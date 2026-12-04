@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { Show, createMemo, createSignal, untrack } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { sessionSignal } from '../../data/session.solid.ts'
+import { sessionSignal } from '../../data/session.ts'
 import { folderUrl, urlProblem, errorText, saveConfig, DavError } from '../../lib/webdav.ts'
 import { currentOwner, setPassword, getPassword, clientFor, runBackup, webdavView } from '../../lib/webdav-run.ts'
-import { Button, TextField } from '../ui.solid.ts'
-import Icon from '../Icon.solid.tsx'
+import { Button, TextField } from '../ui.ts'
+import Icon from '../Icon.tsx'
 
 type ConfigView = NonNullable<ReturnType<typeof webdavView>>
 type SheetProps = { close: () => void }

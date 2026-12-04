@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { createEffect, createMemo, For, onCleanup, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { styles } from '../Settings.styles.ts'
 import { ACCENTS, ACCENT_NAMES } from '../../lib/format.ts'
 import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../../lib/accent.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 
 /**
  * The presets, then one swatch for a colour of the user's own (lib/accent.ts). With no colour

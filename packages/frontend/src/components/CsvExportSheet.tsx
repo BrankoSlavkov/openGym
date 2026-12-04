@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Export as spreadsheet (CSV)" (#647), in Solid (migration-plan.md, F-prep; was CsvExportSheet.tsx):
 // pick a stretch of days, then the workouts (one row per set) or body weight and measurements (one
 // row per day) as a CSV download. The files are lib/export-csv.ts's, unchanged.
@@ -8,9 +7,9 @@ import { useUI } from '../store/useUI.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { reportRange } from '../lib/report.ts'
 import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { Button, Segmented } from './ui.solid.ts'
-import ReportRangeDates from './ReportRangeDates.solid.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
+import { Button, Segmented } from './ui.ts'
+import ReportRangeDates from './ReportRangeDates.tsx'
 
 const RANGES = [
   { value: 'all', label: 'All' },
@@ -89,4 +88,4 @@ function CsvExportSheet(props: { close: () => void }) {
   )
 }
 
-export const csvExportSheet = () => openSolidSheet((close) => <CsvExportSheet close={close} />)
+export const csvExportSheet = () => openSheet((close) => <CsvExportSheet close={close} />)

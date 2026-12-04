@@ -4,14 +4,14 @@ import { requiredTestValue } from './test-required.ts'
 // favourites to the top of its list without disturbing the order of everything else.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, exercisePicker } from './sheets.tsx'
+import { exConfigSheet, exercisePicker } from './sheets.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
@@ -23,9 +23,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() =>
-    root.render(sheetNode(requiredTestValue(sheet))),
-  )
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 
@@ -44,7 +42,7 @@ afterEach(() => {
   })
 })
 
-// The detail sheet's star: components/sheets/ExerciseDetailSheet.solid.test.tsx.
+// The detail sheet's star: components/sheets/ExerciseDetailSheet.test.tsx.
 
 // #1006: adding an exercise mid-workout opens its config sheet, not the detail sheet, and the
 // star was nowhere to be found there.

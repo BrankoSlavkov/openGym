@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The plates you own, as pairs per size, for the profile's unit (Settings → Equipment → Plates).
 // The first edit copies the standard set into S.plates[unit] and changes one count in it, so the
 // list you see is always the list the set rows load from. "Back to the standard set" empties the
@@ -17,13 +16,13 @@ import {
   withPlatePairs,
   withStandardPlates,
 } from '../../lib/plates.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Stepper from '../Stepper.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import NumberField from '../ui/NumberField.solid.tsx'
-import GymOfList from './shared/GymOfList.solid.tsx'
-import ListUnitSwitch, { createListUnit } from './shared/list-unit.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Stepper from '../Stepper.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import NumberField from '../ui/NumberField.tsx'
+import GymOfList from './shared/GymOfList.tsx'
+import ListUnitSwitch, { createListUnit } from './shared/list-unit.tsx'
 import { toast, update } from './shared/store.ts'
 
 function PlateInventorySheet(props: { close: () => void }) {
@@ -125,4 +124,4 @@ function PlateInventorySheet(props: { close: () => void }) {
   )
 }
 
-export const plateInventorySheet = () => openSolidSheet((close) => <PlateInventorySheet close={close} />)
+export const plateInventorySheet = () => openSheet((close) => <PlateInventorySheet close={close} />)

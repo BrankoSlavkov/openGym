@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The band chips under a set or a plan slot (lib/bands.ts), in Solid (migration-plan.md, E1; the
 // React BandChips in Bands.tsx went in E3b). One chip per band, a tap picks
-// or unpicks it; without any bands yet, one chip that opens the editor (BandsSheet.solid.tsx).
+// or unpicks it; without any bands yet, one chip that opens the editor (BandsSheet.tsx).
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { bandsOf } from '../lib/bands.ts'
-import Icon from './Icon.solid.tsx'
-import { bandsSheet } from './sheets/solid-sheets-lazy.ts'
+import Icon from './Icon.tsx'
+import { bandsSheet } from './sheets/sheets-lazy.ts'
 
 export function BandChips(props: {
   value: readonly string[] | null | undefined

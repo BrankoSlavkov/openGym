@@ -3,15 +3,15 @@ import { requiredTestValue } from '../../test-required.ts'
 // #110: an exercise's settings sheet in the routine editor offers Replace, and the picker it opens
 // says what the pick is for.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet, exercisePicker } from '../../sheets.tsx'
+import { exConfigSheet, exercisePicker } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 function renderTop() {
@@ -23,7 +23,8 @@ function renderTop() {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+const button = (host: HTMLDivElement, label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 beforeEach(() => {
   useUI.setState({ sheets: [] })

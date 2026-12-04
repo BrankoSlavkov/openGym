@@ -1,4 +1,4 @@
-// What the muscle explorer works out (MuscleExplorer.solid.tsx; the React one went with B6, migration-plan.md C2).
+// What the muscle explorer works out (MuscleExplorer.tsx; the React one went with B6, migration-plan.md C2).
 // Framework-free: each side keeps its own state and memoizes these.
 import { allExercises, equipmentOf, searchExercises } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'

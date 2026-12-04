@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Match, Show, Switch } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { reducedMotion, type MediaViewProps } from './custom-media-core.ts'
-import { CustomGif } from './CustomGif.solid.tsx'
-import { CustomImage } from './CustomImage.solid.tsx'
-import { CustomVideo } from './CustomVideo.solid.tsx'
+import { CustomGif } from './CustomGif.tsx'
+import { CustomImage } from './CustomImage.tsx'
+import { CustomVideo } from './CustomVideo.tsx'
 
 /** A stored photo, GIF or video. The hash keys playback state to the file. */
 export function MediaView(props: MediaViewProps & { id?: string; mini?: boolean; toggle?: JSX.Element }) {

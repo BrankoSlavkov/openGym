@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show } from 'solid-js'
 import { fmtDate } from '../../lib/format.ts'
-import { CustomThumb } from '../CustomThumb.solid.tsx'
+import { CustomThumb } from '../CustomThumb.tsx'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../Icon.solid.tsx'
-import type { CameraPhoto } from '../PhotoCamera.solid.tsx'
+import Icon from '../Icon.tsx'
+import type { CameraPhoto } from '../PhotoCamera.tsx'
 import { componentStyles, styles } from '../PhotoCamera.styles.ts'
 
 interface OverlayControlsProps {

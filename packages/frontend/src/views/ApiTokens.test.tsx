@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Connections → API tokens (Solid): the list, making a token (shown once), revoking one
 // and all, and the MCP address, against a mocked API.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.solid.tsx'
+import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.tsx'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -23,13 +22,13 @@ vi.mock('../lib/api.ts', () => ({
   remoteAuth: () => null,
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', () => ({
+vi.mock('../components/sheets/ConfirmSheet.tsx', () => ({
   confirmSheet: (o: ConfirmOptions) => {
     mocks.confirm = o
   },
 }))
 
-const { default: ApiTokensPage } = await import('./ApiTokens.solid.tsx')
+const { default: ApiTokensPage } = await import('./ApiTokens.tsx')
 const { useStore } = await import('../store/useStore.ts')
 const { useUI } = await import('../store/useUI.ts')
 const { mountTopSheet, unmountAll } = await import('../components/sheets/top-sheet.test-util.ts')

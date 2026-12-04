@@ -1,20 +1,19 @@
-/** @jsxImportSource @solidjs/web */
 // The head of the Solid Focus card: the exercise, what the set is, its details and its menu.
 import { Show } from 'solid-js'
-import Glyph from '../../components/Glyph.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
+import Glyph from '../../components/Glyph.tsx'
+import Icon from '../../components/Icon.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
 import {
   barWeightSheet,
   exerciseDetailSheet,
   exerciseHistorySheet,
   exerciseNoteSheet,
-} from '../../components/sheets/solid-sheets-lazy.ts'
+} from '../../components/sheets/sheets-lazy.ts'
 import { exerciseNameClass } from '../../lib/exercise-name.ts'
 import { isFailureSet, isWarmupRow } from '../../lib/workout-model.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
+import type { Focus } from './create-focus.ts'
 import { exerciseMenu } from './focus-menus.ts'
 import { openExternal } from '../../components/custom-media-core.ts'
 

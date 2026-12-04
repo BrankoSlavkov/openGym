@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-// What the redeem sheet says (DeviceLinkRedeemSheet.solid.tsx): which profile the code joins, and,
+// What the redeem sheet says (DeviceLinkRedeemSheet.tsx): which profile the code joins, and,
 // for a code of another profile than the one signed in here, the warning to go on only with a code
 // from a device of one's own (login CSRF).
 import { Show } from 'solid-js'

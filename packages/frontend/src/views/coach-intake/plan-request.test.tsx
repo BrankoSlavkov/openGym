@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The intake's two requests through src/data/ (migration-plan.md, C6): the disclosure is asked
 // fresh every time the consent screen opens, a plan request asks the data-sharing question first
@@ -10,7 +9,7 @@ import { awaitedJob, settleAwaited } from '../../lib/coach-awaited.ts'
 
 const mocks = vi.hoisted(() => ({ answer: true, asked: 0 }))
 vi.mock('../../lib/api-client.ts', () => ({ apiClient: vi.fn() }))
-vi.mock('../../components/CoachConsentSheet.solid.tsx', () => ({
+vi.mock('../../components/CoachConsentSheet.tsx', () => ({
   askAiConsent: vi.fn(async () => {
     mocks.asked++
     return mocks.answer

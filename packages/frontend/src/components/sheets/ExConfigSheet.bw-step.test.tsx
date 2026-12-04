@@ -2,19 +2,19 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 /* #583: a bodyweight exercise with nothing added has no weight to step up, so the progression
    asks for no Step there; it climbs in reps, then sets. A weighted one keeps its Step. */
 const mounted: [TestRoot, HTMLDivElement][] = []
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

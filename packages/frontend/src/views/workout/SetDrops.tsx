@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // The drops, bursts and mini-sets under a straight set row, and the chips that add them, in Solid
 //.
 import { For, Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf } from '../../lib/workout-model.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles } from '../Workout.styles.ts'
-import PlateLine from './PlateLine.solid.tsx'
-import MiniStepper from './MiniStepper.solid.tsx'
+import PlateLine from './PlateLine.tsx'
+import MiniStepper from './MiniStepper.tsx'
 import type { BlockCtx } from './block-ctx.ts'
 
 export default function SetDrops(props: { ctx: BlockCtx; s: SetRow; i: number }) {

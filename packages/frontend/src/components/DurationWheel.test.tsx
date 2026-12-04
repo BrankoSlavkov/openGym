@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import { createSignal, untrack, type Element as SolidElement } from 'solid-js'
+import { createSignal, untrack, type Element as JSXElement } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-const mocks = vi.hoisted(() => ({ sheets: [] as ((close: () => void) => SolidElement)[], vibrate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ sheets: [] as ((close: () => void) => JSXElement)[], vibrate: vi.fn() }))
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
-    // openSolidSheet passes the Solid content as `view`; that is what the host draws.
-    openSheet: (view: (close: () => void) => SolidElement) => {
+    // openSheet passes the Solid content as `view`; that is what the host draws.
+    openSheet: (view: (close: () => void) => JSXElement) => {
       mocks.sheets.push(view)
       return { close: vi.fn() }
     },
@@ -21,7 +20,7 @@ vi.mock('../lib/sound.ts', () => ({
   vibrate: (...a: Parameters<NonNullable<typeof mocks.vibrate>>) => mocks.vibrate(...a),
 }))
 
-import DurationWheel, { durationSheet, type DurationWheelProps } from './DurationWheel.solid.tsx'
+import DurationWheel, { durationSheet, type DurationWheelProps } from './DurationWheel.tsx'
 import { WHEEL_ITEM, SETTLE_MS } from './duration-wheel-core.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

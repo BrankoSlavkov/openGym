@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The bottom of the chat: the quick chips, the message box and the day's run count.
 import { Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
-import ChatInput from '../../components/ChatInput.solid.tsx'
-import type { CoachStatusView } from '../../components/coach/create-coach-status.solid.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import ChatInput from '../../components/ChatInput.tsx'
+import type { CoachStatusView } from '../../components/coach/create-coach-status.ts'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
-import { pickRoutine, showCohort } from './chat-sheets.solid.tsx'
-import type { CoachChatActions } from './create-coach-chat.solid.ts'
+import { pickRoutine, showCohort } from './chat-sheets.tsx'
+import type { CoachChatActions } from './create-coach-chat.ts'
 
 interface CoachComposerProps {
   chat: CoachChatActions

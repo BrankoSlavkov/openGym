@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 // Pickers (Solid; the React ones are in ui.tsx). They replace <select>, whose system list ignores
 // the app's theme (a white sheet in dark mode) and shows only a bare label: our own sheet with a
 // check on the current value, which is also how iOS handles a long option list.
-import { createEffect, createMemo, createSignal, For, Show, type Element as SolidElement } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, Show, type Element as JSXElement } from 'solid-js'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { SearchField } from './fields.solid.tsx'
-import { Row } from './list.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { SearchField } from './fields.tsx'
+import { Row } from './list.tsx'
 import type { ChoiceValue, Option, PickerProps } from './types.ts'
 
 export function SelectRow<T extends ChoiceValue>(
-  props: PickerProps<T> & { icon?: string; iconTint?: string; sheetTitle?: SolidElement; stackedValue?: boolean },
+  props: PickerProps<T> & { icon?: string; iconTint?: string; sheetTitle?: JSXElement; stackedValue?: boolean },
 ) {
   const cur = () => props.options.find((o) => o.value === props.value)
   return (
@@ -38,7 +37,7 @@ export function SelectRow<T extends ChoiceValue>(
 
 /** The picker sheet of SelectRow on its own, for a control that is not a row (Stats' menu buttons). */
 export function openSelectSheet<T extends ChoiceValue>(props: PickerProps<T>) {
-  return openSolidSheet((close) => <SelectSheet {...props} close={close} />)
+  return openSheet((close) => <SelectSheet {...props} close={close} />)
 }
 
 /**

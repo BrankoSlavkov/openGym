@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { componentStyles } from '../Settings.styles.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { For } from 'solid-js'
 
 // The whole point is that the two scales are one judgement counted from opposite ends, and a
@@ -19,7 +18,7 @@ const EFFORT_ROWS = [
 const EFFORT_TYPICAL = 2
 
 export function effortHelpSheet() {
-  openSolidSheet(() => (
+  openSheet(() => (
     <>
       <h3>Effort per set</h3>
       <div class="muted small" style={{ 'line-height': '1.5' }}>

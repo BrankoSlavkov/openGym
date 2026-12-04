@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // What the Coach offers to do: each card opens a preview, and nothing happens until "yes" there.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
@@ -13,14 +12,14 @@ const sheets = vi.hoisted(() => ({
   startFlow: vi.fn(),
   planImportSheet: vi.fn(),
 }))
-vi.mock('../sheets/ConfirmSheet.solid.tsx', () => ({ confirmSheet: sheets.confirmSheet }))
-vi.mock('../sheets/solid-sheets-lazy.ts', async (orig) => ({ ...(await orig<object>()), ...sheets }))
+vi.mock('../sheets/ConfirmSheet.tsx', () => ({ confirmSheet: sheets.confirmSheet }))
+vi.mock('../sheets/sheets-lazy.ts', async (orig) => ({ ...(await orig<object>()), ...sheets }))
 vi.mock('../start/start-flow.ts', async (orig) => ({ ...(await orig<object>()), ...sheets }))
 const { useStore } = await import('../../store/useStore.ts')
 const { useUI } = await import('../../store/useUI.ts')
 const { runAction } = await import('./run-action.ts')
-const { default: ActionCards } = await import('./ActionCards.solid.tsx')
-const { default: Sources } = await import('./Sources.solid.tsx')
+const { default: ActionCards } = await import('./ActionCards.tsx')
+const { default: Sources } = await import('./Sources.tsx')
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {

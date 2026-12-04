@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const net = vi.hoisted(() => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
 vi.mock('../../lib/api.ts', () => net)
-const { createPresenceHeartbeat } = await import('./createPresenceHeartbeat.solid.ts')
+const { createPresenceHeartbeat } = await import('./createPresenceHeartbeat.ts')
 const { mountPrimitive } = await import('./primitive.test-util.ts')
 const { entry, startSession } = await import('./workout-hooks.test-util.ts')
 

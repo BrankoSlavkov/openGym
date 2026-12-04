@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One exercise's sets in a past workout's detail: "100 × 8 ↑ 🏆" with its note and colour tag
 // (migration-plan.md, B5; the rows from detail-model.ts).
 import { createMemo, For, Show } from 'solid-js'
@@ -7,8 +6,8 @@ import type { Workout, WorkoutEntry } from '../../../lib/domain-types.ts'
 import { exUnitTag } from '../../../lib/ex-unit.ts'
 import { sx } from '../../../solid/sx.ts'
 import { componentStyles, styles } from '../../../sheets.styles.ts'
-import Icon from '../../Icon.solid.tsx'
-import RecordBadge from '../../RecordBadge.solid.tsx'
+import Icon from '../../Icon.tsx'
+import RecordBadge from '../../RecordBadge.tsx'
 import { detailSets } from './detail-model.ts'
 
 export default function DetailSets(props: { w: Workout; e: WorkoutEntry }) {

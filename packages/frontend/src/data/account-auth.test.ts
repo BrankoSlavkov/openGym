@@ -4,7 +4,7 @@
 // another one signed in is never handed on. The send is a stand-in; no network.
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import { accountScope, forAccount } from './account-auth.solid.ts'
+import { accountScope, forAccount } from './account-auth.ts'
 
 beforeEach(() => useStore.setState({ user: { id: 'u1', name: 'Ana' } }))
 

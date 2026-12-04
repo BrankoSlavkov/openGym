@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Exercise progress card's state: what was picked, and a memo per step of the reading, so a
 // pick, a range or an edit only works out what reads it (migration-plan.md, D5b). The reading
 // itself is exercise-progress-model.ts, per-set-model.ts and relative-strength-model.ts.
@@ -10,7 +9,7 @@ import { displayScale, scaleName } from '../../lib/effort.ts'
 import { exView } from '../../lib/ex-unit.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
 import { createDepsMemo } from '../../solid/create-deps-memo.ts'
-import type { LineChartProps } from '../../components/LineChart.solid.tsx'
+import type { LineChartProps } from '../../components/LineChart.tsx'
 import type { ProfileState } from '../../store/useStore.ts'
 import { effortPoints, exerciseList, readExercise, topPoints } from './exercise-progress-model.ts'
 import { perSetInRange, perSetModel } from './per-set-model.ts'

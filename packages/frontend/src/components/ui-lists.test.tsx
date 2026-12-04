@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Solid list, choice and picker controls (ui.solid.ts), EmptyState and Glyph.
+// The Solid list, choice and picker controls (ui.ts), EmptyState and Glyph.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
@@ -13,9 +12,9 @@ import {
   Segmented,
   SelectRow,
   VALUE_BESIDE_MAX,
-} from './ui.solid.ts'
-import EmptyState from './EmptyState.solid.tsx'
-import Glyph, { EmojiText } from './Glyph.solid.tsx'
+} from './ui.ts'
+import EmptyState from './EmptyState.tsx'
+import Glyph, { EmojiText } from './Glyph.tsx'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 

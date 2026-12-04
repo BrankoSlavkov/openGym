@@ -1,23 +1,22 @@
-/** @jsxImportSource @solidjs/web */
-// The running workout (Workout.solid.tsx draws it while a session runs). What it reads is
-// create-workout-state.solid.ts, what it does create-workout-actions.solid.ts, the callbacks each
-// exercise gets workout-block-props.solid.ts. Cards and Focus show one unit at a time with Prev,
+// The running workout (Workout.tsx draws it while a session runs). What it reads is
+// create-workout-state.ts, what it does create-workout-actions.ts, the callbacks each
+// exercise gets workout-block-props.ts. Cards and Focus show one unit at a time with Prev,
 // Next and the swipe; List and Compact stack every unit so the whole session scrolls (Settings →
 // During a workout → Workout view, overridable for this session from the header ⋯). Every set
 // handler takes the entry index, so the layouts share one path for ticks, rest and auto-advance.
 import { Show, untrack } from 'solid-js'
-import WorkoutScrollAnchor from '../../components/WorkoutScrollAnchor.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import WorkoutScrollAnchor from '../../components/WorkoutScrollAnchor.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { ExerciseChip } from '../../lib/exercise-chips.ts'
-import { createWorkoutState } from './create-workout-state.solid.ts'
-import { createWorkoutActions } from './create-workout-actions.solid.ts'
-import { createBlockProps } from './workout-block-props.solid.ts'
+import { createWorkoutState } from './create-workout-state.ts'
+import { createWorkoutActions } from './create-workout-actions.ts'
+import { createBlockProps } from './workout-block-props.ts'
 import { pickChip } from './pick-chip.ts'
-import WorkoutHeader from './WorkoutHeader.solid.tsx'
-import WorkoutNotices from './WorkoutNotices.solid.tsx'
-import WorkoutList from './WorkoutList.solid.tsx'
-import WorkoutCards from './WorkoutCards.solid.tsx'
-import WorkoutFooter from './WorkoutFooter.solid.tsx'
+import WorkoutHeader from './WorkoutHeader.tsx'
+import WorkoutNotices from './WorkoutNotices.tsx'
+import WorkoutList from './WorkoutList.tsx'
+import WorkoutCards from './WorkoutCards.tsx'
+import WorkoutFooter from './WorkoutFooter.tsx'
 
 export default function ActiveWorkout() {
   const w = createWorkoutState()

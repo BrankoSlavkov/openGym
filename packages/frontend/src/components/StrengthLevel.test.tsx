@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Strength level per lift in Solid (migration-plan.md, D5a): the exercise-details block and the Stats
 // card, hidden without a weigh-in, and the About you sheet the levels read.
@@ -7,9 +6,9 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import { aboutYouSheet, loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { aboutYouSheet, loadSheets } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { StrengthLevelBlock, StrengthLevelsCard } from './StrengthLevel.solid.tsx'
+import { StrengthLevelBlock, StrengthLevelsCard } from './StrengthLevel.tsx'
 
 const BENCH = '0025'
 const mounted: TestRoot[] = []
@@ -40,7 +39,7 @@ const seed = (extra: Partial<ProfileState> = {}) =>
   })
 const block = () => render(() => <StrengthLevelBlock exId={BENCH} />)
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [] })
   seed()

@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The activity heatmap in Solid (migration-plan.md, D5a). The counting, shading and the grid are
 // heatmap-core.ts; the grid is one memo over the profile, the metric and the counts. The 53 x 7 cells are kept by place, so a
 // profile edit only writes the classes and titles that changed.
 import { createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js'
 import { sx } from '../solid/sx.ts'
-import Segmented from './ui/Segmented.solid.tsx'
+import Segmented from './ui/Segmented.tsx'
 import type { AppState } from '../lib/domain-types.ts'
 import { componentStyles, styles } from './Heatmap.styles.ts'
 import { heatmapModel, normalizeMetric, METRIC_OPTIONS, type HeatCell, type Metric } from './heatmap-core.ts'

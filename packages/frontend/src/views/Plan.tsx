@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Plan, in Solid (migration-plan.md, C7a): the header with its menu, Schedule | Routines, and the
 // programme strip. The two views live in ./plan/ (PlanSchedule, PlanRoutines); Undo for the
 // removals is plan/plan-undo.ts, the plain reading of the loop plan/plan-model.ts.
@@ -12,16 +11,16 @@ import { programmeChip } from '../lib/programmes.ts'
 import { scheduleModeOf } from '../lib/rotation.ts'
 import { routineSources } from '../lib/session-routines.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Button, Segmented } from '../components/ui.solid.ts'
-import { menuSheet } from '../components/sheets/MenuSheet.solid.tsx'
-import { printWholePlan, routineFromWorkoutSheet, starterPlanSheet } from '../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, Segmented } from '../components/ui.ts'
+import { menuSheet } from '../components/sheets/MenuSheet.tsx'
+import { printWholePlan, routineFromWorkoutSheet, starterPlanSheet } from '../components/sheets/sheets-lazy.ts'
 import { planHasRoutines, exportPlanFile, importPlanFile } from '../components/sheets/plan-file.ts'
-import type { ScreenProps } from '../shell/solid-views.ts'
+import type { ScreenProps } from '../shell/views.ts'
 import { componentStyles } from './Plan.styles.ts'
 import { readView, saveView, type PlanView } from './plan/plan-model.ts'
-import PlanSchedule from './plan/PlanSchedule.solid.tsx'
-import PlanRoutines from './plan/PlanRoutines.solid.tsx'
+import PlanSchedule from './plan/PlanSchedule.tsx'
+import PlanRoutines from './plan/PlanRoutines.tsx'
 
 export default function Plan(_props: Partial<ScreenProps>) {
   const S = useStore.select((s) => s.S)

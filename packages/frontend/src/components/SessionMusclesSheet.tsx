@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The sheet behind the workout header's body map (#670), in Solid (migration-plan.md, E1; the React
 // one is in SessionMuscles.tsx): the full map and done/planned sets per muscle. It reads the live
 // session itself, so a set ticked behind it (another device, another tab) shows up while it is open.
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import BodyMap from './BodyMap.solid.tsx'
-import Button from './Button.solid.tsx'
-import { createSessionLoad } from './workout-pieces/create-session-load.solid.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import BodyMap from './BodyMap.tsx'
+import Button from './Button.tsx'
+import { createSessionLoad } from './workout-pieces/create-session-load.ts'
 import { SESSION_ROWS, sessionMuscles, sessionRow } from './workout-pieces/session-muscles-core.ts'
 
 export function SessionMuscles(props: { close: () => void }) {
@@ -71,4 +70,4 @@ export function SessionMuscles(props: { close: () => void }) {
 }
 
 /** Opens the session's muscle sheet from the workout header. */
-export const sessionMusclesSheet = () => openSolidSheet((close) => <SessionMuscles close={close} />)
+export const sessionMusclesSheet = () => openSheet((close) => <SessionMuscles close={close} />)

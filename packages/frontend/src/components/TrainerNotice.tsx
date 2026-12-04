@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Home's one line about a trainer or gym: the newest thing waiting in Trainer & gym (a note, a
 // suggestion, a new connection, a changed sharing), one tap away. A trainer gets a line to their
 // dashboard when someone wants to connect. Nothing at all without TRAINERS on and a session.
@@ -6,13 +5,13 @@ import { createEffect, createMemo, createSignal, onSettled, Show } from 'solid-j
 import type { SharingInbox200 } from '../generated/models/sharingInbox200.ts'
 import { nav } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
-import { loadTrainerOverview } from '../data/trainer.solid.ts'
-import { loadSharingInbox } from '../data/sharing.solid.ts'
+import { loadTrainerOverview } from '../data/trainer.ts'
+import { loadSharingInbox } from '../data/sharing.ts'
 import { showsDashboard, trainerRoles } from '../lib/trainer-core.ts'
 import { noticeText } from '../lib/trainer-notice-text.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './TrainerNotice.styles.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 type Notice = {
   from?: { name?: string } | null

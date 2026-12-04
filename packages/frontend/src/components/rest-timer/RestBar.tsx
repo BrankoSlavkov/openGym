@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The rest between sets, as one row: the clock (tap to set it), then −15 s, +15 s, pause and Skip.
 // −15 and +15 sit together in number-line order; Skip is pushed to the far edge, away from the
 // button you tap to buy more time. Pause sits between them as an icon (#193): it holds the time,
@@ -10,8 +9,8 @@
 import { createSignal, onSettled, Show } from 'solid-js'
 import { useUI, type RestTimer } from '../../store/useUI.ts'
 import { REST_MAX } from '../../lib/duration.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
 import { adjustRestSheet, clock, fillOf, skipFitsIn } from './rest-left.ts'
 
 export default function RestBar(props: { t: RestTimer }) {

@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The Muscles card's Sets view: what to count, over which stretch, and the line under them (the
 // week with its arrows, or what the figures mean).
 import { Match, Show, Switch } from 'solid-js'
 import { componentStyles } from '../Stats.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { fmtDate } from '../../lib/format.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button, Segmented, MenuButton } from '../../components/ui.solid.ts'
-import type { MusclePicks } from './create-muscle-picks.solid.ts'
-import type { MuscleSets } from './create-muscle-sets.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Button, Segmented, MenuButton } from '../../components/ui.ts'
+import type { MusclePicks } from './create-muscle-picks.ts'
+import type { MuscleSets } from './create-muscle-sets.ts'
 import { PERIODS } from './muscle-sets-model.ts'
 
 const MODES = [

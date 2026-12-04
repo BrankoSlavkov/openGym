@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The one bar system of Stats (stats redesign), in Solid (migration-plan.md, D5a). Every list of
 // amounts is a BarRow and every share of a whole is one StackBar, both with the same track, the same
 // 4px ends and one legend style (ChartLegend), so a reader learns the marks once.

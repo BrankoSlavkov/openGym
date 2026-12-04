@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // An iOS-style duration picker in Solid (migration-plan.md, A4; the React file keeps the hours and
 // minutes wheel for the Coach intake): two scroll wheels, minutes and seconds, any value in
 // [min, max]. A value outside the range (15:30 on a 15:00 wheel, 0:03 on a 5-second minimum) is
@@ -12,13 +11,13 @@
 //
 //   <DurationWheel value={sec()} onChange={setSec} max={900} off="Off" />
 //   durationSheet({ title, value, max, off, onDone: sec => … })   // the sheet with a Done button
-import { createMemo, createSignal, Show, untrack, type Element as SolidElement } from 'solid-js'
+import { createMemo, createSignal, Show, untrack, type Element as JSXElement } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { styles } from './DurationWheel.styles.ts'
 import { REST_MAX, clampDuration, splitDuration, joinDuration, fmtDuration, durationText } from '../lib/duration.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { pad2 } from './duration-wheel-core.ts'
-import WheelColumn from './duration-wheel/WheelColumn.solid.tsx'
+import WheelColumn from './duration-wheel/WheelColumn.tsx'
 
 export interface DurationWheelProps {
   value?: number | string | null
@@ -85,12 +84,12 @@ export default function DurationWheel(props: DurationWheelProps) {
 }
 
 export interface DurationSheetOptions {
-  title: SolidElement
+  title: JSXElement
   value?: number | string | null
   min?: number
   max?: number
   off?: string | null
-  footer?: SolidElement
+  footer?: JSXElement
   onDone: (seconds: number) => void
 }
 
@@ -118,8 +117,7 @@ function DurationSheet(
       <Show when={props.footer}>
         <p {...sx(['dim', 'small'], styles.footer)}>{props.footer}</p>
       </Show>
-      {/* Button.solid's markup without importing it: its Icon (and Lucide) would land in the first load,
-          since the React sheets open this sheet. */}
+      {/* Use the button markup here to keep Button's Lucide dependency out of the first load. */}
       <button
         class="btn primary"
         onClick={() => {
@@ -138,7 +136,7 @@ function DurationSheet(
 /** Opens the wheel in a bottom sheet; `onDone(sec)` runs on Done with the clamped value. */
 export function durationSheet(opts: DurationSheetOptions) {
   const { title, value, min = 0, max = REST_MAX, off = null, footer = null, onDone } = opts
-  return openSolidSheet((close) => (
+  return openSheet((close) => (
     <DurationSheet
       title={title}
       value={value}

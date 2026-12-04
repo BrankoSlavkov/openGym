@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The weekly rate under the body-weight chart (#759) in Solid (migration-plan.md, D5a): the
 // trend, and whether it is on pace with a corridor set. Without one and without enough weigh-ins it
 // stays out of the way. The words are weight-rate-core.ts; tapping it opens the
-// corridor sheet (stats-sheets/RateGoalSheet.solid.tsx). The trend is worked out again only when the
+// corridor sheet (stats-sheets/RateGoalSheet.tsx). The trend is worked out again only when the
 // weigh-ins change, whatever else in the profile does.
 import { createMemo, Show } from 'solid-js'
 import type { AppState } from '../lib/domain-types.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from './Icon.solid.tsx'
-import { rateGoalSheet } from './sheets/solid-sheets-lazy.ts'
+import Icon from './Icon.tsx'
+import { rateGoalSheet } from './sheets/sheets-lazy.ts'
 import { rateLine, weightRate } from './weight-rate-core.ts'
 import { styles } from './WeightRate.styles.ts'
 

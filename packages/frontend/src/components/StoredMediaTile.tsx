@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 const StoredMediaTile = () => (
   <div class="exmedia-x">

@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The − number + stepper (Solid; the React one is Stepper.tsx). `min` and `max` hold for the
 // buttons at once, but for typing only once the field is left: clamped on every keystroke, a field
 // emptied to type a new number snapped to the minimum (a 48 retyped as 75 saved 175).
-import { merge, onCleanup, Show, type Element as SolidElement } from 'solid-js'
+import { merge, onCleanup, Show, type Element as JSXElement } from 'solid-js'
 import { nameIn } from '../lib/a11y-name.ts'
 import { cleanNum } from '../lib/format.ts'
-import Icon from './Icon.solid.tsx'
-import NumberField from './ui/NumberField.solid.tsx'
+import Icon from './Icon.tsx'
+import NumberField from './ui/NumberField.tsx'
 
 export type StepperProps = {
   value: number | string | null
@@ -20,14 +19,14 @@ export type StepperProps = {
   wrapClass?: string
   labelClass?: string
   numClass?: string
-  label?: SolidElement
-  unit?: SolidElement
+  label?: JSXElement
+  unit?: JSXElement
   invalid?: boolean
   disabled?: boolean
   onStep?: (value: number, step: number, direction: number) => number
   ariaLabel?: string
   /** A word instead of the number at a special value ("Bar" for an empty bar); ± still step from `value`. */
-  display?: SolidElement
+  display?: JSXElement
   of?: string
 }
 

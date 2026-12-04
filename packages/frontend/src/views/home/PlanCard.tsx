@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Home's first card (migration-plan.md, C1): the running programme, the week (the weekday strip, or
 // a coach week's progress row), what is left this week, today's row and the door to the Start screen.
 import { createMemo, Match, Show, Switch } from 'solid-js'
@@ -8,14 +7,14 @@ import { programmeChip } from '../../lib/programmes.ts'
 import { workoutsLeft } from '../../lib/week-left.ts'
 import { daySessionsStatus } from '../../lib/day-sessions.ts'
 import { nav } from '../../lib/nav.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
-import QueueRow from '../../components/QueueRow.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
+import QueueRow from '../../components/QueueRow.tsx'
 import { startOrPreview, startPickerSheet } from '../../components/start/start-sheets.ts'
 import { todayOf } from './home-today.ts'
-import WeekStrip from './WeekStrip.solid.tsx'
-import TodayRow from './TodayRow.solid.tsx'
-import SplitRows from './SplitRows.solid.tsx'
+import WeekStrip from './WeekStrip.tsx'
+import TodayRow from './TodayRow.tsx'
+import SplitRows from './SplitRows.tsx'
 
 // A chip on the coach week's progress row starts that one routine, in any order. A session
 // already in progress wins, as on the today row: starting another would overwrite it.

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // History, in Solid (migration-plan.md, C2; was History.tsx): every workout newest first, with the
 // noted days off, recovery sessions and activities between them (history-rows.ts).
 //
@@ -9,12 +8,12 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nav } from '../lib/nav.ts'
-import Icon from '../components/Icon.solid.tsx'
-import Button from '../components/Button.solid.tsx'
-import EmptyState from '../components/EmptyState.solid.tsx'
-import { logPastWorkoutSheet, recoverySheet, reportSheet } from '../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../components/Icon.tsx'
+import Button from '../components/Button.tsx'
+import EmptyState from '../components/EmptyState.tsx'
+import { logPastWorkoutSheet, recoverySheet, reportSheet } from '../components/sheets/sheets-lazy.ts'
 import { historyRowKey, historyRows } from './history-rows.ts'
-import HistoryRowView from './history/HistoryRowView.solid.tsx'
+import HistoryRowView from './history/HistoryRowView.tsx'
 
 export const HISTORY_PAGE = 60
 let grownTo = HISTORY_PAGE

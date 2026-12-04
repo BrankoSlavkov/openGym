@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Settings root (migration-plan.md, D4; was SettingsRoot.tsx): the account card, a row per page
 // under its heading, and a search over every row. A hit opens its page with the row to flash.
 import { createMemo, createSignal, For, Show, untrack, type Accessor } from 'solid-js'
@@ -7,13 +6,13 @@ import { DEMO } from '../../lib/demo.ts'
 import { coachAvailable } from '../../lib/coach.ts'
 import { nav } from '../../lib/nav.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Section, Row, SearchField } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Section, Row, SearchField } from '../../components/ui.ts'
 import { searchSettings, type SettingsCtx, type SettingsHit } from '../settings-pages.ts'
 import { styles } from '../Settings.styles.ts'
 import type { Preview } from './settings-ctx.ts'
-import SettingsAccountCard from './SettingsAccountCard.solid.tsx'
-import SettingsRootGroups from './SettingsRootGroups.solid.tsx'
+import SettingsAccountCard from './SettingsAccountCard.tsx'
+import SettingsRootGroups from './SettingsRootGroups.tsx'
 
 // What was typed into the search, kept while you step into a hit and back out again: tied to
 // the history entry it was typed on, so the browser's Back brings the

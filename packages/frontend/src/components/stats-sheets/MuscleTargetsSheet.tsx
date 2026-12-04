@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The sheet that sets each muscle's weekly range of sets (migration-plan.md, D5a; was in
 // WeeklySets.tsx). A range set here is the profile's own; back to the defaults clears them all.
 import { For, Show } from 'solid-js'
 import { targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../../lib/muscle-targets.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { useStore } from '../../store/useStore.ts'
 import { muscleName } from '../body-map-core.ts'
-import Button from '../Button.solid.tsx'
-import Stepper from '../Stepper.solid.tsx'
+import Button from '../Button.tsx'
+import Stepper from '../Stepper.tsx'
 import { componentStyles, styles } from '../WeeklySets.styles.ts'
 
 type Targets = { muscleTargets?: Record<string, [number, number]> }
@@ -83,4 +82,4 @@ function TargetsEditor() {
   )
 }
 
-export const muscleTargetsSheet = () => openSolidSheet(() => <TargetsEditor />)
+export const muscleTargetsSheet = () => openSheet(() => <TargetsEditor />)

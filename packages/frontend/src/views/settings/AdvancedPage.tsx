@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { workoutControls, type WorkoutControls } from '../../lib/workout-controls.ts'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../../lib/progression.ts'
-import { DeloadRows } from '../../components/DeloadRows.solid.tsx'
-import { Section, Row, SelectRow, Switch } from '../../components/ui.solid.ts'
+import { DeloadRows } from '../../components/DeloadRows.tsx'
+import { Section, Row, SelectRow, Switch } from '../../components/ui.ts'
 
 // Settings → Workout → Fine-tuning.
 export default function AdvancedPage() {

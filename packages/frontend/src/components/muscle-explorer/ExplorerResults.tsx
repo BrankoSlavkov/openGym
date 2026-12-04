@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The muscle explorer's results once a muscle is chosen (Solid, migration-plan.md C2): the title and
 // Clear selection, the search, the body-part and equipment chips, and the list a page at a time.
 import { For, Show } from 'solid-js'
@@ -7,12 +6,12 @@ import { nameIn } from '../../lib/a11y-name.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
 import { useStore } from '../../store/useStore.ts'
 import { FAV, termsTitle } from '../muscle-explorer-model.ts'
-import ShowMore from '../exercise-list/ShowMore.solid.tsx'
-import ExerciseSearch from '../exercise-list/ExerciseSearch.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import ExplorerRow from './ExplorerRow.solid.tsx'
-import type { Explorer } from './create-explorer.solid.ts'
+import ShowMore from '../exercise-list/ShowMore.tsx'
+import ExerciseSearch from '../exercise-list/ExerciseSearch.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import ExplorerRow from './ExplorerRow.tsx'
+import type { Explorer } from './create-explorer.ts'
 
 export default function ExplorerResults(props: {
   x: Explorer

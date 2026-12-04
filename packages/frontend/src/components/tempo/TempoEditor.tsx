@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // The tempo picker (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx, gone since
 // E3b): a tempo like 3-1-1-0 for an exercise or one set. The digits and
 // presets are tempo-core.ts.
-import { createMemo, createSignal, For, Show, untrack, type Element as SolidElement } from 'solid-js'
+import { createMemo, createSignal, For, Show, untrack, type Element as JSXElement } from 'solid-js'
 import { PHASES } from '../../lib/tempo.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Tempo.styles.ts'
-import { Button, Row, Section, Stepper, Switch } from '../ui.solid.ts'
+import { Button, Row, Section, Stepper, Switch } from '../ui.ts'
 import { clampDigit, DIGIT_LABEL, editorState, PRESETS, startState, tempoOfDigits, type Digits } from './tempo-core.ts'
 
 /** The tempo picker. `onDone(tempo | null)`: null takes the tempo away. */
@@ -16,7 +15,7 @@ export interface TempoSheetOptions {
   value?: string | null
   onDone: (tempo: string | null) => void
   clearLabel?: string
-  footer?: SolidElement
+  footer?: JSXElement
 }
 
 export function TempoEditor(props: TempoSheetOptions & { close: () => void }) {
@@ -104,7 +103,7 @@ export function TempoEditor(props: TempoSheetOptions & { close: () => void }) {
 }
 
 export function tempoSheet(opts: TempoSheetOptions) {
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <TempoEditor
       {...opts}
       onDone={(v) => {

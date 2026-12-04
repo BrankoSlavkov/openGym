@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import type { ProjectedWeighIn } from '../trainer-types.ts'
 

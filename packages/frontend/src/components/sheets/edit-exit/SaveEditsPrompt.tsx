@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // "Save workout changes?" when the editor of a saved workout closes (migration-plan.md, B5; the
 // decision is edit-exit/workout-edit-exit.ts).
-import { openSolidSheet } from '../../../shell/solid-sheet.ts'
-import Button from '../../Button.solid.tsx'
+import { openSheet } from '../../../shell/open-sheet.ts'
+import Button from '../../Button.tsx'
 
 interface PromptProps {
   onSave: () => void
@@ -41,6 +40,6 @@ function SaveEditsPrompt(props: PromptProps & { close: () => void }) {
 }
 
 export const saveEditsPromptSheet = (opts: PromptProps) =>
-  openSolidSheet((close) => <SaveEditsPrompt onSave={opts.onSave} onLeave={opts.onLeave} close={close} />, {
+  openSheet((close) => <SaveEditsPrompt onSave={opts.onSave} onLeave={opts.onLeave} close={close} />, {
     kind: 'center',
   })

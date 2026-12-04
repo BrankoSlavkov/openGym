@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid exercise block around its rows (migration-plan.md, E3a): the header (ExerciseHeader), the
 // lines between the name and the sets (ExerciseInfo, PlanLine, RefLine, LadderNext), the sets card
@@ -9,11 +8,11 @@ import { interact, type TestRoot } from '../../test-mount.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { requiredTestValue } from '../../test-required.ts'
-import { loadSolidSheets } from '../../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../../components/sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from '../../components/sheets/top-sheet.test-util.ts'
 import { drawInto } from '../../components/workout-pieces/draw.test-util.ts'
 import { video } from '../../components/set-video/set-video.test-util.ts'
-import ExerciseBlock from './ExerciseBlock.solid.tsx'
+import ExerciseBlock from './ExerciseBlock.tsx'
 import type { ExerciseBlockProps } from './block-ctx.ts'
 import { blockCallbacks, seedSession } from './block.test-util.ts'
 
@@ -22,7 +21,7 @@ const BENCH = '0025' // barbell bench press
 const BIKE = '2138' // stationary bike, cardio
 
 const mounted: TestRoot[] = []
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 afterEach(() => unmountAll(mounted))
 
 const squat = (extra: Partial<ActiveEntry> = {}): ActiveEntry => ({

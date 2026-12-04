@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Weekly sets per muscle in Solid (migration-plan.md, D5a): the Home line, and the sheet with
-// each muscle's range (the Stats bars are tested with the Muscles card, Stats.redesign.solid.test).
+// each muscle's range (the Stats bars are tested with the Muscles card, Stats.redesign.test).
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { todayISO } from '../lib/format.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import { loadSolidSheets, muscleTargetsSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, muscleTargetsSheet } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { WeeklySetsHomeLine } from './WeeklySets.solid.tsx'
+import { WeeklySetsHomeLine } from './WeeklySets.tsx'
 
 const mounted: TestRoot[] = []
 const render = (view: Renderable) => {
@@ -26,7 +25,7 @@ const bench = (n: number) => ({
   start: Date.now(),
   entries: [{ id: '0025', sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })) }],
 })
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [] })
   useStore.setState({ S: { ...structuredClone(DEF), workouts: [bench(12)] }, user: null })

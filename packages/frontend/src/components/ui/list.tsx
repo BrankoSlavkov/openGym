@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // The inset-grouped list (Solid; the React one is in ui.tsx): a titled section holding rows
 // separated by hairlines that stop short of the leading edge, so the icon column reads as a rail.
-import { children, Show, type Element as SolidElement } from 'solid-js'
+import { children, Show, type Element as JSXElement } from 'solid-js'
 import { dynamic } from '@solidjs/web'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import { valueGoesUnder } from '../ui-core.ts'
 
 export function Section(props: {
-  title?: SolidElement
-  footer?: SolidElement
-  children?: SolidElement
+  title?: JSXElement
+  footer?: JSXElement
+  children?: JSXElement
   class?: string
   tour?: string
 }) {
@@ -25,13 +24,13 @@ export function Section(props: {
 export type RowProps = {
   icon?: string
   iconTint?: string
-  title?: SolidElement
-  subtitle?: SolidElement
-  value?: SolidElement
+  title?: JSXElement
+  subtitle?: JSXElement
+  value?: JSXElement
   accessory?: 'none' | 'chevron' | 'check'
   onClick?: () => void
   danger?: boolean
-  children?: SolidElement
+  children?: JSXElement
   class?: string
   tour?: string
 }

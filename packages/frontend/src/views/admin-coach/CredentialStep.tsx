@@ -1,20 +1,19 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import type { AdminCoachAuth } from '../../generated/models/index.ts'
-import { Button } from '../../components/ui.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { Button } from '../../components/ui.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import { credentialHint, credentialLabel, rel } from './coach-text.ts'
 import type { CoachAdmin, CoachProvider, StepSlot } from './types.ts'
-import Step from './Step.solid.tsx'
-import CredentialPill from './CredentialPill.solid.tsx'
-import ProviderHint from './ProviderHint.solid.tsx'
-import SetupTokenRisk from './SetupTokenRisk.solid.tsx'
-import ChatGptSignIn from './ChatGptSignIn.solid.tsx'
-import ApiKeySheet from './ApiKeySheet.solid.tsx'
-import SetupTokenSheet from './SetupTokenSheet.solid.tsx'
+import Step from './Step.tsx'
+import CredentialPill from './CredentialPill.tsx'
+import ProviderHint from './ProviderHint.tsx'
+import SetupTokenRisk from './SetupTokenRisk.tsx'
+import ChatGptSignIn from './ChatGptSignIn.tsx'
+import ApiKeySheet from './ApiKeySheet.tsx'
+import SetupTokenSheet from './SetupTokenSheet.tsx'
 
 interface CredentialStepProps extends StepSlot {
   done: boolean
@@ -56,7 +55,7 @@ export default function CredentialStep(props: CredentialStepProps) {
                 icon="lock"
                 disabled={props.busy}
                 onClick={() =>
-                  openSolidSheet((close) => (
+                  openSheet((close) => (
                     <ApiKeySheet
                       close={close}
                       onDone={props.load}
@@ -146,9 +145,7 @@ export default function CredentialStep(props: CredentialStepProps) {
                 icon="key"
                 disabled={props.busy}
                 onClick={() =>
-                  openSolidSheet((close) => (
-                    <SetupTokenSheet close={close} onDone={props.load} label={props.meta.label} />
-                  ))
+                  openSheet((close) => <SetupTokenSheet close={close} onDone={props.load} label={props.meta.label} />)
                 }
               >
                 Add Claude Code token
@@ -162,7 +159,7 @@ export default function CredentialStep(props: CredentialStepProps) {
                 icon="lock"
                 disabled={props.busy}
                 onClick={() =>
-                  openSolidSheet((close) => (
+                  openSheet((close) => (
                     <ApiKeySheet
                       close={close}
                       onDone={props.load}

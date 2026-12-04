@@ -5,7 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
 // in it, which the history still lists and counts as a training day. It offers to delete the
 // workout instead, with Keep editing as the way back to the sets.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -22,7 +22,11 @@ vi.mock('../lib/sound.ts', () => ({
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
-const done = (id: string, w: number) => ({ id, target: { sets: 1, reps: 5, weight: w }, sets: [{ w, r: 5, done: true }] })
+const done = (id: string, w: number) => ({
+  id,
+  target: { sets: 1, reps: 5, weight: w },
+  sets: [{ w, r: 5, done: true }],
+})
 const saved = {
   id: 'saved',
   d: '2026-09-22',
@@ -58,11 +62,7 @@ function renderEditor(extra = {}) {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = mountRoot(container)
-  void interact(() =>
-    requiredTestValue(root).render(
-      workoutView(),
-    ),
-  )
+  void interact(() => requiredTestValue(root).render(workoutView()))
 }
 function renderTopSheet() {
   if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
@@ -76,7 +76,8 @@ function renderTopSheet() {
   return sheetContainer
 }
 // Sheets render through nested interact() calls, so they are opened before an interact() that taps them.
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
 const S = () => useStore.getState().S
 const untickAll = () =>
   interact(() =>
@@ -88,11 +89,15 @@ const untickAll = () =>
       )
     }),
   )
-const tapSave = () => interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Save changes"]')).click())
-
+const tapSave = () =>
+  interact(() =>
+    requiredTestValue(
+      requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Save changes"]'),
+    ).click(),
+  )
 
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
@@ -172,7 +177,11 @@ describe('saving an edit that leaves no set', () => {
         requiredTestValue(s.active).entries = []
       }),
     )
-    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Close editor"]')).click())
+    void interact(() =>
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Close editor"]'),
+      ).click(),
+    )
     const save = button(renderTopSheet(), 'Save changes')
     void interact(() => requiredTestValue(save).click())
 

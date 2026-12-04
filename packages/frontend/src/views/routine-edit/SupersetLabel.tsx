@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import { supersetMeta } from '../../lib/superset-meta.ts'
 import { circuitOf } from '../../lib/circuit.ts'
 import { circuitLine } from '../../lib/circuit-copy.ts'
 import { fmtRest } from '../../lib/duration.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { RoutineSlot } from '../../lib/domain-types.ts'
 
 // The label above a group's first row: its name, and its rest or how its circuit runs. A tap

@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // QA2 1.4.5: in German, Settings → Training → "Pause vor der nächsten Übung" with "Wie die
 // Arbeitssätze" beside it left the title a column a word wide at 390 px. A worded value on a row
 // with a subtitle is marked .lrow-vlong, which index.css moves under the text on a phone.
 import appCss from 'virtual:opengym-selector-css'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { Row, VALUE_BESIDE_MAX } from './ui.solid.ts'
+import { Row, VALUE_BESIDE_MAX } from './ui.ts'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
@@ -19,7 +18,7 @@ afterEach(() => {
   void interact(() => root.unmount())
   host.remove()
 })
-const cls = (el: SolidView) => {
+const cls = (el: TestView) => {
   void interact(() => root.render(el))
   return $(host, '.lrow').className
 }

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // #859 (Borgna02): several weigh-ins a day, each with its time. The log sheet has a time field,
@@ -7,18 +6,101 @@ import { requiredTestValue } from '../../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { bwSheet } from './BwSheet.solid.tsx'
-import { weighInsSheet } from './WeighInsSheet.solid.tsx'
+import { bwSheet } from './BwSheet.tsx'
+import { weighInsSheet } from './WeighInsSheet.tsx'
 import { readingsOf, settleAll, timeOf } from '../../lib/weigh-ins.ts'
 import { todayISO } from '../../lib/format.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|({ d: string; w: number; t: number; ins?: undefined }|{ d: string; w: number; t: number; ins: { id: string; at: string; w: number; t: number }[] })[]) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v:
+    | Pick<
+        ProfileState,
+        | 'week'
+        | 'rotation'
+        | 'unit'
+        | 'restSec'
+        | 'restPauseSec'
+        | 'sound'
+        | 'soundOnSilent'
+        | 'timerFlash'
+        | 'timedSetOvertime'
+        | 'keepAwake'
+        | 'theme'
+        | 'accent'
+        | 'body'
+        | 'targetW'
+        | 'rateGoal'
+        | 'bodyweight'
+        | 'routines'
+        | 'dayPlan'
+        | 'dayNotes'
+        | 'dayForm'
+        | 'measurements'
+        | 'measurementEnabled'
+        | 'customMeasurements'
+        | 'measureUnit'
+        | 'queue'
+        | 'scheduleMode'
+        | 'programmes'
+        | 'programme'
+        | 'exWeights'
+        | 'workouts'
+        | 'active'
+        | 'customEx'
+        | 'gifSize'
+        | 'heatmapMetric'
+        | 'volumeWarmups'
+        | 'volumeBodyweight'
+        | 'workoutView'
+        | 'collapseCompleted'
+        | 'exerciseView'
+        | 'wc'
+        | 'hints'
+        | 'reminder'
+        | 'effort'
+        | 'equipProfiles'
+        | 'activeEquipId'
+        | 'equipFilterOn'
+        | 'exNotes'
+        | 'exAliases'
+        | 'exShownName'
+        | 'favEx'
+        | 'weekStart'
+        | 'wdec'
+        | 'speedUnit'
+        | 'barWeights'
+        | 'plates'
+        | 'loadKind'
+        | 'dbLoad'
+        | 'dumbbells'
+        | 'stackWeights'
+        | 'exUnit'
+        | 'showWeightCard'
+        | 'weighIn'
+        | 'connStatus'
+        | 'shareMap'
+        | 'shareHide'
+        | 'connLocal'
+        | 'startFrom'
+        | 'warmupAuto'
+        | 'lastFrom'
+        | 'progDefault'
+        | 'logRef'
+        | 'balanceTemplate'
+        | 'balanceOverrides'
+      >
+    | (
+        | { d: string; w: number; t: number; ins?: undefined }
+        | { d: string; w: number; t: number; ins: { id: string; at: string; w: number; t: number }[] }
+      )[],
+) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
 const mountTopSheet = () => mountAnySheet(mounted)
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-const setValue = (input: Element|null, value: string) => {
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const setValue = (input: Element | null, value: string) => {
   // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
   const set = requiredTestValue(Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')).set
   interact(() => {
@@ -97,7 +179,9 @@ describe('the weigh-ins list', () => {
     expect(host.textContent).toContain('3 weigh-ins')
     const day = host.querySelector<HTMLElement>(`[data-day="${D}"]`)
     expect(requiredTestValue(day).textContent).toContain('Morning value 79.5 kg')
-    expect([...requiredTestValue(day).querySelectorAll<HTMLElement>('[data-reading]')].map((r) => r.dataset.reading)).toEqual(['am', 'pm'])
+    expect(
+      [...requiredTestValue(day).querySelectorAll<HTMLElement>('[data-reading]')].map((r) => r.dataset.reading),
+    ).toEqual(['am', 'pm'])
     expect(requiredTestValue(day).textContent).toContain('07:10')
     expect(requiredTestValue(day).textContent).toContain('21:30')
   })
@@ -107,14 +191,18 @@ describe('the weigh-ins list', () => {
       S: { ...S(), bwDaily: 'avg', bodyweight: S().bodyweight.map((b) => (b.d === D ? { ...b, w: 80.05 } : b)) },
     })
     weighInsSheet()
-    expect(requiredTestValue(mountTopSheet().querySelector<HTMLElement>(`[data-day="${D}"]`)).textContent).toContain('Day average 80.1 kg')
+    expect(requiredTestValue(mountTopSheet().querySelector<HTMLElement>(`[data-day="${D}"]`)).textContent).toContain(
+      'Day average 80.1 kg',
+    )
   })
 
   it('deletes one weigh-in of a day, and Undo brings it back', () => {
     weighInsSheet()
     const host = mountTopSheet()
     interact(() => {
-      requiredTestValue(host.querySelector<HTMLElement>('[data-reading="am"] button[aria-label^="Delete weigh-in, "]')).click()
+      requiredTestValue(
+        host.querySelector<HTMLElement>('[data-reading="am"] button[aria-label^="Delete weigh-in, "]'),
+      ).click()
     })
     const ask = mountTopSheet()
     expect(ask.textContent).toContain('07:10')

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ exercise history ============================ */
 // What you did on this exercise before, reachable mid-workout (issue #43): the curve first, then the
 // last sessions set by set, so "what did I do last month" is answered without leaving the workout
@@ -16,15 +15,15 @@ import { formulaOf } from '../../lib/onerm.ts'
 import { exerciseHistory } from '../../lib/exercise-history.ts'
 import { currentDbLoad } from '../../lib/dumbbells.ts'
 import { repRecordTable } from '../../lib/set-records.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../Icon.solid.tsx'
-import Segmented from '../ui/Segmented.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../Icon.tsx'
+import Segmented from '../ui/Segmented.tsx'
 import { curveOptions, metricUnit, relCurve, sessionRecords } from './ex-history/history-view.ts'
-import PlaceChips from './ex-history/PlaceChips.solid.tsx'
-import RepRecords from './ex-history/RepRecords.solid.tsx'
-import SessionRow from './ex-history/SessionRow.solid.tsx'
-import LineChart from '../LineChart.solid.tsx'
-import FormVideosSection from '../set-video/FormVideosSection.solid.tsx'
+import PlaceChips from './ex-history/PlaceChips.tsx'
+import RepRecords from './ex-history/RepRecords.tsx'
+import SessionRow from './ex-history/SessionRow.tsx'
+import LineChart from '../LineChart.tsx'
+import FormVideosSection from '../set-video/FormVideosSection.tsx'
 
 function ExerciseHistory(props: { exId: string }) {
   const exId = props.exId
@@ -145,4 +144,4 @@ function ExerciseHistory(props: { exId: string }) {
   )
 }
 
-export const exerciseHistorySheet = (exId: string) => openSolidSheet(() => <ExerciseHistory exId={exId} />)
+export const exerciseHistorySheet = (exId: string) => openSheet(() => <ExerciseHistory exId={exId} />)

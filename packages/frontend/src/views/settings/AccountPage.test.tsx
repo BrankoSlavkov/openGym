@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Account in Solid (migration-plan.md, D1; were Settings.account-id, .passkeys, .password and
 // .server-sync tests): the server block, the account's rows for a signed-in browser and for a guest,
@@ -26,7 +25,7 @@ import {
 } from '../../components/account/account.test-util.tsx'
 import { loadPasswordSheets } from '../../components/password/password-sheets-lazy.ts'
 import { loadDeviceLinkRedeem } from '../../components/passkeys/device-link-redeem.ts'
-import AccountPage from './AccountPage.solid.tsx'
+import AccountPage from './AccountPage.tsx'
 
 vi.mock('../../lib/api.ts', async (orig) =>
   (await import('../../components/account/account-net.test-util.ts')).apiMock(await orig()),
@@ -80,7 +79,7 @@ const bump = () => {
 beforeAll(async () => {
   await loadPasswordSheets()
   await loadDeviceLinkRedeem()
-  await import('../../components/OwedSheet.solid.tsx')
+  await import('../../components/OwedSheet.tsx')
 })
 beforeEach(() => {
   resetAccount({ id: ID, name: 'andi' }, { password_login: true })

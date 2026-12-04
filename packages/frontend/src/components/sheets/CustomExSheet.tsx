@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ custom exercises (issue #11, Solid) ============================ */
 // migration-plan.md B6 (was CustomExSheet.tsx). Name + body part is all it takes; the exercise then
 // behaves like any built-in one. A photo, GIF or video of your own, and a link, are optional
-// (components/CustomMediaField.solid.tsx): the state keeps a small reference to
+// (components/CustomMediaField.tsx): the state keeps a small reference to
 // the file, never the file itself. The checks and the write are custom-ex/custom-ex-save.ts.
 import { createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
@@ -11,16 +10,16 @@ import { ALL_EQUIPMENT, kitOf, knownKit } from '../../lib/equipment.ts'
 import { mediaOf } from '../../lib/media-refs.ts'
 import { normalizeAliases } from '../../lib/exercise-aliases.ts'
 import type { CustomExercise, Exercise } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import Button from '../Button.solid.tsx'
-import KitChips from '../KitChips.solid.tsx'
-import { ExerciseAliasesField, ExerciseAliasesLink } from '../ExerciseAliasesField.solid.tsx'
-import CustomMediaField from '../CustomMediaField.solid.tsx'
+import Button from '../Button.tsx'
+import KitChips from '../KitChips.tsx'
+import { ExerciseAliasesField, ExerciseAliasesLink } from '../ExerciseAliasesField.tsx'
+import CustomMediaField from '../CustomMediaField.tsx'
 import type { CustomMediaChange } from '../media-picker-core.ts'
-import { deleteCustomEx } from './CustomExActions.solid.ts'
+import { deleteCustomEx } from './CustomExActions.ts'
 import { saveCustomEx, seedPrimaries, seedSecondaries } from './custom-ex/custom-ex-save.ts'
-import CustomExMuscles from './custom-ex/CustomExMuscles.solid.tsx'
+import CustomExMuscles from './custom-ex/CustomExMuscles.tsx'
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((m) => m !== v) : [...list, v])
 
@@ -183,4 +182,4 @@ export const customExSheet = (
   existing?: CustomExercise | null,
   onDone?: ((ex: Exercise) => void) | null,
   prefill?: string,
-) => openSolidSheet((close) => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
+) => openSheet((close) => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)

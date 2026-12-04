@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One form video, playing, in Solid (migration-plan.md, E1; the React FormVideoPlayer in SetVideo.tsx
 // went in E3b): muted, looping, inline, with the browser's controls, a 0.5x
 // switch to see the bottom of a squat, and full screen on a tap. `onRemove` adds a Remove (asked once
@@ -9,9 +8,9 @@ import type { MediaRef } from '../../lib/domain-types.ts'
 import { fmtClip } from '../../lib/media-refs.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles, styles } from '../SetVideo.styles.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { createMediaUrl } from '../create-media-url.solid.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { createMediaUrl } from '../create-media-url.ts'
 import { fullScreen, mute, playerMessage, SPEEDS, speedText, stageRatio } from './set-video-core.ts'
 
 export interface FormVideoPlayerProps {

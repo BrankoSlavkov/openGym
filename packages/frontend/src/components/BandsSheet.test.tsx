@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
-import { bandsSheet } from './BandsSheet.solid.tsx'
+import { bandsSheet } from './BandsSheet.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

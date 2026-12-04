@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // The top of one exercise block, in Solid: its media, its name
 // and ⋯, and what rides under it.
 import { For, Show } from 'solid-js'
 import { componentStyles } from '../Workout.styles.ts'
-import AutoRunRow from '../../components/AutoRunButton.solid.tsx'
+import AutoRunRow from '../../components/AutoRunButton.tsx'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
-import Media from '../../components/Media.solid.tsx'
-import WorkoutThumb from '../../components/WorkoutThumb.solid.tsx'
-import { exerciseDetailSheet, exerciseNoteSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import Media from '../../components/Media.tsx'
+import WorkoutThumb from '../../components/WorkoutThumb.tsx'
+import { exerciseDetailSheet, exerciseNoteSheet } from '../../components/sheets/sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
-import PlanLine from './PlanLine.solid.tsx'
+import PlanLine from './PlanLine.tsx'
 import type { BlockCtx } from './block-ctx.ts'
 
 export default function ExerciseHeader(props: { ctx: BlockCtx }) {

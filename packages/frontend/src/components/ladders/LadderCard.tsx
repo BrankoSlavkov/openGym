@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One skill ladder in Exercises → Ladders, in Solid (migration-plan.md, E1; was LadderCard in
 // Ladders.tsx): its rungs with the ones you reached, Train it, and Edit for your own.
 import { createMemo, For, Show } from 'solid-js'
@@ -7,14 +6,14 @@ import { nameIn } from '../../lib/a11y-name.ts'
 import { exOr } from '../../lib/exercises.ts'
 import { reachedRung, type LadderDef } from '../../lib/ladders.ts'
 import type { AppState } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Ladders.styles.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { exerciseDetailSheet } from '../sheets/solid-sheets-lazy.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { exerciseDetailSheet } from '../sheets/sheets-lazy.ts'
 import { ladderName, ladderProgress, rungState } from './ladders-core.ts'
-import TrainIt from './TrainIt.solid.tsx'
+import TrainIt from './TrainIt.tsx'
 
 export default function LadderCard(props: {
   workouts: AppState['workouts']
@@ -59,9 +58,7 @@ export default function LadderCard(props: {
           variant="tinted"
           icon="plus"
           aria-label={nameIn(name(), 'Train it')}
-          onClick={() =>
-            openSolidSheet((close) => <TrainIt ladder={props.ladder} rung={progress().next} close={close} />)
-          }
+          onClick={() => openSheet((close) => <TrainIt ladder={props.ladder} rung={progress().next} close={close} />)}
         >
           Train it
         </Button>

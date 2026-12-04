@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerMember.styles.ts'
 import { createMemo, For, Show } from 'solid-js'
 import type { MemberDetail } from '../trainer-types.ts'
 import { fmtDate } from '../../lib/format.ts'
 import { changeLines } from '../../lib/trainer-core.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 const SUGGESTION_STATUS: Record<string, string> = {
   open: 'Waiting for an answer',

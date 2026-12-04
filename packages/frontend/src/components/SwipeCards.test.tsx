@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid swipe between exercises: when it turns the card, and what drops it. With
-// SwipeCards.touch.solid.test.tsx, the React SwipeCards.test.tsx's cases, read from the DOM.
+// SwipeCards.touch.test.tsx, the React SwipeCards.test.tsx's cases, read from the DOM.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { installEdgeSwipeBack } from '../lib/edge-swipe-back.ts'
@@ -152,7 +151,7 @@ describe('SwipeCards (Solid)', () => {
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
-  // The set row's and the slider's cases are in lib/edge-swipe-back.coexist.test.tsx.
+  // The set row's and the slider's cases are in lib/edge-swipe-back.workout.test.tsx.
   it('turns from a swipe that starts on the card, next to the edge swipe back', () => {
     const stop = installEdgeSwipeBack(window, { enabled: true })
     const back = document.createElement('button')

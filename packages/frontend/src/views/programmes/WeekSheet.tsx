@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One week of a programme (migration-plan.md, C7b; was in Programmes.tsx): a deload, the effort for
 // the week, and a %1RM per lift. Every change is saved at once through lib/programmes.ts.
 import { createMemo, For, Show } from 'solid-js'
@@ -9,9 +8,9 @@ import { weightIncrement } from '../../lib/progression.ts'
 import { exView, viewTarget, exUnitOf } from '../../lib/ex-unit.ts'
 import { programmeById, saveProgramme, stepWeek, cleanWeek, pctWeight, cleanPct } from '../../lib/programmes.ts'
 import type { ProgrammeWeek, RoutineSlot } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { Button, Row, Switch } from '../../components/ui.solid.ts'
-import PctField from './PctField.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import { Button, Row, Switch } from '../../components/ui.ts'
+import PctField from './PctField.tsx'
 import { RPES, cloneWeek, liftsOf, rpeText } from './programme-text.ts'
 
 function WeekSheet(props: { id: string; index: number; close: () => void }) {
@@ -128,4 +127,4 @@ function WeekSheet(props: { id: string; index: number; close: () => void }) {
 }
 
 export const weekSheet = (id: string, index: number) =>
-  openSolidSheet((close) => <WeekSheet id={id} index={index} close={close} />)
+  openSheet((close) => <WeekSheet id={id} index={index} close={close} />)

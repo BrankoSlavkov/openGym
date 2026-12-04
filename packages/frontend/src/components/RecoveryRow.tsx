@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // A recovery row. A tap opens the entry to edit or remove.
 import { RECOVERY_ICON, RECOVERY_LABEL } from '../lib/recovery-sessions.ts'
 import { tappable } from '../solid/tappable.ts'
-import { recoverySheet } from './sheets/solid-sheets-lazy.ts'
-import Icon from './Icon.solid.tsx'
+import { recoverySheet } from './sheets/sheets-lazy.ts'
+import Icon from './Icon.tsx'
 import { recoveryLine, type RecoverySession } from './log-row-lines.ts'
 
 export default function RecoveryRow(props: { r: RecoverySession; showDate?: boolean }) {

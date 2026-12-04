@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The session's muscle load and its levels, worked out again only when the exercises or their ticks
 // change (tickKey), never for a typed weight (migration-plan.md, E1).
 import { createMemo, untrack } from 'solid-js'

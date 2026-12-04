@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Shared by Settings → Account's Solid tests (migration-plan.md, D1): the real store and sheet stack,
 // hosts that are unmounted together, and the stand-in network of account-net.test-util.ts.
 import { net } from './account-net.test-util.ts'

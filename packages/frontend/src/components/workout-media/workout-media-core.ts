@@ -1,6 +1,6 @@
 // The photos and videos of a logged workout (a progress photo, a form-check clip), on the finish
 // screen and in the workout's detail sheet: what the Solid section and viewer
-// (workout-media/*.solid.tsx; migration-plan.md, E1) do, framework-free.
+// (workout-media/*.tsx; migration-plan.md, E1) do, framework-free.
 //
 // The same machinery as a custom exercise's picture, on purpose: a pick runs through the same
 // ingest and lands in the same local store as pending (createMediaPicker), the list is written to

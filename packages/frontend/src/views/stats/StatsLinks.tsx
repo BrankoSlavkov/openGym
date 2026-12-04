@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The pages behind Stats as one grouped list (stats redesign): they were four cards with a
 // paragraph and an Open button each, dressed as content. Under Body, where two of them live;
 // with the Body module off, at the end of Lifts, without the two that are Body's.
@@ -11,7 +10,7 @@ import { wrappedYears } from '../../lib/wrapped.ts'
 import { openWrapped, openMonthStory } from '../../lib/wrapped-ui.ts'
 import { offeredMonth, monthLabel } from '../../lib/month-story.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
-import { Row } from '../../components/ui.solid.ts'
+import { Row } from '../../components/ui.ts'
 import type { ProfileState } from '../../store/useStore.ts'
 
 export default function StatsLinks(props: { S: ProfileState; bodyOn: boolean; motivationOn: boolean }) {
@@ -62,7 +61,7 @@ export default function StatsLinks(props: { S: ProfileState; bodyOn: boolean; mo
             onClick={() => nav('/structural-balance')}
           />
         </Show>
-        {/* Every note in one feed (views/Journal.solid.tsx): workouts, sets, exercises, check-ins, days off. */}
+        {/* Every note in one feed (views/Journal.tsx): workouts, sets, exercises, check-ins, days off. */}
         <Row
           title="Journal"
           subtitle="Every note you wrote, in one place."

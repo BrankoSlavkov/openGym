@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -32,10 +31,10 @@ vi.mock('../store/useUI.ts', () => {
 })
 vi.mock('../lib/media-sync.ts', () => ({ syncMedia: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
+vi.mock('../sheets.ts', () => ({ askAddDeviceData: vi.fn() }))
 
 const { leaveServer } = await import('./account/server-leave.ts')
-const { default: OwedSheet } = await import('./OwedSheet.solid.tsx')
+const { default: OwedSheet } = await import('./OwedSheet.tsx')
 
 const fail = () =>
   vi.fn(async () => {

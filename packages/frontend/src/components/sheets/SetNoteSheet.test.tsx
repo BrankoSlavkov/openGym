@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A note on one set, through the real sheet stack: saved on the row, cleared by saving it empty or
 // by Remove, and the sheet closes when its set goes away. (The save test was in
@@ -8,7 +7,7 @@ import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { setNoteSheet } from './SetNoteSheet.solid.tsx'
+import { setNoteSheet } from './SetNoteSheet.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ menu sheet (Solid) ============================ */
 // A list of actions, one per row, closing on tap; the Solid side of MenuSheet.tsx for Solid callers
 // (migration-plan.md, A2). Where the workout screen parks everything that is not a set you are about
@@ -6,21 +5,21 @@
 // used part into one "More" row that opens in place (menu-model.ts). `on` draws a check for a
 // toggle, `accent` tints the row a menu leads with. A title is shown as written; an exercise name
 // passes exerciseNameClass as titleClass.
-import { createEffect, createMemo, createSignal, For, Show, type Element as SolidElement } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { createEffect, createMemo, createSignal, For, Show, type Element as JSXElement } from 'solid-js'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { tappable } from '../../solid/tappable.ts'
 import { styles } from '../../sheets.styles.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import { menuGroups, type MenuEntryOf, type MenuItemOf, type MenuSectionOf } from './menu-model.ts'
 
-export type MenuItem = MenuItemOf<SolidElement>
-export type MenuSection = MenuSectionOf<SolidElement>
+export type MenuItem = MenuItemOf<JSXElement>
+export type MenuSection = MenuSectionOf<JSXElement>
 export interface MenuOptions {
-  title?: SolidElement
+  title?: JSXElement
   titleClass?: string
-  subtitle?: SolidElement
-  items?: MenuEntryOf<SolidElement>[]
+  subtitle?: JSXElement
+  items?: MenuEntryOf<JSXElement>[]
   sections?: MenuSection[]
 }
 
@@ -131,5 +130,5 @@ function MenuSheet(props: MenuOptions & { close: () => void }) {
 }
 
 export function menuSheet(opts: MenuOptions) {
-  return openSolidSheet((close) => <MenuSheet {...opts} close={close} />)
+  return openSheet((close) => <MenuSheet {...opts} close={close} />)
 }

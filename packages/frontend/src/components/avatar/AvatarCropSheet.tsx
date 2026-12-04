@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Framing a picked photo for the profile picture (migration-plan.md, D1; was AvatarCropSheet in
 // Avatar.tsx): drag, pinch, the wheel, the slider or the keyboard move and zoom it inside a round
 // crop; "Use this photo" draws it into a 256 px square and keeps it in the media store like any other
@@ -21,8 +20,8 @@ import {
 import { mediaErrorText } from '../media-picker-core.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles, styles } from '../Avatar.styles.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
 
 const toast = (m: string) => useUI.getState().toast(m)
 const VIEW = 264 // px, the crop viewport: fits a 320 px phone inside the sheet's padding

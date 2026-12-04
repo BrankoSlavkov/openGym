@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import PhotoView from './progress-photos/PhotoView.solid.tsx'
-import AddPhotosSheet, { type AddPhotosSheetProps } from './progress-photos/AddPhotosSheet.solid.tsx'
+import PhotoView from './progress-photos/PhotoView.tsx'
+import AddPhotosSheet, { type AddPhotosSheetProps } from './progress-photos/AddPhotosSheet.tsx'
 import { progressPhotosOf } from './progress-photos/photo-gallery-model.ts'
 import { pickDate } from '../components/DateField.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'

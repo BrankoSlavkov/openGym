@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -6,10 +5,10 @@ import { fmtDate, todayISO } from '../../lib/format.ts'
 import { removeWorkoutMedia, restoreWorkoutMedia } from '../../lib/workout-media.ts'
 import { removeDayPhoto, restoreDayPhoto, moveProgressPhoto, serverTakesDayPhotos } from '../../lib/day-photos.ts'
 import { sameWorkout } from '../../lib/workout-date.ts'
-import { MediaView } from '../../components/MediaView.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
-import { datePickerSheet } from '../../components/DateField.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import { MediaView } from '../../components/MediaView.tsx'
+import { Button } from '../../components/ui.ts'
+import { datePickerSheet } from '../../components/DateField.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { ProgressPhotoEntry } from './photo-gallery-model.ts'
 
 const toast = (message: string) => useUI.getState().toast(message)

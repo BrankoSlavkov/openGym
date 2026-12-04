@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The search row of the exercise lists in Solid (the Library, the muscle explorer; migration-plan.md,
 // C2): the field, a live count at its end while a search or filter narrows the list (idea and first
 // version: GitLab !31; #338), the × while there is text, and the list-or-cards button beside it.
 import { Show } from 'solid-js'
 import { exCount, fmtNum } from '../../lib/format.ts'
-import Icon from '../Icon.solid.tsx'
-import ExerciseViewToggle from '../ExerciseViewToggle.solid.tsx'
+import Icon from '../Icon.tsx'
+import ExerciseViewToggle from '../ExerciseViewToggle.tsx'
 
 export default function ExerciseSearch(props: {
   query: string

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A built-in exercise's animation, in Solid (migration-plan.md, C2; the React one is BuiltinMedia in
 // Media.tsx, the rules in media-core.ts). Big and autoplaying; a tap toggles to the still frame.
 // `compact` shrinks it (superset cards). `minimizable` (workout view) adds a persistent minimize or
@@ -11,7 +10,7 @@ import { figureOf, imgSrc } from '../../lib/exercises.ts'
 import { exerciseNameFor } from '../../lib/exercise-name.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
 import { exerciseNameText } from '../../lib/format.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import {
   afterMediaError,
   afterMediaTap,

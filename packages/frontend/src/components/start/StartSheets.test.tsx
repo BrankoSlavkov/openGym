@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #930: Start can pick which workout, today's first; #976: a planned session can open on a preview
 // with Start at its foot. Neither starts anything on its own. #985: the exercises a last session did
@@ -8,7 +7,7 @@ import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { todayISO } from '../../lib/format.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../sheets/sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
 
 const started = vi.hoisted(() => [] as unknown[])
@@ -22,7 +21,7 @@ const mounted: TestRoot[] = []
 let host: HTMLDivElement
 const wd = new Date(todayISO() + 'T12:00:00').getDay()
 beforeAll(async () => {
-  await loadSolidSheets()
+  await loadSheets()
 })
 beforeEach(() => {
   started.length = 0

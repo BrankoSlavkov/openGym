@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The muscle explorer's chips (Solid, migration-plan.md C2): the muscle groups, then the muscles of
 // the open group (or all of them) with how many exercises train each.
 import { createMemo, For, Show } from 'solid-js'
 import { MUSCLES, MUSCLE_NAME } from '../../lib/muscles.ts'
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../lib/muscle-filter.ts'
 import { groupChipOn } from '../muscle-explorer-model.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 export default function MuscleChips(props: {
   terms: string[]

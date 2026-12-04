@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, createEffect } from 'solid-js'
-import { loadTrainerPhoto } from '../../data/trainer.solid.ts'
+import { loadTrainerPhoto } from '../../data/trainer.ts'
 import { apiBlob } from '../../lib/api.ts'
 import { mediaStore } from '../../lib/media-store.ts'
 

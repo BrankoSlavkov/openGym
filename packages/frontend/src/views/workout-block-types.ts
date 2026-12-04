@@ -1,5 +1,5 @@
 // The callbacks the workout screen (Workout.tsx blockProps) hands each exercise, shared by the
-// Cards and List layouts (ExerciseBlock) and Focus (FocusView.solid.tsx).
+// Cards and List layouts (ExerciseBlock) and Focus (FocusView.tsx).
 import type { ActiveEntry, SetRow } from '../lib/domain-types.ts'
 
 /** The fields of a set row that hold a number: what a set's steppers and cells write. */

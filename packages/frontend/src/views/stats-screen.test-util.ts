@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.ts'
 import { $$ } from '../test-dom.test-util.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { legacyProfileFixture } from './profile.test-util.ts'
-import Stats from './Stats.solid.tsx'
+import Stats from './Stats.tsx'
 
 /** Draws Stats for a profile (a partial one, as an old document is). */
 export function drawStats(root: TestRoot, S: AppState) {

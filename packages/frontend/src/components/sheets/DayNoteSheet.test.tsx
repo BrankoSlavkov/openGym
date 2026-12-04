@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #261: the note sheet saves a quick pick and a line of text (or takes it away), stamped so the
 // change syncs. (Was the "note sheet" part of sheets.day-note.test.tsx.)
@@ -7,7 +6,7 @@ import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { withDayNote, dayNoteOf } from '../../lib/day-notes.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { dayNoteSheet } from './DayNoteSheet.solid.tsx'
+import { dayNoteSheet } from './DayNoteSheet.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const S = () => useStore.getState().S

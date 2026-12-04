@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 /* Body measurements, used the way a person uses them: choose the fields, log a check-in, see it,
  * correct it, delete it. Until this file the screen had no test at all (3.7 % of its lines run,
@@ -17,8 +16,8 @@ vi.mock('../lib/api.ts', async (importOriginal) => ({
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
-import Measurements from './Measurements.solid.tsx'
-import { measurementLogSheet } from './measurements/MeasurementLog.solid.tsx'
+import Measurements from './Measurements.tsx'
+import { measurementLogSheet } from './measurements/MeasurementLog.tsx'
 import { interact } from '../test-mount.ts'
 import { renderMeasurements, topSheet, unmountMeasurements } from './measurements/measurements.test-util.ts'
 import { typeInto } from '../components/sheets/top-sheet.test-util.ts'

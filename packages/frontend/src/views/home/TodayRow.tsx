@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Home's today row (migration-plan.md, C1): what today holds, one tap from starting it. A session in
 // progress wins (Resume, or Edit for an open editor on a saved workout); once today's session is
 // logged the row stops asking for it (issue #4); a rest day says when you train next and opens the
@@ -11,10 +10,10 @@ import { effectiveRoutineIds } from '../../lib/history.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { nav } from '../../lib/nav.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import MiniBodyMap from '../../components/MiniBodyMap.tsx'
 import { startOrPreview } from '../../components/start/start-sheets.ts'
-import { dayOverrideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { dayOverrideSheet } from '../../components/sheets/sheets-lazy.ts'
 import type { TodayInfo } from './home-today.ts'
 
 const greenTag = { color: 'var(--green)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }

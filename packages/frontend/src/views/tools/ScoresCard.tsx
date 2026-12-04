@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // Strength scores (Tools): DOTS, Wilks and IPF GL from your total and body weight.
 import { createMemo, createSignal, For, untrack, type Accessor } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import { dots, wilks, ipfGl } from '../../lib/calculators.ts'
 import { sexOf } from '../../lib/strength-level.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Stepper } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Stepper } from '../../components/ui.ts'
 import { componentStyles } from '../Tools.styles.ts'
-import SexPicker from './SexPicker.solid.tsx'
+import SexPicker from './SexPicker.tsx'
 import { totalFromLog, type Sex, type WeightUnit } from './tools-model.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import type { FormulaChoice } from '../../lib/onerm.ts'

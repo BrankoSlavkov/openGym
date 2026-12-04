@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account → Sign-in e-mail (migration-plan.md, D1; was EmailSheet in PasswordAuth.tsx).
 // Two steps: the address first, checked here before any passkey prompt opens, then the proof, which
 // carries the save. An address in use is only refused after the proof (the server's rule, so that
 // asking costs something), and is said on the proof step.
 import { createSignal, Show, untrack } from 'solid-js'
-import { removeEmail, saveEmail, type OwnerProofBody } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { ProveOwner } from './ProveOwner.solid.tsx'
+import { removeEmail, saveEmail, type OwnerProofBody } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import Button from '../Button.tsx'
+import { ProveOwner } from './ProveOwner.tsx'
 import { foldEmail, looksLikeEmail, toast } from './password-core.ts'
 import { errStyle, field } from './password-fields.ts'
-import type { AccountStatusSheetProps } from './PasswordRow.solid.tsx'
+import type { AccountStatusSheetProps } from './PasswordRow.tsx'
 
 export function EmailSheet(props: AccountStatusSheetProps) {
   const [email, setEmail] = createSignal(untrack(() => props.status.email) || '')

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import RestTimer from './RestTimer.solid.tsx'
+import RestTimer from './RestTimer.tsx'
 import { useUI } from '../store/useUI.ts'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import { $ } from '../test-dom.test-util.ts'

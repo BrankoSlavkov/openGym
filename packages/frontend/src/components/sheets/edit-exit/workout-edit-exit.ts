@@ -7,7 +7,7 @@ import { nav } from '../../../lib/nav.ts'
 import { editLeftEmpty, editedRecord, editChangesNothing } from '../../../lib/session-edit.ts'
 import { mediaGoesToo } from '../shared/media-goes-too.ts'
 import { S, toast } from '../shared/store.ts'
-import { withSolidSheets } from '../solid-sheets-lazy.ts'
+import { withSheets } from '../sheets-lazy.ts'
 
 export function saveWorkoutEdits(onExit = () => nav('/history')) {
   // A save decision left open after the editor already closed (a second prompt from a route
@@ -23,7 +23,7 @@ export function saveWorkoutEdits(onExit = () => nav('/history')) {
     const message =
       'No sets are left in this workout, so there is nothing to save. Delete it from your history?' +
       mediaGoesToo(editedRecord(S()))
-    withSolidSheets((m) =>
+    withSheets((m) =>
       m.confirmSheet({
         title: 'Delete workout?',
         message,
@@ -97,7 +97,7 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
     return
   }
   savePrompt = prompt
-  withSolidSheets((m) => {
+  withSheets((m) => {
     prompt.id = m.saveEditsPromptSheet({ onSave: () => saveWorkoutEdits(done), onLeave: leave })?.id ?? null
   })
 }

@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import type { SharedItem } from '../../generated/models/index.ts'
-import Button from '../../components/Button.solid.tsx'
-import { createTakeShared } from './create-take-shared.solid.ts'
+import Button from '../../components/Button.tsx'
+import { createTakeShared } from './create-take-shared.ts'
 
 export default function TakeButton(props: { item: SharedItem; onDone?: () => void; compact?: boolean }) {
   const [busy, take] = createTakeShared(

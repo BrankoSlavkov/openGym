@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid exercise picture (migration-plan.md, C2): the built-in animation, its size setting in the
 // workout, a failed load handing over to the still and then the tile, the YouTube cards from the
@@ -7,8 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal } from 'solid-js'
 import { happyDOMControls } from '../browser.test-util.ts'
-import Media, { type MediaProps } from './Media.solid.tsx'
-import Thumb from './Thumb.solid.tsx'
+import Media, { type MediaProps } from './Media.tsx'
+import Thumb from './Thumb.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

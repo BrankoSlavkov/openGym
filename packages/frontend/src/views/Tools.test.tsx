@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // gm-tools (1.4.5): Stats → More → Tools, filled in from the log (Solid).
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Tools from './Tools.solid.tsx'
+import Tools from './Tools.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { estimate1RM } from '../lib/onerm.ts'
 import { dots } from '../lib/calculators.ts'

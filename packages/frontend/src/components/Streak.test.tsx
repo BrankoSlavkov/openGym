@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // The week streak's pieces (components/Streak.jsx): the drawn flame, the freezes, the tiered
@@ -6,10 +5,10 @@ import { requiredTestValue } from '../test-required.ts'
 import type { JSX } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
-import { StreakFlame, Freezes, Medal } from './Streak.solid.tsx'
-import { PinnedBadges } from './ProfileBadges.solid.tsx'
-import { StreakCard } from './StreakCard.solid.tsx'
-import { StreakParty } from './StreakParty.solid.tsx'
+import { StreakFlame, Freezes, Medal } from './Streak.tsx'
+import { PinnedBadges } from './ProfileBadges.tsx'
+import { StreakCard } from './StreakCard.tsx'
+import { StreakParty } from './StreakParty.tsx'
 import { streakInfo } from '../lib/streak.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

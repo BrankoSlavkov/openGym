@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // "About you": the sex and year of birth the strength levels read (migration-plan.md, D5a; was in
 // StrengthLevel.tsx).
 import { createMemo, Show } from 'solid-js'
 import { sexOf } from '../../lib/strength-level.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { useStore } from '../../store/useStore.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Stepper from '../Stepper.solid.tsx'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import Stepper from '../Stepper.tsx'
 import { styles } from '../StrengthLevel.styles.ts'
-import Segmented from '../ui/Segmented.solid.tsx'
+import Segmented from '../ui/Segmented.tsx'
 
 const SEXES: { value: '' | 'female' | 'male'; label: string }[] = [
   { value: '', label: 'Not set' },
@@ -86,4 +85,4 @@ function AboutYou() {
   )
 }
 
-export const aboutYouSheet = () => openSolidSheet(() => <AboutYou />)
+export const aboutYouSheet = () => openSheet(() => <AboutYou />)

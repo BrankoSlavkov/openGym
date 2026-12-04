@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The exercise note sheet through the real sheet stack: a save is driven, so the wiring is checked
 // and not just the shape of the module. (Was lib/notes-render.test.tsx.)
@@ -7,7 +6,7 @@ import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { exerciseNoteSheet } from './ExerciseNoteSheet.solid.tsx'
+import { exerciseNoteSheet } from './ExerciseNoteSheet.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const activeWith = (entry: { id: string; sets: SetRow[]; note?: string; notePin?: boolean }) => ({
@@ -79,5 +78,5 @@ describe('exercise note sheet', () => {
     interact(() => useStore.setState((s) => ({ S: { ...s.S, active: null } })))
     expect(useUI.getState().sheets).toHaveLength(0)
   })
-  // A note on one set: components/sheets/SetNoteSheet.solid.test.tsx.
+  // A note on one set: components/sheets/SetNoteSheet.test.tsx.
 })

@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { requiredTestValue } from '../test-required.ts'
 // The admin drill-down (QA C16): a profile whose stored workouts hold a null or otherwise
 // shapeless entry must still open, because the sheet host sits outside the route's
 // ErrorBoundary — a throw here blanked the whole app and left the account un-disableable.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Admin from './Admin.solid.tsx'
+import Admin from './Admin.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({
@@ -43,15 +42,15 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../router/solid-location.solid.ts', () => ({ useAppLocation: () => () => ({ state: null }) }))
+vi.mock('../router/location.ts', () => ({ useAppLocation: () => () => ({ state: null }) }))
 vi.mock('../lib/nav.ts', async (original) => ({
   ...(await original<typeof import('../lib/nav.ts')>()),
   nav: (...args: unknown[]) => mocks.navs.push(args),
 }))
-vi.mock('./AdminCoach.solid.tsx', () => ({ default: () => null }))
+vi.mock('./AdminCoach.tsx', () => ({ default: () => null }))
 
 const mounted: TestRoot[] = []
-function render(el: () => SolidElement) {
+function render(el: () => JSXElement) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

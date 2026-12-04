@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Plan's routines outside Edit (migration-plan.md, C7a). Starred routines first, under Favourites
 // (#327, lib/routine-favs.ts): out of their folder while starred, so each routine shows once. Then
 // the loose ones, then each folder, whose header folds its routines away (lib/routine-folders.ts);
@@ -7,9 +6,9 @@ import { createMemo, createSignal, For, Match, Show, Switch as Choice } from 'so
 import { useStore } from '../../store/useStore.ts'
 import { groupRoutines, folderOpen, setFolderOpen } from '../../lib/routine-folders.ts'
 import { isFavRoutine } from '../../lib/routine-favs.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { Routine } from '../../lib/domain-types.ts'
-import RoutineRow from './RoutineRow.solid.tsx'
+import RoutineRow from './RoutineRow.tsx'
 
 type Group = { folder: string; fav: boolean; routines: Routine[] }
 

@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, Match, onSettled, Show, Switch, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { MediaRef } from '../lib/domain-types.ts'
 import { fmtDate, todayISO } from '../lib/format.ts'
 import { containRect, captureSize, overlayOpacity, captureName } from '../lib/camera-frame.ts'
 import { sx } from '../solid/sx.ts'
-import { Button } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { Button } from './ui.ts'
+import Icon from './Icon.tsx'
 import { componentStyles, styles } from './PhotoCamera.styles.ts'
-import CameraOverlayControls from './photo-camera/CameraOverlayControls.solid.tsx'
-import CameraOverlay from './photo-camera/CameraOverlay.solid.tsx'
-import { createCameraStream, type CameraStatus } from './photo-camera/create-camera-stream.solid.ts'
+import CameraOverlayControls from './photo-camera/CameraOverlayControls.tsx'
+import CameraOverlay from './photo-camera/CameraOverlay.tsx'
+import { createCameraStream, type CameraStatus } from './photo-camera/create-camera-stream.ts'
 
 const OVERLAY_KEY = 'gym_photo_overlay'
 const readOpacity = () => {

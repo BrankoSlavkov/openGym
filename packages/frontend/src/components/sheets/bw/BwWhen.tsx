@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // The day and time of a weigh-in in the body-weight sheet (migration-plan.md, B2; was in
 // BwSheet.tsx). The day is openGym's own date field, never after today; the time a native field.
 import { todayISO } from '../../../lib/format.ts'
-import DateField from '../../DateField.solid.tsx'
+import DateField from '../../DateField.tsx'
 
 export interface BwWhenProps {
   date: string

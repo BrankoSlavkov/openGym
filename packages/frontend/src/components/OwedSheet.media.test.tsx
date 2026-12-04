@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -34,9 +33,9 @@ vi.mock('../lib/media-sync.ts', () => ({
   syncMedia: (...a: Parameters<NonNullable<typeof mocks.syncMedia>>) => requiredTestValue(mocks.syncMedia)(...a),
 }))
 vi.mock('../lib/api.ts', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
+vi.mock('../sheets.ts', () => ({ askAddDeviceData: vi.fn() }))
 
-const { default: OwedSheet } = await import('./OwedSheet.solid.tsx')
+const { default: OwedSheet } = await import('./OwedSheet.tsx')
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {

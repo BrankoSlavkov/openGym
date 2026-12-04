@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One Settings page (migration-plan.md, D4; was the page half of the React Settings.tsx): the back
 // button with where it goes, the title, and the page itself, a lazy chunk. A search hit's row
 // (`find`) is scrolled to and flashed once it is there (find-flash.ts), lazy pages included.
@@ -6,13 +5,13 @@ import { Errored, lazy, Loading, onSettled, untrack } from 'solid-js'
 import { nav, pathBefore, historyIndex } from '../../lib/nav.ts'
 import { useUI } from '../../store/useUI.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { PAGES, type PageId } from '../settings-pages.ts'
 import { styles } from '../Settings.styles.ts'
 import { findFlash } from './find-flash.ts'
-import { SETTINGS_PAGE_VIEWS } from './settings-page-views.solid.ts'
+import { SETTINGS_PAGE_VIEWS } from './settings-page-views.ts'
 
-const ScreenFailed = lazy(() => import('../../shell/ScreenFailed.solid.tsx').then((m) => ({ default: m.ScreenFailed })))
+const ScreenFailed = lazy(() => import('../../shell/ScreenFailed.tsx').then((m) => ({ default: m.ScreenFailed })))
 
 export interface SettingsPageProps {
   page: PageId

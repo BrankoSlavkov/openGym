@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
-import Button from '../../components/Button.solid.tsx'
-import EmptyState from '../../components/EmptyState.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import Button from '../../components/Button.tsx'
+import EmptyState from '../../components/EmptyState.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { JournalNote } from '../../lib/journal.ts'
 import { sx } from '../../solid/sx.ts'
 import { tappable } from '../../solid/tappable.ts'
 import { styles } from '../Journal.styles.ts'
-import type { createJournal } from './create-journal.solid.ts'
+import type { createJournal } from './create-journal.ts'
 import { monthLabel, noteHead, noteHeadClass, noteIcon, noteSub } from './note-labels.ts'
-import { noteSheet } from './JournalNoteSheet.solid.tsx'
+import { noteSheet } from './JournalNoteSheet.tsx'
 
 export default function JournalFeed(props: { journal: ReturnType<typeof createJournal> }) {
   // Dated notes by month, then the ones that are true every time.

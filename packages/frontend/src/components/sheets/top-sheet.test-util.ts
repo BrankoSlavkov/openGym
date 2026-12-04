@@ -1,4 +1,4 @@
-// Draws the top sheet of useUI's stack as Solid, from its `view` (shell/solid-sheet.ts), into a host
+// Draws the top sheet of useUI's stack as Solid, from its `view` (shell/open-sheet.ts), into a host
 // of its own; for the Solid sheets' tests (migration-plan.md, B1). Pass a list that afterEach unmounts.
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../../test-mount.ts'

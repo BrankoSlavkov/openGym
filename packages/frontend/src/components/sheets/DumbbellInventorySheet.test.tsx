@@ -8,7 +8,7 @@ import { useStore, DEF } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { withExUnit } from '../../lib/ex-unit.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { dumbbellInventorySheet } from './DumbbellInventorySheet.solid.tsx'
+import { dumbbellInventorySheet } from './DumbbellInventorySheet.tsx'
 import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

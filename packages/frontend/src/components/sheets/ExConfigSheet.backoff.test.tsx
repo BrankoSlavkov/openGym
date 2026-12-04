@@ -2,23 +2,23 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { exLine } from '../../lib/history.ts'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // Back-off sets (lib/backoff.ts): a switch under the progression Step, saved as `backoff: true`.
 const ex = EXDB.find((e) => e.id === '0025') // barbell bench press
 const assisted = EXDB.find((e) => e.id === '0009') // assisted chest dip: less load is harder
 const mounted: [TestRoot, HTMLDivElement][] = []
 
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -27,10 +27,16 @@ function render(sheet: SheetEntry|undefined) {
   return host
 }
 const backoffRow = (host: HTMLDivElement) =>
-  [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Back-off sets')
-const toggle = (host: HTMLDivElement) => requiredTestValue(requiredTestValue(backoffRow(host)).querySelector<HTMLInputElement>('button, [role=switch], input[type=checkbox]')).click()
-const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
-const open = (cfg: EntryTarget|null|undefined, onSave: Parameters<typeof exConfigSheet>[2] = () => {}) => {
+  [...host.querySelectorAll<HTMLElement>('.lrow')].find(
+    (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Back-off sets',
+  )
+const toggle = (host: HTMLDivElement) =>
+  requiredTestValue(
+    requiredTestValue(backoffRow(host)).querySelector<HTMLInputElement>('button, [role=switch], input[type=checkbox]'),
+  ).click()
+const save = (host: HTMLDivElement) =>
+  requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
+const open = (cfg: EntryTarget | null | undefined, onSave: Parameters<typeof exConfigSheet>[2] = () => {}) => {
   exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 6, weight: 26, mode: 'reps', inc: 2, ...cfg }, onSave)
   return render(useUI.getState().sheets.at(-1))
 }

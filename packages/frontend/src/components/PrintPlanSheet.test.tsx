@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #817: the print step, "With pictures" on by default and remembered on this device.
@@ -17,7 +16,7 @@ vi.mock('../lib/plan-share.ts', () => ({
   ),
 }))
 
-import { printPlanSheet } from './PrintPlanSheet.solid.tsx'
+import { printPlanSheet } from './PrintPlanSheet.tsx'
 import { printPlan } from '../lib/plan-share.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The tab you are on, tapped again (Solid tab bar): to the top of its page (lib/scroll-top.ts), and
 // from the top of Exercises into its search field. A tap on another tab still just switches.
@@ -6,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { cancelGlideCheck } from '../lib/scroll-top.ts'
-import TabBar from './TabBar.solid.tsx'
+import TabBar from './TabBar.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
-import { memoryLocation } from './tabbar.solid.test-util.ts'
+import { memoryLocation } from './tabbar.test-util.ts'
 
 let host: HTMLElementTagNameMap['div'],
   root: TestRoot,

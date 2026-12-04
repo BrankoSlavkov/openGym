@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ---------- one exercise block, in Solid ---------- */
 // `compact` shrinks the block for a superset member; `dense` (compact view) drops everything that is
 // not a set you are logging: media, tag chips, the note lines, the "last time" recap and the
@@ -8,19 +7,19 @@
 import { createMemo, createSignal, createUniqueId, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { hasWorkoutMedia } from '../../components/WorkoutThumb.solid.tsx'
+import { hasWorkoutMedia } from '../../components/WorkoutThumb.tsx'
 import {
   barWeightSheet,
   exerciseDetailSheet,
   exerciseHistorySheet,
   exerciseNoteSheet,
   filmSetSheet,
-} from '../../components/sheets/solid-sheets-lazy.ts'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import ExerciseInfo from './ExerciseInfo.solid.tsx'
-import ExerciseHeader from './ExerciseHeader.solid.tsx'
-import SetsCard from './SetsCard.solid.tsx'
-import { setMenu } from './set-sheets.solid.tsx'
+} from '../../components/sheets/sheets-lazy.ts'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import ExerciseInfo from './ExerciseInfo.tsx'
+import ExerciseHeader from './ExerciseHeader.tsx'
+import SetsCard from './SetsCard.tsx'
+import { setMenu } from './set-sheets.tsx'
 import { exerciseMenuOptions } from './exercise-menu-core.ts'
 import { buildBlockCtx } from './block-build.ts'
 import type { BlockCtx, ExerciseBlockProps } from './block-ctx.ts'

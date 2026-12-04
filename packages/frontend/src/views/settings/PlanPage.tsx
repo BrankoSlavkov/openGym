@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { nav } from '../../lib/nav.ts'
 import { Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
@@ -6,10 +5,10 @@ import { MONDAY, SUNDAY, weekStartOf } from '../../lib/format.ts'
 import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../../lib/rotation.ts'
 import { queueOf } from '../../lib/queue.ts'
 import { weekTargetOf } from '../../lib/week-left.ts'
-import { muscleTargetsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { starterPlanSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { Section, Row, SelectRow, Segmented } from '../../components/ui.solid.ts'
+import { muscleTargetsSheet } from '../../components/sheets/sheets-lazy.ts'
+import { starterPlanSheet } from '../../components/sheets/sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { Section, Row, SelectRow, Segmented } from '../../components/ui.ts'
 
 // Settings → Plan & schedule.
 export default function PlanPage() {

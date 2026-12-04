@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // One side of a per-side set in the Solid Focus view: its tick, load, reps, drops and bursts.
 import { createMemo } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { SetSide } from '../../lib/domain-types.ts'
 import { isSideSet, setSideClusterAt, setSideDropAt, setSideField } from '../../lib/workout-model.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
 import type { Side } from '../workout-block-types.ts'
-import type { Focus } from './create-focus.solid.ts'
-import LoadStepper from './LoadStepper.solid.tsx'
-import RepsStepper from './RepsStepper.solid.tsx'
-import SetExtras from './SetExtras.solid.tsx'
+import type { Focus } from './create-focus.ts'
+import LoadStepper from './LoadStepper.tsx'
+import RepsStepper from './RepsStepper.tsx'
+import SetExtras from './SetExtras.tsx'
 
 const NO_SIDE: SetSide = {}
 

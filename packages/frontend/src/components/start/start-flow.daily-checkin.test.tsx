@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The daily-form check-in before a workout (v1.4.5, lib/daily-form.ts): only when switched on,
 // every answer optional, "go lighter" offered on a rough day and never picked for you.
@@ -9,7 +8,7 @@ import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { isWarmupRow } from '../../lib/workout-model.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../sheets/sheets-lazy.ts'
 import { mountTopSheet as mountSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
 import { startFlow } from './start-flow.ts'
 
@@ -117,7 +116,7 @@ function install(extra = {}) {
   useStore.setState({ S: st, user: null })
 }
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-06T12:00:00'))

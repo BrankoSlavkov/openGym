@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { useUI } from '../../store/useUI.ts'
-import { Button } from '../../components/ui.solid.ts'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import type { CodeSheetProps } from './types.ts'

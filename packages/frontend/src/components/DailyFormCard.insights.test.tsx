@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-// The Daily form card (v1.4.5). Your month as stories is MonthStory.solid.test.tsx.
+// The Daily form card (v1.4.5). Your month as stories is MonthStory.test.tsx.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import DailyFormCard from './DailyFormCard.solid.tsx'
+import DailyFormCard from './DailyFormCard.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const clone = (

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The circuit player (lib/circuit.ts, store/useCircuit.ts): the whole screen for one clock
 // (migration-plan.md, A4; was CircuitPlayer.tsx). Ready before the clock starts, the running clock,
 // the reps question at an AMRAP's end and the result; parts under circuit-player/. Opened from the
@@ -10,10 +9,10 @@ import { styles } from './CircuitPlayer.styles.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCircuit } from '../store/useCircuit.ts'
 import { createWakeLock } from '../primitives/create-wake-lock.ts'
-import Ask from './circuit-player/Ask.solid.tsx'
-import Ready from './circuit-player/Ready.solid.tsx'
-import Result from './circuit-player/Result.solid.tsx'
-import Running from './circuit-player/Running.solid.tsx'
+import Ask from './circuit-player/Ask.tsx'
+import Ready from './circuit-player/Ready.tsx'
+import Result from './circuit-player/Result.tsx'
+import Running from './circuit-player/Running.tsx'
 
 export default function CircuitPlayer() {
   const open = useCircuit.select((s) => s.open)

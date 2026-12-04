@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { describe, expect, it } from 'vite-plus/test'
@@ -17,7 +16,7 @@ import {
   sheetBtn,
   host,
   sheetHost,
-} from './admin-coach/admin-coach.test-util.solid.tsx'
+} from './admin-coach/admin-coach.test-util.tsx'
 
 describe('AdminCoach — loading and the env kill switch', () => {
   it('a failed status call toasts the reason and draws no card at all (no half-built admin surface)', async () => {

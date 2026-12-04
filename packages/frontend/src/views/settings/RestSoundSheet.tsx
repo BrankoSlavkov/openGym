@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { For, Show, createMemo, createSignal } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { unlock, chime } from '../../lib/sound.ts'
 import { REST_SOUND_IDS, type RestSoundId } from '../../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, REST_KINDS, type SoundSlot } from '../../lib/user-sounds.ts'
-import OwnSounds from '../../components/OwnSounds.solid.tsx'
-import { Section, Row, Segmented, Button } from '../../components/ui.solid.ts'
+import OwnSounds from '../../components/OwnSounds.tsx'
+import { Section, Row, Segmented, Button } from '../../components/ui.ts'
 import { REST_SOUND_LABEL, REST_SOUND_HINT, REST_KIND_COPY, soundName } from './rest-sound-copy.ts'
-import { restKindSheet } from './RestKindSheet.solid.tsx'
+import { restKindSheet } from './RestKindSheet.tsx'
 
 // Settings → Sound (#306): every end-of-rest sound, each played as it is picked so you hear it
 // before the next rest does. The sheet stays open for the next one; Done closes it. Stored as
@@ -22,7 +21,7 @@ export function pickRestSound(id: RestSoundId, slot: SoundSlot = 'rest') {
 }
 // Two slots (v1.4.5): the end of a rest, and the end of a timed hold, which follows the rest until
 // it is given a sound of its own. Each can be a built-in sound or one of your own (components/
-// OwnSounds.solid.tsx, lib/user-sounds.js).
+// OwnSounds.tsx, lib/user-sounds.js).
 export function RestSoundSheet(props: { close: () => void }) {
   const S = useStore.select((s) => s.S)
   const [slot, setSlotShown] = createSignal<SoundSlot>('rest')
@@ -87,9 +86,9 @@ export function RestSoundSheet(props: { close: () => void }) {
     </>
   )
 }
-export const restSoundSheet = () => openSolidSheet((close) => <RestSoundSheet close={close} />)
+export const restSoundSheet = () => openSheet((close) => <RestSoundSheet close={close} />)
 
-// The kinds of rest, each following the rest sound until given one of its own (RestKindSheet.solid.tsx).
+// The kinds of rest, each following the rest sound until given one of its own (RestKindSheet.tsx).
 function RestKindSounds() {
   const S = useStore.select((s) => s.S)
   return (

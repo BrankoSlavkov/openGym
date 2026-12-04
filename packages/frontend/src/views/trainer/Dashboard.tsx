@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from '../Trainer.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Trainer.styles.ts'
@@ -12,13 +11,13 @@ import {
 import { nav } from '../../lib/nav.ts'
 import { useUI } from '../../store/useUI.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { sessionSignal } from '../../data/session.solid.ts'
-import { loadTrainerOverview, loadTrainerMembers } from '../../data/trainer.solid.ts'
-import { Segmented } from '../../components/ui.solid.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { MemberList } from './MemberList.solid.tsx'
-import { GymView } from './GymView.solid.tsx'
-import { Detail } from './Detail.solid.tsx'
+import { sessionSignal } from '../../data/session.ts'
+import { loadTrainerOverview, loadTrainerMembers } from '../../data/trainer.ts'
+import { Segmented } from '../../components/ui.ts'
+import Icon from '../../components/Icon.tsx'
+import { MemberList } from './MemberList.tsx'
+import { GymView } from './GymView.tsx'
+import { Detail } from './Detail.tsx'
 import type { Openable } from './model.ts'
 
 // Held for this visit of the dashboard only (never stored): going from the list to a member and

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Issue #511: the Exercise progress card gets the Body weight card's 1M / 3M / 1Y / All range.

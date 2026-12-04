@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The pages a web-researched answer of the Coach used, as links under it, in Solid
 // (migration-plan.md, D6; was in CoachActions.tsx).
 import { createMemo, For, Show } from 'solid-js'

@@ -7,13 +7,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { sheetNode } from './top-sheet.test-util.ts'
 import { useStore, DEF } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet, loadSolidSheets } from '../../sheets.tsx'
+import { exConfigSheet, loadSheets } from '../../sheets.ts'
 import { withExUnit } from '../../lib/ex-unit.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
 // The Solid sheets load on first use; loaded ahead, they open in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const BENCH = '0025' // barbell bench press
 
@@ -28,20 +28,31 @@ function mountTopSheet() {
   return host
 }
 const S = () => useStore.getState().S
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const stepper = (host: HTMLDivElement, label: string) =>
-  [...host.querySelectorAll<HTMLElement>('.stp-w')].find((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
-const valueOf = (host: HTMLDivElement, label: string) => requiredTestValue(stepper(host, label)?.querySelector('input')).value
-const tap = (host: HTMLDivElement, label: string, dir: number) => interact(() => requiredTestValue(stepper(host, label)).querySelectorAll('button')[dir > 0 ? 1 : 0].click())
-const pickUnit = (host: HTMLDivElement, label: string|undefined) => {
+  [...host.querySelectorAll<HTMLElement>('.stp-w')].find(
+    (w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label,
+  )
+const valueOf = (host: HTMLDivElement, label: string) =>
+  requiredTestValue(stepper(host, label)?.querySelector('input')).value
+const tap = (host: HTMLDivElement, label: string, dir: number) =>
+  interact(() => requiredTestValue(stepper(host, label)).querySelectorAll('button')[dir > 0 ? 1 : 0].click())
+const pickUnit = (host: HTMLDivElement, label: string | undefined) => {
   void interact(() =>
-    requiredTestValue([...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Weight unit')).click(),
+    requiredTestValue(
+      [...host.querySelectorAll<HTMLElement>('.lrow')].find(
+        (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Weight unit',
+      ),
+    ).click(),
   )
   const picker = mountTopSheet()
   void interact(() =>
-    requiredTestValue([...picker.querySelectorAll<HTMLButtonElement>('button.lrow')]
-      .find((el) => el.querySelector<HTMLElement>('.lrow-t')?.textContent === label))
-      .click(),
+    requiredTestValue(
+      [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].find(
+        (el) => el.querySelector<HTMLElement>('.lrow-t')?.textContent === label,
+      ),
+    ).click(),
   )
 }
 

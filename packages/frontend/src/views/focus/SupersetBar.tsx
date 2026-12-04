@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The superset line of the Solid Focus card: who is in it, the round, Unpair, and the chevrons
 // that look through its sets in the order they are done.
 import { createMemo } from 'solid-js'
-import Button from '../../components/Button.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import Button from '../../components/Button.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
+import type { Focus } from './create-focus.ts'
 import { sequenceIndex, supersetSequence } from './focus-sets.ts'
 import { supersetNames } from './focus-text.ts'
 

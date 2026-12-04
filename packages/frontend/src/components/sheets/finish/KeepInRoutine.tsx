@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Exercises added during a routine's session, offered to that routine for next time (#592). One
 // tap adds them with today's setup; leaving the summary without it changes nothing.
 // migration-plan.md, B5; was inside FinishSummary.tsx.
@@ -6,8 +5,8 @@ import { createSignal, For, Show } from 'solid-js'
 import { EXIDX } from '../../../lib/exercises.ts'
 import { exerciseNameText } from '../../../lib/format.ts'
 import { addToRoutine, type routineAdditions } from '../../../lib/session-routines.ts'
-import Icon from '../../Icon.solid.tsx'
-import { Button } from '../../ui.solid.ts'
+import Icon from '../../Icon.tsx'
+import { Button } from '../../ui.ts'
 import { ui, updateGet } from '../shared/store.ts'
 
 export type RoutineAddition = ReturnType<typeof routineAdditions>[number]

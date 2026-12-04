@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
 import { appendChat, recordDebrief } from '../../lib/coach.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { resolvePending } from '../../components/coach/coach-requests.ts'
-import { Button } from '../../components/ui.solid.ts'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { debriefWorkoutOf } from './proposal-data.ts'
-import DebriefBody from './DebriefBody.solid.tsx'
+import DebriefBody from './DebriefBody.tsx'
 import type { CardProps } from './types.ts'
 import { WIDE } from './wide.ts'
 

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A circuit's card in the workout, in Solid (migration-plan.md, A4; the React card went in
 // E3b): what the group is ("EMOM · every 1:00, 10 times"), how it stands
 // (ready, running, done with its score), and the one button that opens the full-screen player.
@@ -9,8 +8,8 @@ import { styles } from './CircuitCard.styles.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCircuit } from '../store/useCircuit.ts'
 import { circuitCardView } from './circuit-card-model.ts'
-import Icon from './Icon.solid.tsx'
-import Button from './Button.solid.tsx'
+import Icon from './Icon.tsx'
+import Button from './Button.tsx'
 
 export default function CircuitCard(props: { unit: readonly number[] }) {
   const A = useStore.select((s) => s.S.active)

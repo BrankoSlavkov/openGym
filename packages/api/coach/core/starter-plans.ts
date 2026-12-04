@@ -64,6 +64,6 @@ export const STARTER_PLANS: Record<string, StarterPlan> = {
   bands: { routines: BANDS, schedule: [[1, 'band-a'], [3, 'band-b'], [5, 'band-a']] },
   hotel: { routines: HOTEL, schedule: [[2, 'hotel'], [4, 'hotel']] }
 }
-// What a plan needs, for the chooser's "Away from the gym" group (sheets.tsx StarterPlanChooser).
+// What a plan needs, for the chooser's "Away from the gym" group (StarterPlan.tsx).
 export const AWAY_PLANS = ['home-bw', 'dumbbells', 'bands', 'hotel']
 

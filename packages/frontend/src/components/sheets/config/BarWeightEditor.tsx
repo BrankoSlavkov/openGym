@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The plate-loading editor in Solid (migration-plan.md, B3), for the plate-loading sheet and the
 // exercise detail and config sheets: how the weight is loaded, the bar or base weight, "No bar", the
 // bar quick picks and Your bars. The rules and words are in bar-weight-core.ts, the numbers in
@@ -11,11 +10,11 @@ import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault } from '
 import { loadKindFor, baseWeightFor } from '../../../lib/plates.ts'
 import type { LoadKind } from '../../../lib/domain-types.ts'
 import type { SlotCfg } from '../../../lib/history.ts'
-import Stepper from '../../Stepper.solid.tsx'
-import Segmented from '../../ui/Segmented.solid.tsx'
-import Toggle from '../../ui/Switch.solid.tsx'
-import { Row } from '../../ui/list.solid.tsx'
-import { barDefaultsSheet } from '../BarDefaultsSheet.solid.tsx'
+import Stepper from '../../Stepper.tsx'
+import Segmented from '../../ui/Segmented.tsx'
+import Toggle from '../../ui/Switch.tsx'
+import { Row } from '../../ui/list.tsx'
+import { barDefaultsSheet } from '../BarDefaultsSheet.tsx'
 import type { Ex } from '../shared/store.ts'
 import {
   LOAD_KIND_OPTIONS,

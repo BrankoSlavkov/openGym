@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* Muscles (stats redesign): one card where there were three lists of sets per muscle ("Muscle
    balance", "Sets per muscle this week", "Weekly muscle volume"). The map on top, then one bar per
    main muscle against its target range (lib/muscle-targets.ts): Completed counts the sets you did
@@ -9,14 +8,14 @@
    history; what was picked is kept here, across the views. */
 import { createSignal, Match, Switch } from 'solid-js'
 import { createProfileView } from '../../solid/create-profile-view.ts'
-import { Segmented } from '../../components/ui.solid.ts'
+import { Segmented } from '../../components/ui.ts'
 import type { ProfileState } from '../../store/useStore.ts'
 import { createNow } from './create-now.ts'
-import { createMusclePicks } from './create-muscle-picks.solid.ts'
+import { createMusclePicks } from './create-muscle-picks.ts'
 import { STATS_FIELDS } from './stats-fields.ts'
-import MusclesSets from './MusclesSets.solid.tsx'
-import MusclesFatigue from './MusclesFatigue.solid.tsx'
-import MusclesStrength from './MusclesStrength.solid.tsx'
+import MusclesSets from './MusclesSets.tsx'
+import MusclesFatigue from './MusclesFatigue.tsx'
+import MusclesStrength from './MusclesStrength.tsx'
 
 const VIEWS = [
   { value: 'sets', label: 'Sets' },

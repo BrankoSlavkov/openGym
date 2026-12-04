@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../solid/sx.ts'
 // Settings → Look & Home: Motion and Text size (lib/display-prefs.ts), this device only.
 import { styles } from './DisplayRows.styles.ts'
 import { createSignal, For, Show, untrack } from 'solid-js'
 import { readDisplay, applyDisplay } from '../lib/display-prefs.ts'
 import type { TextSize } from '../lib/display-prefs.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import Icon from './Icon.solid.tsx'
-import { Button, Row, Segmented } from './ui.solid.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import Icon from './Icon.tsx'
+import { Button, Row, Segmented } from './ui.ts'
 
 const TEXT_ORDER = ['smallest', 'small', 'default', 'large', 'larger', 'largest'] as const
 
@@ -85,7 +84,7 @@ export default function DisplayRows() {
   const cur = () => TEXT_OPTIONS.find((o) => o.value === d().text)
   const openText = () => {
     const value = d().text
-    openSolidSheet((close) => <TextSizeSheet value={value} onChange={(v) => set({ text: v })} close={close} />)
+    openSheet((close) => <TextSizeSheet value={value} onChange={(v) => set({ text: v })} close={close} />)
   }
   return (
     <>

@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The password sign-up form on its own sheet — Settings, in a browser that cannot make a passkey.
 // In Solid (migration-plan.md, A5; was PasswordRegisterSheet in PasswordAuth.tsx).
 import { createSignal } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { PasswordRegisterForm } from './PasswordRegisterForm.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import { PasswordRegisterForm } from './PasswordRegisterForm.tsx'
 
 function PasswordRegisterSheet(props: { close: () => void }) {
   const inviteOnly = useStore.select((s) => !!s.config?.invite_only)
@@ -28,4 +27,4 @@ function PasswordRegisterSheet(props: { close: () => void }) {
   )
 }
 
-export const openPasswordRegister = () => openSolidSheet((close) => <PasswordRegisterSheet close={close} />)
+export const openPasswordRegister = () => openSheet((close) => <PasswordRegisterSheet close={close} />)

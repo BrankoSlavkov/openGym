@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Data & backup → WebDAV backup (#582): connecting tries the folder before keeping
 // anything, keeps the password out of the settings, and the connected sheet backs up and restores.
@@ -12,11 +11,11 @@ vi.mock('./backup-restore.ts', () => ({
   confirmBackupImport: (...a: Parameters<NonNullable<typeof mocks.confirm>>) => mocks.confirm(...a),
 }))
 
-import { WebDavSheet } from './sheets/WebDavSheet.solid.tsx'
-import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { WebDavSheet } from './sheets/WebDavSheet.tsx'
+import { loadSheets } from './sheets/sheets-lazy.ts'
 import { sheetNode, typeInto as typeField } from './sheets/top-sheet.test-util.ts'
 
-beforeAll(loadSolidSheets)
+beforeAll(loadSheets)
 const { useUI } = await import('../store/useUI.ts')
 const { useStore } = await import('../store/useStore.ts')
 const { loadConfig, saveConfig, basicAuth, CONFIG_KEY } = await import('../lib/webdav.ts')

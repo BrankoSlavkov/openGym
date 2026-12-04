@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { workoutDetailSheet } from './sheets.tsx'
+import { workoutDetailSheet } from './sheets.ts'
 import { EXDB } from './lib/exercises.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -26,9 +25,8 @@ function renderTop() {
   return host
 }
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''
@@ -39,7 +37,7 @@ afterEach(() => {
   })
 })
 
-// The Add routine sheet itself: components/sheets/AddRoutineToSession.solid.test.tsx.
+// The Add routine sheet itself: components/sheets/AddRoutineToSession.test.tsx.
 
 describe('WorkoutDetail — per-routine grouping', () => {
   const combined = {

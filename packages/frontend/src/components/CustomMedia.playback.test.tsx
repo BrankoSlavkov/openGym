@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
@@ -23,7 +22,7 @@ afterEach(() => {
 })
 import { IntersectionObserverFixture, mediaQueryFixture } from '../browser.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'
-import Media from './Media.solid.tsx'
+import Media from './Media.tsx'
 const setDisplay = (gifSize: 'off' | 'mini' | 'full', workoutView: 'list' | 'cards' = 'cards') =>
   useStore.setState((s) => ({ S: { ...s.S, gifSize, workoutView } }))
 

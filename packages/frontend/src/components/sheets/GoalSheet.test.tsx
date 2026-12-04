@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The target weight: saved from the weight field, refused when no person
 // weighs that much (the refusal was in sheets.weight-input.test.tsx), and removable.
@@ -6,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { goalSheet } from './GoalSheet.solid.tsx'
+import { goalSheet } from './GoalSheet.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

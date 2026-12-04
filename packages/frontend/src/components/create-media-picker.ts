@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, onSettled } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { busyText, mediaPickerAvailability, pickMedia, watchMediaStorage } from './media-picker-core.ts'

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // The From and To dates of a custom range, for the report and CSV sheets (migration-plan.md, F-prep;
 // was repeated in ReportSheet.tsx and CsvExportSheet.tsx).
-import { Row } from './ui.solid.ts'
-import DateField from './DateField.solid.tsx'
+import { Row } from './ui.ts'
+import DateField from './DateField.tsx'
 
 export interface ReportRangeDatesProps {
   from: string

@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The finish summary's "Last time and next time" and its "Cardio" (migration-plan.md, B5; rows
 // from finish-lines.ts). Rows are keyed by place: a store tick redraws their text, not the rows.
 import { createMemo, For, Show } from 'solid-js'
 import type { ProfileState } from '../../../store/useStore.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 import { cardioLines, compareLines } from './finish-lines.ts'
 
 export function LastAndNext(props: { st: ProfileState; w: Workout }) {

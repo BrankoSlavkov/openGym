@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // What leads the picker's list while nothing is typed (Solid, migration-plan.md B6): the Coach's
 // pick (#1003), the slot's planned backups, the suggested substitutes of a swap (#674), and the
 // heading over the rest.
@@ -7,9 +6,9 @@ import { MUSCLE_NAME } from '../../../lib/muscles.ts'
 import type { Exercise } from '../../../lib/domain-types.ts'
 import { componentStyles } from '../../../sheets.styles.ts'
 import { sx } from '../../../solid/sx.ts'
-import Button from '../../Button.solid.tsx'
-import { SAME } from './create-picker.solid.ts'
-import PickRow, { type RowKit } from './PickRow.solid.tsx'
+import Button from '../../Button.tsx'
+import { SAME } from './create-picker.ts'
+import PickRow, { type RowKit } from './PickRow.tsx'
 
 /** The catalogue's exercise type, which only catalogue rows carry. */
 const catOf = (e: Exercise | null | undefined) => (e && 'cat' in e ? e.cat : undefined)

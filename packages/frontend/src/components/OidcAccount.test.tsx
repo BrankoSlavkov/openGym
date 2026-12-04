@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -11,7 +10,7 @@ const mocks = vi.hoisted(() => {
   const m = {
     user: { id: 'u', name: 'Bo' } as import('../store/useStore.ts').StoreUser,
     config: { oidc: { label: 'Authentik' } } as { oidc?: { label: string } },
-    sheets: [] as ((close: () => void) => SolidElement)[],
+    sheets: [] as ((close: () => void) => JSXElement)[],
     toasts: [] as string[],
     api: vi.fn<(path: string, opts?: { body?: string }) => Promise<unknown>>(),
 
@@ -31,7 +30,7 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: (t: string) => mocks.toasts.push(t),
-    openSheet: (view: (close: () => void) => SolidElement) => {
+    openSheet: (view: (close: () => void) => JSXElement) => {
       mocks.sheets.push(view)
       return {}
     },
@@ -52,15 +51,15 @@ vi.mock('../lib/oidc.ts', async (orig) => ({
   ...(await orig<typeof import('../lib/oidc.ts')>()),
   startWebSignIn: vi.fn(),
 }))
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
+vi.mock('../sheets.ts', () => ({ askAddDeviceData: vi.fn() }))
 
-import OidcRow from './OidcAccount.solid.tsx'
-import OidcSheet from './OidcSheet.solid.tsx'
+import OidcRow from './OidcAccount.tsx'
+import OidcSheet from './OidcSheet.tsx'
 import { startWebSignIn } from '../lib/oidc.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
-function mount(el: () => SolidElement) {
+function mount(el: () => JSXElement) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

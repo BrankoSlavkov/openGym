@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // Every proposal ever made, newest first. Nothing the Coach said is gone after a decision.
 import * as stylex from '@stylexjs/stylex'
 import { For, Show, untrack } from 'solid-js'
 import type { ProfileState } from '../../store/useStore.ts'
-import { openCoachSheet } from '../../components/coach/coach-sheet.solid.tsx'
-import { Row } from '../../components/ui.solid.ts'
+import { openCoachSheet } from '../../components/coach/coach-sheet.tsx'
+import { Row } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { historyRow } from './log-words.ts'
 import { logViewOf } from './proposal-data.ts'
-import ProposalDetail from './ProposalDetail.solid.tsx'
+import ProposalDetail from './ProposalDetail.tsx'
 
 /** `S`: the profile when the sheet was opened. */
 export default function HistorySheet(props: { S: ProfileState; close: () => void }) {

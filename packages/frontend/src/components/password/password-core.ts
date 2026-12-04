@@ -1,12 +1,12 @@
 // What password sign-in (#118) decides, framework-free: the server's rules as this screen checks them
 // first, its answers in words, and what happens once a password signs someone in or makes a profile.
-// The React side (PasswordAuth.tsx, Settings) and the Solid sign-in sheets (password/*.solid.tsx,
+// The React side (PasswordAuth.tsx, Settings) and the Solid sign-in sheets (password/*.tsx,
 // migration-plan.md, A5) both read it. The rules themselves are the server's (api/password.js).
 import type { StoreUser } from '../../store/useStore.ts'
 import { useStore, hasData } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { errorInfo } from '../../lib/error-info.ts'
-import { askAddDeviceData } from '../sheets/solid-sheets-lazy.ts'
+import { askAddDeviceData } from '../sheets/sheets-lazy.ts'
 
 // The server's floor (api/password.js MIN_LENGTH), checked here first so the common mistake is
 // answered without a round trip. The server still decides.

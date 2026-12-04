@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // Strength level per lift in Solid (migration-plan.md, D5a): the block in an exercise's details and the Stats card. The words and rows are
-// strength-level-core.ts; the sheet is stats-sheets/AboutYouSheet.solid.tsx.
+// strength-level-core.ts; the sheet is stats-sheets/AboutYouSheet.tsx.
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { nameIn } from '../lib/a11y-name.ts'
 import type { AppState } from '../lib/domain-types.ts'
 import { LEVELS, sexOf } from '../lib/strength-level.ts'
 import { sx } from '../solid/sx.ts'
 import { useStore } from '../store/useStore.ts'
-import Button from './Button.solid.tsx'
-import { aboutYouSheet } from './sheets/solid-sheets-lazy.ts'
+import Button from './Button.tsx'
+import { aboutYouSheet } from './sheets/sheets-lazy.ts'
 import { levelBlock, levelRows, LEVEL_ROWS } from './strength-level-core.ts'
 import { componentStyles, styles } from './StrengthLevel.styles.ts'
 

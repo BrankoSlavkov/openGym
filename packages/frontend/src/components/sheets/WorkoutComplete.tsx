@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Shown when the last exercise's last set is checked: finish, or keep going (migration-plan.md, B1;
 // was WorkoutComplete.tsx).
 /* Drop-set drops and rest-pause bursts are edited inline on the set row itself (Workout.tsx),
@@ -6,9 +5,9 @@
    already computed via applyIntensifierPlan; an unplanned straight set can still grow one live
    by tapping "+ Drop"/"+ Burst", which appends with the same suggested-next-value math. */
 import { useUI } from '../../store/useUI.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
 import { finishWorkout } from './finish/finish-flow.ts'
 
 function WorkoutComplete(props: { close: () => void }) {
@@ -44,5 +43,4 @@ function WorkoutComplete(props: { close: () => void }) {
   )
 }
 
-export const workoutCompleteSheet = () =>
-  openSolidSheet((close) => <WorkoutComplete close={close} />, { kind: 'center' })
+export const workoutCompleteSheet = () => openSheet((close) => <WorkoutComplete close={close} />, { kind: 'center' })

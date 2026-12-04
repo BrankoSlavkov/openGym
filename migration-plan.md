@@ -29,8 +29,9 @@ with it): `event-listener`, `media`, `scheduled`, `resize-observer`, `intersecti
 mounted inside Solid routes through `<ReactIsland>` until their batch converts them. The bridge only
 ever goes one way: React inside Solid.
 
-**During the migration** Solid files are named `*.solid.tsx` and start with
-`/** @jsxImportSource @solidjs/web */`. Both Vite plugins run, split by file name. F2 renames them back.
+**After F2** all frontend TypeScript uses `.ts` or `.tsx`, with Solid JSX configured in
+`packages/frontend/tsconfig.json` and the Vite config. File paths in earlier tracker and log entries
+reflect their batches.
 
 ## Solid 2 rules (every Solid file)
 
@@ -208,7 +209,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | Step | Work | Status |
 |---|---|---|
 | F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | done 2026-12-03 (Claude) |
-| F2 | Rename `*.solid.tsx` to `*.tsx`; `jsxImportSource: @solidjs/web` in tsconfig; drop pragmas and migration-only checks. | |
+| F2 | Drop the migration suffix, the per-file JSX pragmas and the island checks. | done 2026-12-04 (Codex) |
 | F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | |
 
@@ -1302,6 +1303,19 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   islands. `scripts/codemods/test-mount.ts` stays for tests ported from upstream (React). For F4: React, Zustand or
   TanStack Router named in CLAUDE.md lines 25, 81, 112, 183; CONTRIBUTING.md lines 9, 36, 39; FORK.md lines 60, 98,
   173 to 189 (the routing section still describes `router/hooks.tsx`); AGENTS.md line 7.
+
+- 2026-12-04, F2 (Codex). Dropped the migration suffix from frontend TypeScript and the
+  ShareWorkout snapshot. Kept both FocusView suites by naming the former suffixed suite
+  `FocusView.controls.test.tsx`. The app uses `sheets.ts`, `openSheet` from `shell/open-sheet.ts`,
+  `VIEWS` from `shell/views.ts`, `router/location.ts`, and the lazy sheet modules `sheet-exports.ts`
+  and `sheets-lazy.ts`. Updated imports, mocks, source-scanning tests and the API intake parity
+  test. Solid JSX comes from the existing config. `solid-check` walks all source TypeScript,
+  including tests, and checks Solid 2 APIs and JSX, split effects and the component line limit.
+  It retains the React, React DOM, TanStack and Zustand import bans and accepts local TSX imports.
+  Both type checks and the checker passed. Frontend: 816 files and 7,622 tests passed with
+  `--maxWorkers=2` and default timeouts. API: 1,011 passed and one PostgreSQL test skipped.
+  MCP: 8 files and 153 tests passed. Build and bundle budget passed at 473.4 KB gzip of
+  initial JS (484,753 bytes of 500,000, down from 473.5 KB in F1).
 
 ## Handoff: work packages
 

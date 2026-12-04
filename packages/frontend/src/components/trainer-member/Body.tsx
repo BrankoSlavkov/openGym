@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerMember.styles.ts'
 import { createMemo, For, Show } from 'solid-js'
 import type { Levels, MemberDetail } from '../trainer-types.ts'
 import { fmtDate, fmtNum } from '../../lib/format.ts'
-import { Button } from '../ui.solid.ts'
-import { Spark } from './Spark.solid.tsx'
+import { Button } from '../ui.ts'
+import { Spark } from './Spark.tsx'
 
 export function Body(props: {
   d: MemberDetail

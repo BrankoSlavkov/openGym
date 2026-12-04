@@ -1,7 +1,7 @@
 // Where the app is (migration-plan.md, S4).
 //
 // The Solid shell owns the router (@solidjs/router). Screens read the location through
-// router/solid-location.solid.ts and sheet flows navigate through lib/nav.ts. Between them sits this
+// router/location.ts and sheet flows navigate through lib/nav.ts. Between them sits this
 // store: the shell publishes each location into it, and navigate() goes back through the shell's
 // router. Tests use a memory store instead, with no router at all.
 //

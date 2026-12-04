@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -7,13 +6,13 @@ import { requiredTestValue } from '../test-required.ts'
 // the day they were weighed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import Home from './Home.solid.tsx'
+import Home from './Home.tsx'
 import { setNav } from '../lib/nav.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { fmtDate } from '../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
   goalSheet: vi.fn(),
@@ -39,7 +38,16 @@ afterEach(() => {
 const noonOf = (d: string) => new Date(d + 'T12:00:00').getTime()
 const mountWith = (bodyweight: { d: string; w: number; t: number }[]) => {
   useStore.setState((s) => ({
-    S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true }),
+    S: legacyProfileFixture({
+      ...requiredTestValue(s.S),
+      routines: [],
+      workouts: [],
+      bodyweight,
+      dayPlan: {},
+      week: {},
+      active: null,
+      showWeightCard: true,
+    }),
     user: null,
   }))
   void interact(() => root.render(() => <Home />))

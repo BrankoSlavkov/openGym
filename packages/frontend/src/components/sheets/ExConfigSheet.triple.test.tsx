@@ -2,22 +2,22 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // Triple progression (issue #179) on the exercise's settings: picked like any rule, with the set
 // ceiling next to the rep range.
 const ex = EXDB.find((e) => e.id === '0009')
 const mounted: [TestRoot, HTMLDivElement][] = []
 
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -25,24 +25,35 @@ function render(sheet: SheetEntry|undefined) {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-const open = (cfg: EntryTarget|null|undefined, onSave: import("vite-plus/test").Mock<((...args: unknown[]) => unknown)> = vi.fn()) => {
+const open = (
+  cfg: EntryTarget | null | undefined,
+  onSave: import('vite-plus/test').Mock<(...args: unknown[]) => unknown> = vi.fn(),
+) => {
   exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 12, weight: 40, mode: 'reps', ...cfg }, onSave)
   return render(useUI.getState().sheets.at(-1))
 }
 const rowNamed = (host: HTMLDivElement, title: string) =>
-  [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
+  [...host.querySelectorAll<HTMLElement>('.lrow')].find(
+    (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title,
+  )
 const labels = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)
 const stepperValue = (host: HTMLDivElement, label: string) =>
   [...host.querySelectorAll<HTMLElement>('.stp-w')]
     .find((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
     ?.querySelector('input')?.value
 const save = (host: HTMLDivElement) =>
-  interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
-const pickRule = (host: HTMLDivElement, name: string|undefined) => {
+  interact(() =>
+    requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click(),
+  )
+const pickRule = (host: HTMLDivElement, name: string | undefined) => {
   void interact(() => requiredTestValue(rowNamed(host, 'Rule')).click())
   const picker = render(useUI.getState().sheets.at(-1))
-  const options = [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].map((el) => el.querySelector<HTMLElement>('.lrow-t')?.textContent)
-  const el = [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].find((b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === name)
+  const options = [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].map(
+    (el) => el.querySelector<HTMLElement>('.lrow-t')?.textContent,
+  )
+  const el = [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].find(
+    (b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === name,
+  )
   if (el) void interact(() => el.click())
   return options
 }

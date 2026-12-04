@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #282: a single routine goes to paper from its editor — the browser's print dialog on the web,
 // the native print flow in the app.
@@ -6,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
@@ -39,7 +38,7 @@ afterEach(() => {
 })
 
 // The print itself (the browser's dialog, with or without pictures) is the
-// print sheet's: components/PrintPlanSheet.solid.test.tsx, lib/plan-print.test.js printPlan.
+// print sheet's: components/PrintPlanSheet.test.tsx, lib/plan-print.test.js printPlan.
 describe('RoutineEdit — print this routine (#282)', () => {
   it('opens the print step for this routine alone, named after it', () => {
     mount([{ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 }])

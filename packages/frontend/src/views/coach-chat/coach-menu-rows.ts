@@ -2,15 +2,8 @@
 import { DEMO } from '../../lib/demo.ts'
 import { canRevert } from '../../lib/coach.ts'
 import { cadenceLabel } from './cadence.ts'
-import {
-  aiConsentSheet,
-  cadenceSheet,
-  coachSeesSheet,
-  pickRoutine,
-  showCohort,
-  showHistory,
-} from './chat-sheets.solid.tsx'
-import type { CoachMenuProps } from './CoachMenu.solid.tsx'
+import { aiConsentSheet, cadenceSheet, coachSeesSheet, pickRoutine, showCohort, showHistory } from './chat-sheets.tsx'
+import type { CoachMenuProps } from './CoachMenu.tsx'
 
 interface MenuRow {
   icon: string

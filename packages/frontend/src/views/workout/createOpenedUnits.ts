@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useOpenedUnits (opened-units.ts): finished units fold away in the list unless
 // tapped open again; the screen's own memory, started over when the number of exercises changes.
 import { createMemo, createSignal, untrack } from 'solid-js'

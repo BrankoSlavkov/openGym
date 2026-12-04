@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ custom confirm dialog (Solid) ============================ */
 // Themed replacement for window.confirm, callback-based (no blocking); the Solid side of
 // ConfirmSheet.tsx for Solid callers (migration-plan.md, A2). `noCancel`: one button only, for an
 // explainer that must lead straight to the browser's own permission prompt; pass `locked` with it
 // so the sheet can't be swiped away.
-import { Show, type Element as SolidElement } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { Show, type Element as JSXElement } from 'solid-js'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 
 export interface ConfirmOptions {
-  title?: SolidElement
-  message?: SolidElement
-  confirmText?: SolidElement
-  cancelText?: SolidElement
+  title?: JSXElement
+  message?: JSXElement
+  confirmText?: JSXElement
+  cancelText?: JSXElement
   danger?: boolean
   noCancel?: boolean
   onConfirm?: () => void
@@ -55,7 +54,7 @@ function ConfirmDialog(props: ConfirmOptions & { close: () => void }) {
 }
 
 export function confirmSheet(opts: ConfirmOptions) {
-  return openSolidSheet((close) => <ConfirmDialog {...opts} close={close} />, {
+  return openSheet((close) => <ConfirmDialog {...opts} close={close} />, {
     kind: 'center',
     ...(opts.locked ? { locked: true } : {}),
   })

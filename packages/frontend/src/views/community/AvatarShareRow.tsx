@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, onCleanup, runWithOwner, Show } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
-import { listShared, withdrawShared } from '../../data/community.solid.ts'
+import { listShared, withdrawShared } from '../../data/community.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { type libraryOf, sharedError, sharedErrorFields } from '../../lib/shared-library.ts'
-import Button from '../../components/Button.solid.tsx'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import Button from '../../components/Button.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
-import ConsentSheet from './ConsentSheet.solid.tsx'
-import Face from './Face.solid.tsx'
+import ConsentSheet from './ConsentSheet.tsx'
+import Face from './Face.tsx'
 
 export default function AvatarShareRow(props: { lib: ReturnType<typeof libraryOf> }) {
   const pic = useStore.select((s) => s.S.avatar?.m)
@@ -71,7 +70,7 @@ export default function AvatarShareRow(props: { lib: ReturnType<typeof libraryOf
       }
       return
     }
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <ConsentSheet
         type="avatar"
         it={{ src: 'avatar', title: 'Profile picture', payload: { m: picture } }}

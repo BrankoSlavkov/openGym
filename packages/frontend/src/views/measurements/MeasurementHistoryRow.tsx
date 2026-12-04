@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { nameIn } from '../../lib/a11y-name.ts'
 import type { LengthUnit, MeasurementEntry } from '../../lib/domain-types.ts'
 import { fmtDate } from '../../lib/format.ts'
 import { MEASUREMENT_KEYS, bpOf, bpText, type MeasurementField } from '../../lib/measurements.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles } from '../Measurements.styles.ts'
-import { measurementLogSheet } from './MeasurementLog.solid.tsx'
+import { measurementLogSheet } from './MeasurementLog.tsx'
 import { fieldUnit, shownValue, withUnit } from './measurement-view.ts'
 
 export default function MeasurementHistoryRow(props: {

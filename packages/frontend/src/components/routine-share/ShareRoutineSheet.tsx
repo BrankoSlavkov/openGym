@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Share with a friend" (v1.4.4): a routine, or a finished workout as one, goes out as a link
 // (lib/routine-link.ts) through the browser's share sheet. The routine rides in the link's fragment,
 // so no server ever sees it; a routine too big for a link goes as a plan file instead.
@@ -8,8 +7,8 @@ import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { routineLink, FROM_MAX } from '../../lib/routine-link.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { Button, Switch } from '../ui.solid.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
+import { Button, Switch } from '../ui.ts'
 import { shareAsPlanFile, shareLink } from './share-send.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
@@ -88,4 +87,4 @@ function ShareRoutine(props: { routine: Routine; close: () => void }) {
 
 /** The share sheet for a routine ({ name, ex: [...] }, saved or built from a workout). */
 export const shareRoutineSheet = (routine: Routine) =>
-  openSolidSheet((close) => <ShareRoutine routine={routine} close={close} />)
+  openSheet((close) => <ShareRoutine routine={routine} close={close} />)

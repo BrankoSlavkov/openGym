@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Your bars (Settings > Equipment, and the plate-loading editor): one weight per bar type for the
 // profile's unit (S.barDefaults, lib/bar.ts), for every exercise of that type without a bar of its
 // own. A short 15 kg olympic bar is set here once instead of on every lift. Logged weights stay
@@ -16,11 +15,11 @@ import {
   BAR_TYPES,
 } from '../../lib/bar.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Stepper from '../Stepper.solid.tsx'
-import Button from '../Button.solid.tsx'
-import GymOfList from './shared/GymOfList.solid.tsx'
-import ListUnitSwitch, { createListUnit } from './shared/list-unit.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Stepper from '../Stepper.tsx'
+import Button from '../Button.tsx'
+import GymOfList from './shared/GymOfList.tsx'
+import ListUnitSwitch, { createListUnit } from './shared/list-unit.tsx'
 import { update } from './shared/store.ts'
 
 const name = (eq: string) => eq.charAt(0).toLocaleUpperCase() + eq.slice(1)
@@ -96,4 +95,4 @@ function BarDefaultsSheet(props: { close: () => void }) {
   )
 }
 
-export const barDefaultsSheet = () => openSolidSheet((close) => <BarDefaultsSheet close={close} />)
+export const barDefaultsSheet = () => openSheet((close) => <BarDefaultsSheet close={close} />)

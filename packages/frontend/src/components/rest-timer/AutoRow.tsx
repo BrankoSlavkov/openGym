@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // Timed holds that run themselves (lib/auto-holds.ts): the chain's own controls, a second row under
 // the clock of the count-in and of the hold. Pause holds whichever clock runs, Restart takes the
 // hold back to its count-in (nothing logged for the try it drops), Stop auto ends the chain and
 // leaves the rest of the workout as it always was. Big enough for a thumb mid-plank.
 import { Show } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import Button from '../Button.solid.tsx'
+import Button from '../Button.tsx'
 
 export default function AutoRow(props: { paused?: boolean; restart?: boolean }) {
   return (

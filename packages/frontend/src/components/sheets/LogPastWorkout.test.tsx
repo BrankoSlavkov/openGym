@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Logging a past workout: the day, the start and the duration it took, what to do when the day
 // already has one, and the backfilled session it starts. (Was sheets.backfill.test.tsx and the
@@ -12,7 +11,7 @@ import type { MediaRef } from '../../lib/domain-types.ts'
 import { pickDate } from '../DateField.test-util.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { logPastWorkoutSheet } from './LogPastWorkout.solid.tsx'
+import { logPastWorkoutSheet } from './LogPastWorkout.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

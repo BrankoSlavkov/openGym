@@ -1,21 +1,20 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A page opened from a sheet (#/workout ⋯ > Workout settings > All settings) takes over the
 // sheet's history entry (closeThenNav), and the router numbers the new page from that entry's
 // state. The sheet's entry carried no number, so Settings read index 0, and its back button went
 // up to the Settings root instead of back to the workout that Android's back returns to.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import Modals from './Modals.solid.tsx'
+import Modals from './Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { closeThenNav, nav, setNav } from '../lib/nav.ts'
 import { createAppRouter } from '../router/app-routes.ts'
 import { appHashHistory } from '../router/app-history.ts'
 import { createBridgeStore } from '../router/location-store.ts'
 import { setAppLocationStore } from '../router/location-store.ts'
-import { RouterBridge } from '../router/RouterBridge.solid.tsx'
+import { RouterBridge } from '../router/RouterBridge.tsx'
 import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-// The app's router as the shell sets it up (App.solid.tsx): @solidjs/router on the app's hash
+// The app's router as the shell sets it up (App.tsx): @solidjs/router on the app's hash
 // history, published to the store React reads, with the sheet host.
 let root: TestRoot
 let here: string

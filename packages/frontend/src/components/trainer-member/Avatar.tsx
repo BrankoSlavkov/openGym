@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { initials, tintOf } from '../../lib/trainer-core.ts'
 
 export function Avatar(props: {

@@ -3,7 +3,7 @@
 // server's log_workout tool, which hands it a structured description an LLM read out of what the
 // user said, and kept here, pure and beside its test, because it decides what lands in the history.
 //
-// It follows the finish sheet (sheets.tsx finishWorkout) step for step: one
+// It follows the finish sheet (sheets.ts finishWorkout) step for step: one
 // session someone just did is the app's own kind of workout, so a session logged for today gets
 // its PR badges and moves the confirmed weights the way Finish does, and one logged into the past
 // is a backfill — badges held against the history around it (rebuildPrHistory), confirmed weights
@@ -86,7 +86,14 @@ export interface BuiltLog {
 }
 type ExerciseHit =
   | { id: string; name: string; custom?: true; created?: true; problem?: undefined; candidates?: undefined }
-  | { problem: string; candidates?: LogCandidate[]; id?: undefined; name?: undefined; custom?: undefined; created?: undefined }
+  | {
+      problem: string
+      candidates?: LogCandidate[]
+      id?: undefined
+      name?: undefined
+      custom?: undefined
+      created?: undefined
+    }
 
 const LB_TO_KG = 0.45359237
 // Nobody lifts 2 t or does 1,000 reps.
@@ -317,7 +324,9 @@ export function buildLoggedWorkout(
   S: AppState,
   input?: LogInput | null | undefined,
   { now = Date.now(), unit: fallbackUnit, meanings }: BuildOptions = {},
-): (BuiltLog & { problems?: undefined }) | { problems: LogProblem[]; workout?: undefined; customEx?: undefined; past?: undefined; resolved?: undefined } {
+):
+  | (BuiltLog & { problems?: undefined })
+  | { problems: LogProblem[]; workout?: undefined; customEx?: undefined; past?: undefined; resolved?: undefined } {
   const problems: LogProblem[] = []
   const today = localIso(now)
   const date = input?.date
@@ -444,7 +453,7 @@ export function buildLoggedWorkout(
       if (problem) problems.push({ field: where, problem })
       else if (row) rows.push(mode === 'time' ? { ...row, sec: Math.round(v) } : row)
     })
-    // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it (sheets.tsx
+    // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it (sheets.ts
     // swapActiveWorkoutExercise): the exercise's own default, so "20 each" stays 20 each.
     const cfg: EntryTarget = mode === 'time' ? { id: hit.id, mode: 'time' } : { id: hit.id }
     const fixed = meanings && Object.hasOwn(meanings, hit.id) ? meanings[hit.id] : null
@@ -531,7 +540,7 @@ export function buildLoggedWorkout(
     }
   }
   if (start > now) return { problems: [{ field: 'start', problem: 'is later than now' }] }
-  // As the app's own backfill refuses one (sheets.tsx endsInFuture): a finished session that has
+  // As the app's own backfill refuses one (sheets.ts endsInFuture): a finished session that has
   // not finished yet would count its whole length into the stats now.
   if (end > now) return { problems: [{ field: 'durationMin', problem: 'the session would end later than now' }] }
 
@@ -666,7 +675,6 @@ export function appendLoggedWorkout(
       if (mx > 0 && beatsWeight(e.id, mx, exWeights[e.id]?.w || 0)) exWeights[e.id] = { w: mx, d: w.d }
     })
     S.workouts = insertChronological(workouts, w)
-
   }
   // What a device's own save stamps (useStore persist): a copy restored without its sync marker
   // compares this, and must not take the server's document for older than its own.

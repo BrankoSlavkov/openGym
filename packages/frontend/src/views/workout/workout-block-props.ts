@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The callbacks the workout hands each exercise (the React screen's blockProps), shared by the
 // Cards, List and Focus layouts. Bound to the entry's index; what depends on the session is a
 // getter, so the block reads it again as the session changes, and every callback reads the
 // session when it runs.
 import { useStore } from '../../store/useStore.ts'
-import { swapActiveWorkoutExercise, swapActiveWorkoutToBackup } from '../../components/sheets/solid-sheets-lazy.ts'
-import { workoutCoachSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { swapActiveWorkoutExercise, swapActiveWorkoutToBackup } from '../../components/sheets/sheets-lazy.ts'
+import { workoutCoachSheet } from '../../components/sheets/sheets-lazy.ts'
 import { createCoachGate } from '../../primitives/create-coach-gate.ts'
 import { hasConsent } from '../../lib/coach.ts'
 import { isOn } from '../../lib/modules.ts'
@@ -13,8 +12,8 @@ import { canMoveActiveWorkoutEntry } from '../../lib/active-workout-order.ts'
 import type { BlockCallbacks } from '../workout-block-types.ts'
 import { copyActiveSet } from './set-ops.ts'
 import { hasOpenWorkSet } from './workout-screen-core.ts'
-import type { WorkoutState } from './create-workout-state.solid.ts'
-import type { WorkoutActions } from './create-workout-actions.solid.ts'
+import type { WorkoutState } from './create-workout-state.ts'
+import type { WorkoutActions } from './create-workout-actions.ts'
 
 export function createBlockProps(w: WorkoutState, act: WorkoutActions) {
   const { A, editing } = w

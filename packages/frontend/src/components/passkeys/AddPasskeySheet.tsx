@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* Adding a passkey from Settings (migration-plan.md, D1; was AddPasskeySheet in Passkeys.tsx): the
    proof first, then the passkey prompt — two taps rather than one, because each prompt wants a tap of
    its own (Safari refuses a second prompt opened from the same one), and a password, where that is
@@ -9,13 +8,13 @@ import { createSignal, Show } from 'solid-js'
 import type { AddPasskeyOptions200 } from '../../generated/models/index.ts'
 import { createPasskey } from '../../lib/api.ts'
 import { errorInfo } from '../../lib/error-info.ts'
-import { addPasskeyOptions, addPasskeyVerify } from '../../data/account-auth.solid.ts'
-import Button from '../Button.solid.tsx'
-import { ProveOwner } from '../password/ProveOwner.solid.tsx'
+import { addPasskeyOptions, addPasskeyVerify } from '../../data/account-auth.ts'
+import Button from '../Button.tsx'
+import { ProveOwner } from '../password/ProveOwner.tsx'
 import { toast } from '../password/password-core.ts'
 import { errStyle } from '../password/password-fields.ts'
 import { dismissed, passkeyError } from './passkeys-core.ts'
-import type { PasskeySheetProps } from './PasskeySheet.solid.tsx'
+import type { PasskeySheetProps } from './PasskeySheet.tsx'
 
 export function AddPasskeySheet(props: Omit<PasskeySheetProps, 'passkey' | 'title'>) {
   // Blank to start with: what gets added here is rarely this browser (a key, a phone, a manager).

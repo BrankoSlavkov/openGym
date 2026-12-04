@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Coach → "Use your subscription" (sub-connect-146), in Solid (migration-plan.md, C6; was
 // Assistants.tsx): Claude, ChatGPT or Gemini on the plan people already pay for, by adding openGym to
 // that app as a connector (lib/assistants.ts says why it is this and not a sign-in to the
@@ -6,7 +5,7 @@
 // "Connected via Claude" once the assistant has used its token, and the connected assistants with a
 // way to cut them off. Where no assistant could reach this openGym (a phone on its own, connectors
 // off, an address only the home network knows) it says so plainly and points at what works instead.
-// The tokens are views/assistants/create-connectors.solid.ts.
+// The tokens are views/assistants/create-connectors.ts.
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -16,13 +15,13 @@ import { fmtAgo } from '../lib/format.ts'
 import { mcpAddress, tokenLine } from '../lib/api-tokens-core.ts'
 import { assistantById, connectorsOf, reachability, MCP_REMOTE_DOCS } from '../lib/assistants.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Button, Row, Section } from '../components/ui.solid.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, Row, Section } from '../components/ui.ts'
 import { x } from './assistants/assistants.styles.ts'
-import { createConnectors } from './assistants/create-connectors.solid.ts'
-import AssistantCards from './assistants/AssistantCards.solid.tsx'
-import AssistantDetail from './assistants/AssistantDetail.solid.tsx'
-import Unavailable from './assistants/Unavailable.solid.tsx'
+import { createConnectors } from './assistants/create-connectors.ts'
+import AssistantCards from './assistants/AssistantCards.tsx'
+import AssistantDetail from './assistants/AssistantDetail.tsx'
+import Unavailable from './assistants/Unavailable.tsx'
 
 export default function Assistants() {
   const user = useStore.select((s) => s.user)

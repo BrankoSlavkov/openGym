@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The line chart in Solid (migration-plan.md, D5a). The scales, ticks and paths are
 // line-chart-core.ts, the hover line-chart-hover.ts. The model is a memo over the points and options; a hover only moves the
 // marker and the tooltip.

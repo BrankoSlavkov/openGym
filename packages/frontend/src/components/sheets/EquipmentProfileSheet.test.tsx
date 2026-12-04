@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, interactAsync, type TestRoot } from '../../test-mount.ts'
-import { equipmentProfileSheet } from './EquipmentProfileSheet.solid.tsx'
+import { equipmentProfileSheet } from './EquipmentProfileSheet.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

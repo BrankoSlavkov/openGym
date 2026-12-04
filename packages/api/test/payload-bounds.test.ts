@@ -116,7 +116,7 @@ test('the limits match the intake screen', () => {
   // The Solid intake (views/coach-intake/): a field capped inline (maxlength={600} value={props.p.x})
   // or one of the extra fields, listed with its max (key: 'x', ... max: 300).
   const read = (f) => fs.readFileSync(new URL('../../frontend/src/views/coach-intake/' + f, import.meta.url), 'utf8').replace(/\s+/g, ' ');
-  const src = ['LimitsStep.solid.tsx', 'ExtrasStep.solid.tsx'].map(read).join(' ');
+  const src = ['LimitsStep.tsx', 'ExtrasStep.tsx'].map(read).join(' ');
   for (const [field, max] of Object.entries(payload.PROFILE_TEXT_MAX)) {
     const m = src.match(new RegExp('maxlength=\\{(\\d+)\\} value=\\{props\\.p\\.' + field + '\\}'))
       || src.match(new RegExp("key: '" + field + "',[^}]*?max: (\\d+)"));

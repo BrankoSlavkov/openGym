@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The exercise config sheet's main numbers, by mode (migration-plan.md, B7): intervals, minutes,
 // speed, incline and level for cardio; sets, metres and load for a carry; sets, seconds and load for
 // a hold; sets, reps and weight for rep work.
@@ -13,9 +12,9 @@ import {
   levelFits,
   LEVEL_MAX,
 } from '../../../lib/incline.ts'
-import Stepper from '../../Stepper.solid.tsx'
+import Stepper from '../../Stepper.tsx'
 import { PLAN_MAX_REPS, PLAN_MAX_SETS } from './config-save.ts'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 function SetsStepper(props: { m: ExConfigModel; label?: string }) {
   return (

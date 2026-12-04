@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // % of your 1RM (Tools): the load at each percentage, rounded to what the plates load.
 import { createMemo, For, type Accessor } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import { percentTable } from '../../lib/calculators.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Stepper } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Stepper } from '../../components/ui.ts'
 import { componentStyles } from '../Tools.styles.ts'
-import { createLift } from './create-lift.solid.ts'
-import LiftChips from './LiftChips.solid.tsx'
+import { createLift } from './create-lift.ts'
+import LiftChips from './LiftChips.tsx'
 import { repsAbout, type LiftOption, type WeightUnit } from './tools-model.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import type { FormulaChoice } from '../../lib/onerm.ts'

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show } from 'solid-js'
 import { nav } from '../lib/nav.ts'
 import { filterIsEmpty, FOLDERS_MAX, NOTE_KINDS, NOTE_KIND_ICON, NOTE_KIND_LABEL } from '../lib/journal.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { SearchField } from '../components/ui.solid.ts'
-import { createJournal } from './journal/create-journal.solid.ts'
-import JournalFeed from './journal/JournalFeed.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import { SearchField } from '../components/ui.ts'
+import { createJournal } from './journal/create-journal.ts'
+import JournalFeed from './journal/JournalFeed.tsx'
 
 // One feed of everything you wrote down, newest first, with standing notes, routine tips and gym
 // pins after the dated notes. A folder saves a filter across kinds, exercises, dates and words.

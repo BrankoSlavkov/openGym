@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The detail sheet's tags (detail-tags.ts): equipment, body part, the involved muscles, and "Other"
 // opening the muscles folded into it, with a × to fold them again. migration-plan.md, B4; the config
 // sheet draws them too (B7).
 import { createSignal, For, Show } from 'solid-js'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 import type { Ex } from '../shared/store.ts'
 import { detailTags, type DetailTag } from './detail-tags.ts'
 

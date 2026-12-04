@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import {
@@ -10,12 +9,12 @@ import {
   transferAdminOwner,
   resetAdminPassword,
   createAdminRecoveryCode,
-} from '../../data/admin.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+} from '../../data/admin.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
-import ResetCodeSheet from './ResetCodeSheet.solid.tsx'
-import RecoveryCodeSheet from './RecoveryCodeSheet.solid.tsx'
+import ResetCodeSheet from './ResetCodeSheet.tsx'
+import RecoveryCodeSheet from './RecoveryCodeSheet.tsx'
 import type { Close, UserDetailAnswer } from './types.ts'
 
 /** The account UserDetail shows: its admin, disable, delete, password and recovery actions. */
@@ -84,7 +83,7 @@ export default function UserActions(props: UserActionsProps) {
   // code comes back once, is shown once, and is never stored anywhere but as a hash.
   // Both codes below take effect on the server at once, so the code is always shown, even when this
   // person's sheet was closed meanwhile: it names them itself. `isCurrent` only guards the sending;
-  // after an account change the request itself rejects (data/admin.solid.ts adminPost).
+  // after an account change the request itself rejects (data/admin.ts adminPost).
   const pwInstance = createMemo(() => typeof props.u.password === 'boolean')
   const resetPassword = () => {
     const email = props.u.email
@@ -100,7 +99,7 @@ export default function UserActions(props: UserActionsProps) {
           .then((r) => {
             props.onChanged()
             props.close()
-            openSolidSheet(
+            openSheet(
               (done) => (
                 <ResetCodeSheet
                   name={r.name ?? ''}
@@ -134,7 +133,7 @@ export default function UserActions(props: UserActionsProps) {
           .then((r) => {
             props.onChanged()
             props.close()
-            openSolidSheet(
+            openSheet(
               (done) => (
                 <RecoveryCodeSheet name={r.name ?? ''} code={r.code ?? ''} expires={r.expires ?? 0} close={done} />
               ),

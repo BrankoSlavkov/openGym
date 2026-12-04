@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 import { isOn } from '../../lib/modules.ts'
 import { Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { wakeLockSupported } from '../../lib/wakelock.ts'
 import { nav } from '../../lib/nav.ts'
 import { warmupAutoOf } from '../../lib/warmup-ramp.ts'
-import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.solid.ts'
-import RestSection from './RestSection.solid.tsx'
-import WorkoutLogging from './WorkoutLogging.solid.tsx'
+import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.ts'
+import RestSection from './RestSection.tsx'
+import WorkoutLogging from './WorkoutLogging.tsx'
 
 // Settings → Workout.
 export default function WorkoutPage() {
@@ -101,7 +100,7 @@ export default function WorkoutPage() {
             }
           />
         </Row>
-        {/* The quick weigh-in that opens on Start (sheets.tsx startFlow, issue #137); off skips
+        {/* The quick weigh-in that opens on Start (sheets.ts startFlow, issue #137); off skips
             straight to the session. Home and Stats still log weight by hand. */}
         <Show when={isOn({ modules: modules() }, 'body')}>
           <Row

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Issue #294: "Progression" (with its "No automatic progression" choice) and the switch below it
 // read like two settings for the same thing. They are not, and the screen now says how.
@@ -11,13 +10,13 @@ import { drawRoutineEdit } from './routine-edit/routine-edit.test-util.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 const clone = (
   value: Pick<

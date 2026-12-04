@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, Show } from 'solid-js'
 import { cleanUrl, mediaOf } from '../lib/media-refs.ts'
 import { thumbnailIcon, type CustomThumbProps } from './custom-media-core.ts'
-import { createMediaUrl } from './create-media-url.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { createMediaUrl } from './create-media-url.ts'
+import Icon from './Icon.tsx'
 
 export function CustomThumb(props: CustomThumbProps) {
   const media = createMemo(() => mediaOf(props.ex))

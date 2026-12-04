@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The sheet "Film this set" opens, in Solid (migration-plan.md, E1; the React one is in SetVideo.tsx,
 // gone since E3b): record or pick a video for one set of the session in
 // progress. The one place that says where the videos go and that they stay private.
@@ -11,12 +10,12 @@ import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { limitsFrom } from '../../lib/media-limits.ts'
 import { filmsLocally, filmSecCap, type SetPlace } from '../../lib/set-videos.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../SetVideo.styles.ts'
-import Icon from '../Icon.solid.tsx'
-import { Button, Row, Switch } from '../ui.solid.ts'
-import { createMediaPicker } from '../create-media-picker.solid.ts'
+import Icon from '../Icon.tsx'
+import { Button, Row, Switch } from '../ui.ts'
+import { createMediaPicker } from '../create-media-picker.ts'
 import { attachPicked, setFilmLocal } from './set-video-core.ts'
 
 export function FilmSetSheet(props: { at: SetPlace; title: string; close: () => void }) {
@@ -97,4 +96,4 @@ export function FilmSetSheet(props: { at: SetPlace; title: string; close: () => 
 
 /** Opens the filming sheet for set `at` ({ entry, set }) of the session in progress. */
 export const filmSetSheet = (at: SetPlace, title: string) =>
-  openSolidSheet((close) => <FilmSetSheet at={at} title={title} close={close} />)
+  openSheet((close) => <FilmSetSheet at={at} title={title} close={close} />)

@@ -6,22 +6,42 @@ import { requiredTestValue } from '../../test-required.ts'
 // ref off, a link that is not a web address stops the save, and an edit that leaves the media
 // alone keeps it.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 
-const h = vi.hoisted(() => ({ ingest: null as null | import('vite-plus/test').Mock<() => Promise<{ media: { kind: string; hash: string; mime: string; size: number; width: number; height: number; poster: { hash: string; mime: string; size: number; width: number; height: number; }; at: number; }; blobs: { hash: string; blob: Blob; mime: string; }[]; warnings: never[]; }>> }))
-vi.mock('../../lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
+const h = vi.hoisted(() => ({
+  ingest: null as
+    | null
+    | import('vite-plus/test').Mock<
+        () => Promise<{
+          media: {
+            kind: string
+            hash: string
+            mime: string
+            size: number
+            width: number
+            height: number
+            poster: { hash: string; mime: string; size: number; width: number; height: number }
+            at: number
+          }
+          blobs: { hash: string; blob: Blob; mime: string }[]
+          warnings: never[]
+        }>
+      >,
+}))
+vi.mock('../../lib/media-ingest.ts', () => ({
+  ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a),
+}))
 
 import { registerCustom } from '../../lib/exercises.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../../lib/media-store.ts'
-import { customExSheet } from '../../sheets.tsx'
+import { customExSheet } from '../../sheets.ts'
 import type { CustomExercise } from '../../lib/domain-types.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
-
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
@@ -47,9 +67,11 @@ function renderTop() {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-function type(el: HTMLInputElement|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
-  ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
+function type(el: HTMLInputElement | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
+  requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
 const click = (host: HTMLDivElement, sel: string, text: string) => {
   const el = [...host.querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent.trim() === text)
@@ -129,7 +151,9 @@ describe('custom exercise photo, GIF or video, and link', () => {
   it('asks for images and videos, nothing more specific', () => {
     customExSheet(null)
     const form = renderTop()
-    expect(requiredTestValue(form.querySelector<HTMLInputElement>('input[type="file"]')).getAttribute('accept')).toBe('image/*,video/*')
+    expect(requiredTestValue(form.querySelector<HTMLInputElement>('input[type="file"]')).getAttribute('accept')).toBe(
+      'image/*,video/*',
+    )
   })
 
   it('a picked file shows in the form, and Create saves its ref and the cleaned link — never the file name', async () => {
@@ -204,7 +228,13 @@ describe('custom exercise photo, GIF or video, and link', () => {
   })
 
   it('an edit that leaves the media alone keeps a ref this version cannot read (a newer app wrote it)', () => {
-    const future: import('../../lib/domain-types.ts').MediaRef = { ...REF, kind: 'video', mime: 'video/mp4', codec: 'vvc1' as unknown as import('../../lib/domain-types.ts').MediaRef['codec'], dur: 12 }
+    const future: import('../../lib/domain-types.ts').MediaRef = {
+      ...REF,
+      kind: 'video',
+      mime: 'video/mp4',
+      codec: 'vvc1' as unknown as import('../../lib/domain-types.ts').MediaRef['codec'],
+      dur: 12,
+    }
     seed(custom({ media: future }))
     customExSheet(S().customEx[0])
     const form = renderTop()

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, Show } from 'solid-js'
 import { readCode, type CodeMade, type TrainerOverview } from '../trainer-types.ts'
 import { useUI } from '../../store/useUI.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { makeTrainerCode } from '../../data/trainer.solid.ts'
-import { Section, Row, SelectRow, Button, NumberField } from '../ui.solid.ts'
-import { CodeCard } from './CodeCard.solid.tsx'
+import { makeTrainerCode } from '../../data/trainer.ts'
+import { Section, Row, SelectRow, Button, NumberField } from '../ui.ts'
+import { CodeCard } from './CodeCard.tsx'
 
 /** "Connect a member": private or for one of the trainer's gyms, one person or a whole class. */
 export function InviteSheet(props: { overview: TrainerOverview | null; close: () => void }) {

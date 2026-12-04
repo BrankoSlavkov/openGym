@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // What the running session hits (#670) in Solid (migration-plan.md, E1; the cases of
 // Workout.muscle-map.test.tsx for the button and the sheet): the header body lights up as sets are
@@ -7,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 // The body map draws its shapes from a lazily fetched geometry; here it shows its levels as text.
 const maps = vi.hoisted(() => [] as Record<string, number>[])
-vi.mock('./BodyMap.solid.tsx', async () => {
+vi.mock('./BodyMap.tsx', async () => {
   const { createEffect } = await import('solid-js')
   return {
     default: (props: { class?: string; levels: Record<string, number> }) => {
@@ -35,12 +34,12 @@ import { musclesOf } from '../lib/muscles.ts'
 import type { ActiveEntry, SetRow } from '../lib/domain-types.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './sheets/sheets-lazy.ts'
 import { buttonIn, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { SessionMapButton } from './SessionMuscles.solid.tsx'
-import { SessionMuscles } from './SessionMusclesSheet.solid.tsx'
+import { SessionMapButton } from './SessionMuscles.tsx'
+import { SessionMuscles } from './SessionMusclesSheet.tsx'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const BENCH = '0289'
 const SQUAT = '0043'

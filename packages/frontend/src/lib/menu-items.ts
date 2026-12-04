@@ -1,5 +1,5 @@
 // Every row a menuSheet would show, in order, the ones folded under "More" included
-// (sheets.tsx MenuSheet: `items`, or `sections` of { title, items } and { more: [sections] }).
+// (sheets.ts MenuSheet: `items`, or `sections` of { title, items } and { more: [sections] }).
 // Falsy rows are dropped, as the sheet drops them. For code and tests that look a row up by label.
 interface MenuSection<T> {
   title?: unknown

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import { linkCardClass, linkCardInfo, openExternal, type LinkCardProps } from './custom-media-core.ts'
-import Icon from './Icon.solid.tsx'
-import YouTubeVideo from './YouTubeVideo.solid.tsx'
+import Icon from './Icon.tsx'
+import YouTubeVideo from './YouTubeVideo.tsx'
 
 export function LinkCard(props: LinkCardProps) {
   const info = createMemo(() => linkCardInfo(props.url))

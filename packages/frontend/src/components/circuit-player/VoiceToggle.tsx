@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // Spoken cues on or off, from the player's top bar.
 import { Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../CircuitPlayer.styles.ts'
 import { useStore } from '../../store/useStore.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 export default function VoiceToggle() {
   const on = useStore.select((s) => s.S.spokenCues === true)

@@ -1,16 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-// openGym's own date field and picker (#809), the Solid one (DateField.solid.tsx, B2): ISO in, ISO
-// out, min/max respected, today one tap away, months and years reachable, the profile's first
-// weekday, and the labels a screen reader reads out. The same cases as DateField.test.tsx (React).
+// The date field respects its bounds, week start and screen-reader labels.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { createSignal, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
-import DateField, { type DateFieldProps } from './DateField.solid.tsx'
+import DateField, { type DateFieldProps } from './DateField.tsx'
 import { pickDate, dateValue } from './DateField.test-util.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -113,7 +110,7 @@ describe('DateField (Solid)', () => {
     expect(dateValue(host)).toBe('2020-01-02')
     const p = openPicker(host)
     interact(() => {
-      ;requiredTestValue([...p.querySelectorAll('button')].find((b) => b.textContent === 'Today')).click()
+      requiredTestValue([...p.querySelectorAll('button')].find((b) => b.textContent === 'Today')).click()
     })
     expect(dateValue(host)).toBe(today)
     // Opened again, it sits on this month with today ringed and picked.
@@ -174,7 +171,9 @@ describe('DateField (Solid)', () => {
     let p = openPicker(host)
     const heads = () => [...p.querySelectorAll<HTMLElement>('.cal-h')].map((h) => h.textContent)
     const blanks = () =>
-      [...requiredTestValue(p.querySelector<HTMLElement>('.cal-grid')).children].filter((c) => !c.classList.contains('cal-h') && !c.getAttribute('data-iso')).length
+      [...requiredTestValue(p.querySelector<HTMLElement>('.cal-grid')).children].filter(
+        (c) => !c.classList.contains('cal-h') && !c.getAttribute('data-iso'),
+      ).length
     expect(heads()[0]).toBe('Mo')
     expect(blanks()).toBe(1)
     interact(() => {

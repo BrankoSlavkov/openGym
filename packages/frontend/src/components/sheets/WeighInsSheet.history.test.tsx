@@ -1,21 +1,100 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // Discord 'Weight': "click on the body weight log to see the weight history and weekly average".
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { bwSheet } from './BwSheet.solid.tsx'
-import { weighInsSheet } from './WeighInsSheet.solid.tsx'
+import { bwSheet } from './BwSheet.tsx'
+import { weighInsSheet } from './WeighInsSheet.tsx'
 import { pickDate } from '../DateField.test-util.ts'
 import { todayISO } from '../../lib/format.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ d: string; w: number; t: number }[]) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v:
+    | Pick<
+        ProfileState,
+        | 'week'
+        | 'rotation'
+        | 'unit'
+        | 'restSec'
+        | 'restPauseSec'
+        | 'sound'
+        | 'soundOnSilent'
+        | 'timerFlash'
+        | 'timedSetOvertime'
+        | 'keepAwake'
+        | 'theme'
+        | 'accent'
+        | 'body'
+        | 'targetW'
+        | 'rateGoal'
+        | 'bodyweight'
+        | 'routines'
+        | 'dayPlan'
+        | 'dayNotes'
+        | 'dayForm'
+        | 'measurements'
+        | 'measurementEnabled'
+        | 'customMeasurements'
+        | 'measureUnit'
+        | 'queue'
+        | 'scheduleMode'
+        | 'programmes'
+        | 'programme'
+        | 'exWeights'
+        | 'workouts'
+        | 'active'
+        | 'customEx'
+        | 'gifSize'
+        | 'heatmapMetric'
+        | 'volumeWarmups'
+        | 'volumeBodyweight'
+        | 'workoutView'
+        | 'collapseCompleted'
+        | 'exerciseView'
+        | 'wc'
+        | 'hints'
+        | 'reminder'
+        | 'effort'
+        | 'equipProfiles'
+        | 'activeEquipId'
+        | 'equipFilterOn'
+        | 'exNotes'
+        | 'exAliases'
+        | 'exShownName'
+        | 'favEx'
+        | 'weekStart'
+        | 'wdec'
+        | 'speedUnit'
+        | 'barWeights'
+        | 'plates'
+        | 'loadKind'
+        | 'dbLoad'
+        | 'dumbbells'
+        | 'stackWeights'
+        | 'exUnit'
+        | 'showWeightCard'
+        | 'weighIn'
+        | 'connStatus'
+        | 'shareMap'
+        | 'shareHide'
+        | 'connLocal'
+        | 'startFrom'
+        | 'warmupAuto'
+        | 'lastFrom'
+        | 'progDefault'
+        | 'logRef'
+        | 'balanceTemplate'
+        | 'balanceOverrides'
+      >
+    | { d: string; w: number; t: number }[],
+) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
 const mountTopSheet = () => mountAnySheet(mounted)
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 // Two Monday-started weeks: 31 Aug – 6 Sep and 7 – 13 Sep 2026.
 const LOG = [
@@ -79,7 +158,9 @@ describe('weigh-ins sheet', () => {
     weighInsSheet()
     const host = mountTopSheet()
     interact(() => {
-      requiredTestValue(host.querySelector<HTMLButtonElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]')).click()
+      requiredTestValue(
+        host.querySelector<HTMLButtonElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]'),
+      ).click()
     })
     expect(useStore.getState().S.bodyweight).toHaveLength(5)
     expect(useUI.getState().sheets).toHaveLength(2)
@@ -102,7 +183,9 @@ describe('weigh-ins sheet', () => {
     weighInsSheet()
     const host = mountTopSheet()
     interact(() => {
-      requiredTestValue(host.querySelector<HTMLButtonElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]')).click()
+      requiredTestValue(
+        host.querySelector<HTMLButtonElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]'),
+      ).click()
     })
     const ask = mountTopSheet()
     interact(() => {
@@ -151,7 +234,8 @@ describe('weigh-ins sheet', () => {
 
 // A weigh-in can be logged for an earlier day, the way measurements can.
 describe('log sheet date', () => {
-  const setDate = (host: HTMLDivElement, value: string) => pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), value)
+  const setDate = (host: HTMLDivElement, value: string) =>
+    pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), value)
 
   it('logs a weigh-in for an earlier day, in date order', () => {
     bwSheet()

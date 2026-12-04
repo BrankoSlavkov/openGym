@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 /* a day off with a note (#261), as History lists it between the workouts; Solid (migration-plan.md,
    B1), beside DayNoteRow in WorkoutRow.tsx for the React History until it converts. */
 import { createMemo } from 'solid-js'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
-import { dayNoteSheet } from './DayNoteSheet.solid.tsx'
+import Icon from '../Icon.tsx'
+import { dayNoteSheet } from './DayNoteSheet.tsx'
 import { dayNoteRowText, type DayNote } from './workout-row-model.ts'
 
 export default function DayNoteRow(props: { iso: string; note: DayNote }) {

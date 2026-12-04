@@ -1,7 +1,7 @@
 // Drawing the Solid routine editor for its tests (migration-plan.md, D8): the routine `r1` from the
 // store, at /plan/r/r1, with nav() on a memory location so "back to Plan" can be read.
 import { createComponent } from 'solid-js'
-import RoutineEdit from '../RoutineEdit.solid.tsx'
+import RoutineEdit from '../RoutineEdit.tsx'
 import { setNav } from '../../lib/nav.ts'
 import { createMemoryLocationStore, setAppLocationStore } from '../../router/location-store.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'

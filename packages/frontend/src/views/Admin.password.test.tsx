@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Admin from './Admin.solid.tsx'
+import Admin from './Admin.tsx'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 /* The admin's half of password sign-in (#118): "Reset password" in a user's drill-down, which
@@ -51,11 +50,11 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../router/solid-location.solid.ts', () => ({ useAppLocation: () => () => ({ state: null }) }))
-vi.mock('./AdminCoach.solid.tsx', () => ({ default: () => null }))
+vi.mock('../router/location.ts', () => ({ useAppLocation: () => () => ({ state: null }) }))
+vi.mock('./AdminCoach.tsx', () => ({ default: () => null }))
 
 const mounted: TestRoot[] = []
-function render(el: () => SolidElement) {
+function render(el: () => JSXElement) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The top of the exercise config sheet: the name (and its star), the picture, the tags, the
 // description and the mode (migration-plan.md, B7). The same tags the detail sheet shows,
 // secondaries included: choosing what goes into a plan is exactly when "what else does this hit"
@@ -8,12 +7,12 @@ import { descFor } from '../../../lib/exercise-details.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../../lib/exercise-name.ts'
 import type { ExerciseMode } from '../../../lib/domain-types.ts'
 import { createExerciseDetails } from '../../../primitives/create-exercise-details.ts'
-import Media from '../../Media.solid.tsx'
-import Segmented from '../../ui/Segmented.solid.tsx'
-import DetailTags from '../detail/DetailTags.solid.tsx'
-import FavButton from '../detail/FavButton.solid.tsx'
+import Media from '../../Media.tsx'
+import Segmented from '../../ui/Segmented.tsx'
+import DetailTags from '../detail/DetailTags.tsx'
+import FavButton from '../detail/FavButton.tsx'
 import { isMissing } from '../shared/store.ts'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 export default function ConfigHead(props: { m: ExConfigModel }) {
   const ex = props.m.ex

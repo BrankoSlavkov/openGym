@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ exercise notes ============================
    Two notes, one sheet, because from the user's side it is one question ("what do I want to
    remember about this exercise?") with two different lifetimes:
@@ -20,11 +19,11 @@ import { NOTE_MAX } from '../../lib/history.ts'
 import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'
 import { gymNoteText, withGymNote } from '../../lib/journal.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { Row } from '../ui/list.solid.tsx'
-import Switch from '../ui/Switch.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { Row } from '../ui/list.tsx'
+import Switch from '../ui/Switch.tsx'
 import { S, update } from './shared/store.ts'
 
 function ExerciseNote(props: { entryIdx: number; close: () => void }) {
@@ -160,4 +159,4 @@ function ExerciseNote(props: { entryIdx: number; close: () => void }) {
 }
 
 export const exerciseNoteSheet = (entryIdx: number) =>
-  openSolidSheet((close) => <ExerciseNote entryIdx={entryIdx} close={close} />)
+  openSheet((close) => <ExerciseNote entryIdx={entryIdx} close={close} />)

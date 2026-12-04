@@ -1,23 +1,22 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account (migration-plan.md, D1; was AccountPage.tsx), a lazy page of the Solid Settings
-// (settings/settings-page-views.solid.ts, D4).
+// (settings/settings-page-views.ts, D4).
 // It is drawn afresh for each account (PerAccount): its rows, their reads and the sheets they open
-// belong to the account signed in when they were drawn (data/account-auth.solid.ts AccountScope), so
+// belong to the account signed in when they were drawn (data/account-auth.ts AccountScope), so
 // a late answer for the account before is never shown or acted on for the next one.
 import { createMemo, Match, Show, Switch, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { DEMO, REPO } from '../../lib/demo.ts'
 import { referencedFiles } from '../../lib/media-refs.ts'
-import { accountScope } from '../../data/account-auth.solid.ts'
-import { Section, Row } from '../../components/ui.solid.ts'
+import { accountScope } from '../../data/account-auth.ts'
+import { Section, Row } from '../../components/ui.ts'
 import { showsConnection, showsLocalLine } from '../../components/connection-core.ts'
-import PerAccount from '../../components/coach/PerAccount.solid.tsx'
-import { ServerSyncSection } from '../../components/account/ServerSyncSection.solid.tsx'
-import { DeleteAccountRow } from '../../components/account/DeleteAccount.solid.tsx'
-import { AvatarSection } from '../../components/avatar/AvatarSection.solid.tsx'
+import PerAccount from '../../components/coach/PerAccount.tsx'
+import { ServerSyncSection } from '../../components/account/ServerSyncSection.tsx'
+import { DeleteAccountRow } from '../../components/account/DeleteAccount.tsx'
+import { AvatarSection } from '../../components/avatar/AvatarSection.tsx'
 import { nav } from '../../lib/nav.ts'
-import { SignedInRows } from './account/SignedInRows.solid.tsx'
-import { GuestRows } from './account/GuestRows.solid.tsx'
+import { SignedInRows } from './account/SignedInRows.tsx'
+import { GuestRows } from './account/GuestRows.tsx'
 import { doExport, doExportZip, resetDemo } from './account/account-leave.ts'
 
 function DemoRows() {

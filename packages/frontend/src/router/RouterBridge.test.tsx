@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The router seam: @solidjs/router with the app's hash history, published to the location store
 // the React views read. What the app relies on from the router it had before.
@@ -6,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createAppRouter } from './app-routes.ts'
 import { appHashHistory } from './app-history.ts'
 import { createBridgeStore } from './location-store.ts'
-import { RouterBridge } from './RouterBridge.solid.tsx'
+import { RouterBridge } from './RouterBridge.tsx'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let root: TestRoot

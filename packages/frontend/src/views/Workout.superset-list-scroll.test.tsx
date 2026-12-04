@@ -23,42 +23,43 @@ const mocks = vi.hoisted(() => {
     startRest: vi.fn(),
     startWork: vi.fn(),
     toast: vi.fn(),
-    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.solid.tsx').menuSheet>(),
+    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.tsx').menuSheet>(),
     stopRest: null as null | import('vite-plus/test').Mock<() => void>,
     stopWork: null as null | import('vite-plus/test').Mock<() => void>,
     afterScrollRestore: vi.fn<typeof import('../components/modals/scroll-restore.ts').afterScrollRestore>((fn) => {
       fn()
       return () => {}
     }),
-    scrollRestorePending: vi.fn<typeof import('../components/modals/scroll-restore.ts').scrollRestorePending>(() => false),
+    scrollRestorePending: vi.fn<typeof import('../components/modals/scroll-restore.ts').scrollRestorePending>(
+      () => false,
+    ),
 
-storeSnapshot: () => ({
-    S: state.S,
-    user: null,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-uiSnapshot: () => ({
-    timer: state.timer,
-    work: state.work,
-    startRest: state.startRest,
-    stopRest: state.stopRest,
-    stopWork: state.stopWork,
-    shiftRestOwner: vi.fn(),
-    startWork: state.startWork,
-    toast: state.toast,
-  }),
-}
+    storeSnapshot: () => ({
+      S: state.S,
+      user: null,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+    uiSnapshot: () => ({
+      timer: state.timer,
+      work: state.work,
+      startRest: state.startRest,
+      stopRest: state.stopRest,
+      stopWork: state.stopWork,
+      shiftRestOwner: vi.fn(),
+      startWork: state.startWork,
+      toast: state.toast,
+    }),
+  }
   state.stopRest = vi.fn(() => {
     state.timer = null
   })
   state.stopWork = vi.fn(() => {
     state.work = null
   })
-
 
   return state
 })
@@ -77,7 +78,7 @@ vi.mock('../store/useUI.ts', async () => {
     }),
   }
 })
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   startFlow: vi.fn(),
   exercisePicker: vi.fn(),
   exConfigSheet: vi.fn(),
@@ -108,9 +109,9 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null, root: TestRoot | null, container: Container|null
+let dom: (Window & typeof globalThis) | null, root: TestRoot | null, container: Container | null
 
-const normal = (id: string, sg?: string|undefined) => ({
+const normal = (id: string, sg?: string | undefined) => ({
   id,
   sg,
   target: { mode: 'reps' as const, sets: 2, reps: 8, weight: 60, restSec: 60 },
@@ -156,7 +157,8 @@ async function mount(entries: ActiveEntry[], cur = 0, view: WorkoutView = 'list'
   installDom()
   requiredTestValue(dom).innerHeight = 659
   // Everything on screen by default; a test overrides geometry where it matters.
-  requiredTestValue(dom).Element.prototype.getBoundingClientRect = () => rectFixture({ top: 400, left: 0, width: 390, height: 44 })
+  requiredTestValue(dom).Element.prototype.getBoundingClientRect = () =>
+    rectFixture({ top: 400, left: 0, width: 390, height: 44 })
   await interactAsync(async () => {
     requiredTestValue(root).render(workoutView())
   })
@@ -165,10 +167,10 @@ const rerender = () =>
   interactAsync(async () => {
     refreshMockStores()
   })
-async function press(button: HTMLElement|null|undefined) {
+async function press(button: HTMLElement | null | undefined) {
   expect(button).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 }
 const watchScrolls = () => {
@@ -178,8 +180,16 @@ const watchScrolls = () => {
   })
   return seen
 }
-const box = (pred: { (l: string): boolean; (l: string): boolean; (l: string): boolean; (l: string): boolean; (arg0: string): unknown }) =>
-  [...requiredTestValue(container).querySelectorAll<HTMLElement>('[role="checkbox"]')].find((b) => pred(b.getAttribute('aria-label') || ''))
+const box = (pred: {
+  (l: string): boolean
+  (l: string): boolean
+  (l: string): boolean
+  (l: string): boolean
+  (arg0: string): unknown
+}) =>
+  [...requiredTestValue(container).querySelectorAll<HTMLElement>('[role="checkbox"]')].find((b) =>
+    pred(b.getAttribute('aria-label') || ''),
+  )
 
 beforeEach(() => {
   mocks.timer = null
@@ -227,7 +237,11 @@ for (const view of ['list', 'compact'] as const) {
       expect(seen).toContain(partnerBlock)
       // Landed under the pinned header, with the header's height fed to --whdr-h so the block's
       // scroll-margin (index.css) clears it rather than hiding behind it.
-      expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.workout-list')).style.getPropertyValue('--whdr-h')).toBe('120px')
+      expect(
+        requiredTestValue(
+          requiredTestValue(container).querySelector<HTMLElement>('.workout-list'),
+        ).style.getPropertyValue('--whdr-h'),
+      ).toBe('120px')
     })
 
     it('a one-sided member scrolls to the partner once both sides are ticked', async () => {

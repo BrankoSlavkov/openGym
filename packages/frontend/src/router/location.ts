@@ -1,10 +1,5 @@
-// The location for Solid screens while React screens still share it (migration-plan.md, S8).
-//
-// Solid code reads where the app is from the same store the React hooks read (location-store.ts),
-// and navigates through lib/nav.ts `nav()`, which goes through the shell's bridge. Navigating with
-// @solidjs/router's own useNavigate() would skip the bridge, and the store would record the move
-// as a POP (wrong scroll restoration). F1, when nothing is React, switches Solid screens to the
-// router's hooks and removes this file.
+// Read the current location from the store published by RouterBridge. Use nav() from
+// lib/nav.ts to navigate through that bridge so scroll restoration sees the navigation type.
 import { createSignal, onCleanup, type Accessor } from 'solid-js'
 import { appLocationStore, type AppLocation } from './location-store.ts'
 

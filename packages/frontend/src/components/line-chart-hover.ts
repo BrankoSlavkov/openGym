@@ -1,4 +1,4 @@
-// The line chart's hover (LineChart.solid.tsx; migration-plan.md, D5a): the point under the pointer, and the tooltip's place and words.
+// The line chart's hover (LineChart.tsx; migration-plan.md, D5a): the point under the pointer, and the tooltip's place and words.
 import { fmtDate, fmtNum } from '../lib/format.ts'
 import { W, type ChartModel, type HoverPoint } from './line-chart-core.ts'
 

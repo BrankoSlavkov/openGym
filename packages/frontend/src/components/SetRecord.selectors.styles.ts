@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 
 export const selectorStyles = stylex.create({
-  /* Records on the set (lib/set-records.js, components/SetRecord.solid.tsx). The trophy line arrives once,
+  /* Records on the set (lib/set-records.js, components/SetRecord.tsx). The trophy line arrives once,
      the moment the set is ticked: a short rise from just under full size, then it sits still. Rare
      enough to earn a little motion; reduced motion keeps only the fade. The hint before a set is
      quieter still, the same size and colour as the plan line. */

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The chip row at the top of the workout (#323), and the session's muscle map (#670) at its end.
 // The map rides at the end of the chip row, which scrolls sideways anyway, so it costs no height;
 // with the chips off it sits in the header (SessionMap there). Cards and Focus draw the row above
@@ -6,10 +5,10 @@
 import { Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles } from '../Workout.styles.ts'
-import WorkoutChips from '../../components/WorkoutChips.solid.tsx'
-import { SessionMapButton } from '../../components/SessionMuscles.solid.tsx'
+import WorkoutChips from '../../components/WorkoutChips.tsx'
+import { SessionMapButton } from '../../components/SessionMuscles.tsx'
 import type { ExerciseChip } from '../../lib/exercise-chips.ts'
-import type { WorkoutState } from './create-workout-state.solid.ts'
+import type { WorkoutState } from './create-workout-state.ts'
 
 /** Whether Settings shows the chip row, and there is something to chip. */
 export const chipRowShown = (w: WorkoutState) => w.wc().exerciseChips && w.entries().length > 0

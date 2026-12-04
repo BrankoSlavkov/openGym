@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Match, Show, Switch } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
 import { files, metaOf, oneFile, payloadOf } from './community-model.ts'
-import PlayButton from './PlayButton.solid.tsx'
-import Pic from './Pic.solid.tsx'
+import PlayButton from './PlayButton.tsx'
+import Pic from './Pic.tsx'
 
 export default function Preview(props: { item: SharedItem; big?: boolean }) {
   const p = createMemo(() => payloadOf(props.item))

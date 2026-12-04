@@ -1,5 +1,5 @@
 // What the Coach chat does (migration-plan.md, D6; was in CoachChat.tsx): sending a message, the
-// quick actions and the sheets behind them. The screen is CoachChat.solid.tsx.
+// quick actions and the sheets behind them. The screen is CoachChat.tsx.
 import { createMemo, createSignal, type Accessor } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -14,9 +14,9 @@ import {
   requestPlan,
   requestReview,
 } from '../../components/coach/coach-requests.ts'
-import { sameSession } from '../../data/index.solid.ts'
-import type { CoachStatusView } from '../../components/coach/create-coach-status.solid.ts'
-import { coachConfirm } from '../../components/coach/coach-sheet.solid.tsx'
+import { sameSession } from '../../data/index.ts'
+import type { CoachStatusView } from '../../components/coach/create-coach-status.ts'
+import { coachConfirm } from '../../components/coach/coach-sheet.tsx'
 import { intakeOf } from './proposal-data.ts'
 
 const S = () => useStore.getState().S
@@ -47,7 +47,7 @@ const doRevert = () =>
 export function createCoachChat(status: CoachStatusView) {
   const { job, pending, refresh } = status
   const [text, setText] = createSignal('')
-  // The message box opened into a tall editor (components/ChatInput.solid.tsx); closed again on send.
+  // The message box opened into a tall editor (components/ChatInput.tsx); closed again on send.
   const [expanded, setExpanded] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
   const workouts = useStore.select((s) => s.S.workouts)

@@ -10,7 +10,7 @@ import { emptyCoach, hasConsent, CONSENT_VERSION, appendChat, defaultTrainingDay
 import { consentTarget, allowAi } from '../../lib/coach-consent.ts'
 import { JOB_ERRORS, isDeclined } from '../../lib/coach-errors.ts'
 import { requestErrorText } from '../../lib/request-error.ts'
-import { useSearchParam } from '../../router/solid-location.solid.ts'
+import { useSearchParam } from '../../router/location.ts'
 import { EQUIPMENT, OPTIONAL_STEPS, QUESTIONS, canContinue, type Answers, type DisclosureInfo } from './intake-model.ts'
 import { sendPlan } from './plan-request.ts'
 
@@ -62,7 +62,7 @@ export function createIntake() {
 
   const agree = (info: DisclosureInfo | null) => {
     // This screen just named the provider and listed what goes there, which is the question the
-    // data-sharing sheet asks before the first request (data/coach.solid.ts coachJob). The yes
+    // data-sharing sheet asks before the first request (data/coach.ts coachJob). The yes
     // counts for that provider and host too, so a first-timer is asked once, not twice. Only when
     // the disclosure arrived: a screen that could not say where to is not a yes to it.
     const target = !DEMO && consentTarget(info, 'server')

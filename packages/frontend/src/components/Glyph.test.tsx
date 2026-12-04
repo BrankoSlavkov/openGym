@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Own icons instead of system emoji ("is there any plan to replace system emojis like 🔥, medals
 // and ❄️ with custom icons that match the rest of the app?"): every picture the app uses as UI is
@@ -7,11 +6,11 @@ import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vite-plus/test'
 import { readFileSync, readdirSync, statSync, type PathLike } from 'node:fs'
 import { join, resolve } from 'node:path'
-import Glyph, { EmojiText, splitEmoji } from './Glyph.solid.tsx'
+import Glyph, { EmojiText, splitEmoji } from './Glyph.tsx'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type SolidView } from '../test-mount.ts'
+import { interact, mountRoot, type TestView } from '../test-mount.ts'
 
-const render = (el: SolidView) => {
+const render = (el: TestView) => {
   const host = document.createElement('div')
   const root = mountRoot(host)
   interact(() => root.render(el))

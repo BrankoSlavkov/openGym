@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The whole proposal, as it was, read-only.
 import * as stylex from '@stylexjs/stylex'
 import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js'
@@ -9,16 +8,16 @@ import type { CoachLogEntry } from '../../lib/domain-types.ts'
 import { adaptTitle } from '../../components/workout-coach/adapt-core.ts'
 import { sx } from '../../solid/sx.ts'
 import { pcard, recapState as badge } from '../../coach.styles.ts'
-import ChangeRow from './ChangeRow.solid.tsx'
-import DebriefBody from './DebriefBody.solid.tsx'
-import EvidenceLine from './EvidenceLine.solid.tsx'
-import Insights from './Insights.solid.tsx'
+import ChangeRow from './ChangeRow.tsx'
+import DebriefBody from './DebriefBody.tsx'
+import EvidenceLine from './EvidenceLine.tsx'
+import Insights from './Insights.tsx'
 import { kindLabel, suggestions } from './log-words.ts'
-import Notes from './Notes.solid.tsx'
+import Notes from './Notes.tsx'
 import { logViewOf, type LogView, type LoggedDecision } from './proposal-data.ts'
-import RoutineBlock from './RoutineBlock.solid.tsx'
-import RoutineTabs from './RoutineTabs.solid.tsx'
-import WeekStrip from './WeekStrip.solid.tsx'
+import RoutineBlock from './RoutineBlock.tsx'
+import RoutineTabs from './RoutineTabs.tsx'
+import WeekStrip from './WeekStrip.tsx'
 
 const FINE = { 'font-size': 'var(--fs-footnote)' }
 const FLUSH = { 'padding-inline': '0' }

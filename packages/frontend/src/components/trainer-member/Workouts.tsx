@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import type { Levels, MemberDetail } from '../trainer-types.ts'
-import { Button } from '../ui.solid.ts'
-import { WorkoutCard } from './WorkoutCard.solid.tsx'
+import { Button } from '../ui.ts'
+import { WorkoutCard } from './WorkoutCard.tsx'
 import type { WorkoutHandler } from './types.ts'
 
 export function Workouts(props: {

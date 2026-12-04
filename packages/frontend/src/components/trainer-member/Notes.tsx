@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerMember.styles.ts'
 import { createMemo, For, Show } from 'solid-js'

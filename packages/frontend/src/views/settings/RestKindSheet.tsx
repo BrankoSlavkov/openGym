@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { For, Show, createMemo } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { unlock, chime } from '../../lib/sound.ts'
@@ -12,7 +11,7 @@ import {
   type RestKind,
   type SoundSource,
 } from '../../lib/user-sounds.ts'
-import { Section, Row, Button } from '../../components/ui.solid.ts'
+import { Section, Row, Button } from '../../components/ui.ts'
 import { REST_SOUND_LABEL, REST_KIND_COPY, soundName } from './rest-sound-copy.ts'
 
 const playChoice = (S: SoundSource, id: string) => {
@@ -80,4 +79,4 @@ export function RestKindSheet(props: { kind: RestKind; close: () => void }) {
     </>
   )
 }
-export const restKindSheet = (kind: RestKind) => openSolidSheet((close) => <RestKindSheet kind={kind} close={close} />)
+export const restKindSheet = (kind: RestKind) => openSheet((close) => <RestKindSheet kind={kind} close={close} />)

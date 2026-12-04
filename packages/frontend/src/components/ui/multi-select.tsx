@@ -1,27 +1,26 @@
-/** @jsxImportSource @solidjs/web */
 // A multi-select row for additive metadata (Solid; the React one is in ui.tsx). The sheet mirrors
 // the selection itself so each tap shows its check at once while the caller saves the value.
-import { createSignal, For, Show, untrack, type Element as SolidElement } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { Row } from './list.solid.tsx'
-import { OptionText } from './select.solid.tsx'
+import { createSignal, For, Show, untrack, type Element as JSXElement } from 'solid-js'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { Row } from './list.tsx'
+import { OptionText } from './select.tsx'
 import type { ChoiceValue, Option } from './types.ts'
 
 type Common<T extends ChoiceValue> = {
   options: Option<T>[]
   onToggle: (value: T) => void
-  doneLabel?: SolidElement
+  doneLabel?: JSXElement
 }
 
 export function MultiSelectRow<T extends ChoiceValue>(
   props: Common<T> & {
     icon?: string
     iconTint?: string
-    title?: SolidElement
+    title?: JSXElement
     values: T[]
-    sheetTitle?: SolidElement
+    sheetTitle?: JSXElement
     noneLabel?: string
   },
 ) {
@@ -30,7 +29,7 @@ export function MultiSelectRow<T extends ChoiceValue>(
     return picked.length ? picked.map((o) => String(o.label as string | number)).join(', ') : props.noneLabel || ''
   }
   const open = () =>
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <MultiSelectSheet
         values={props.values}
         options={props.options}
@@ -53,7 +52,7 @@ export function MultiSelectRow<T extends ChoiceValue>(
 }
 
 function MultiSelectSheet<T extends ChoiceValue>(
-  props: Common<T> & { values: T[]; title?: SolidElement; close: () => void },
+  props: Common<T> & { values: T[]; title?: JSXElement; close: () => void },
 ) {
   // From the values the sheet opened with; the taps then keep it.
   const [sel, setSel] = createSignal<T[]>(untrack(() => props.values))

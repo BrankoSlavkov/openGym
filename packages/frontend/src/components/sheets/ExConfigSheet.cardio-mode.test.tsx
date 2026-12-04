@@ -6,20 +6,20 @@ import { requiredTestValue } from '../../test-required.ts'
 // them out of cardio altogether.)
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB, EXIDX, type MissingExercise } from '../../lib/exercises.ts'
 import { modeOf } from '../../lib/history.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
-import type { CustomExercise,CatalogueExercise,EntryTarget } from '../../lib/domain-types.ts'
+import { exConfigSheet } from '../../sheets.ts'
+import type { CustomExercise, CatalogueExercise, EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const HIGH_KNEES = '3556'
 const mounted: TestRoot[] = []
-function open(ex: CustomExercise|CatalogueExercise|MissingExercise|undefined, existing?: EntryTarget) {
+function open(ex: CustomExercise | CatalogueExercise | MissingExercise | undefined, existing?: EntryTarget) {
   useStore.setState({ S: structuredClone(DEF), user: null })
   const onSave = vi.fn()
   exConfigSheet(requiredTestValue(ex), existing, onSave, null, null)
@@ -32,10 +32,16 @@ function open(ex: CustomExercise|CatalogueExercise|MissingExercise|undefined, ex
   const modes = () => [...host.querySelectorAll<HTMLElement>('.seg-range button')].map((b) => b.textContent.trim())
   const picked = () => host.querySelector<HTMLElement>('.seg-range button.on')?.textContent.trim()
   const pick = (label: string) =>
-    interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.seg-range button')].find((b) => b.textContent.trim() === label)).click())
+    interact(() =>
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLElement>('.seg-range button')].find((b) => b.textContent.trim() === label),
+      ).click(),
+    )
   const labels = () => [...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent.trim())
   const save = () =>
-    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() =>
+      requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click(),
+    )
   return { modes, picked, pick, labels, save, onSave }
 }
 

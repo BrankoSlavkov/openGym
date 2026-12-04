@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A programme's own screen (#159), in Solid (migration-plan.md, C7b; was ProgrammeEdit in
 // Programmes.tsx): its name, goal, length, schedule and weeks, and Start, Share and Delete. Every
 // write goes through lib/programmes.ts, as before.
@@ -17,14 +16,14 @@ import {
   MAX_WEEKS,
 } from '../lib/programmes.ts'
 import type { Programme } from '../lib/domain-types.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Button, Row, Section, Stepper } from '../components/ui.solid.ts'
-import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import { Button, Row, Section, Stepper } from '../components/ui.ts'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.tsx'
 import { exportProgrammeFile } from '../components/sheets/plan-file.ts'
-import type { ScreenProps } from '../shell/solid-views.ts'
-import RunningCard from './programmes/RunningCard.solid.tsx'
-import ProgrammeGoal from './programmes/ProgrammeGoal.solid.tsx'
-import { weekSheet } from './programmes/WeekSheet.solid.tsx'
+import type { ScreenProps } from '../shell/views.ts'
+import RunningCard from './programmes/RunningCard.tsx'
+import ProgrammeGoal from './programmes/ProgrammeGoal.tsx'
+import { weekSheet } from './programmes/WeekSheet.tsx'
 import { scheduleSummary, weekSummary } from './programmes/programme-text.ts'
 
 function confirmStart(p: Programme) {

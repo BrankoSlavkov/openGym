@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // Other names an exercise is found by (#624), the Solid side of ExerciseAliasesField and
 // ExerciseAliasesLink in ExerciseAliases.tsx (migration-plan.md B6), for the custom exercise form.
 // A power feature, so it stays one quiet line until someone asks for it.
 import { createUniqueId, onSettled } from 'solid-js'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export function ExerciseAliasesField(props: { value: string; onChange: (value: string) => void; autoFocus?: boolean }) {
   const id = createUniqueId()

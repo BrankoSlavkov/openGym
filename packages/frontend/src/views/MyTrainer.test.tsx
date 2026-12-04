@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { mountTopSheet, typeInto } from '../components/sheets/top-sheet.test-util.ts'
 import { useUI } from '../store/useUI.ts'
@@ -6,9 +5,9 @@ import { requiredTestValue } from '../test-required.ts'
 // Settings → Trainer & gym: what each trainer and the gym lead see, the consent screen a code
 // opens, changing a level, and the sharing log.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import MyTrainerPage from './MyTrainer.solid.tsx'
+import MyTrainerPage from './MyTrainer.tsx'
 import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown> & {
@@ -41,7 +40,7 @@ vi.mock('../store/useStore.ts', () => {
 })
 
 const mounted: TestRoot[] = []
-function render(el: SolidView) {
+function render(el: TestView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

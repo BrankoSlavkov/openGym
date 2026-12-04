@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Your own flame and freeze (components/StreakIconPicker.jsx) replacing the defaults everywhere.
-// The streak explained in the calendar: components/sheets/CalendarSheet.streak.solid.test.tsx (B2).
+// The streak explained in the calendar: components/sheets/CalendarSheet.streak.test.tsx (B2).
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { StreakFlame, Freezes } from './Streak.solid.tsx'
+import { StreakFlame, Freezes } from './Streak.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 

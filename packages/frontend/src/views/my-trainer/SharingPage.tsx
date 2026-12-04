@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from '../MyTrainer.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { createMemo, For, Show } from 'solid-js'
 import { fmtDate } from '../../lib/format.ts'
 import { logLine } from '../../lib/sharing-core.ts'
-import { Section, Row, Button, TextField } from '../../components/ui.solid.ts'
+import { Section, Row, Button, TextField } from '../../components/ui.ts'
 import { changeLines } from '../../lib/trainer-core.ts'
-import { ScopeRows } from './ScopeRows.solid.tsx'
+import { ScopeRows } from './ScopeRows.tsx'
 import { shareLine } from './model.ts'
-import { InboxCard } from './InboxCard.solid.tsx'
+import { InboxCard } from './InboxCard.tsx'
 
-import { createSharingPage } from './create-sharing-page.solid.tsx'
+import { createSharingPage } from './create-sharing-page.tsx'
 
 export function SharingPage() {
   const {

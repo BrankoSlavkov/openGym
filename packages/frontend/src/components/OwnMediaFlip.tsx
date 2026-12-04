@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { useStore } from '../store/useStore.ts'
 import { setExMediaShow } from '../lib/ex-media.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 /** The little switch on the picture itself: flip between yours and the animation. */
 export function OwnMediaFlip(props: { exId: string; showing: 'own' | 'stock' }) {

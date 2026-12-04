@@ -20,27 +20,26 @@ const mocks = vi.hoisted(() => {
     stopWork: vi.fn(),
     toast: vi.fn(),
 
-storeSnapshot: () => ({
-    S: state.S,
-    user: null,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-uiSnapshot: () => ({
-    timer: null,
-    work: null,
-    startRest: state.startRest,
-    stopRest: state.stopRest,
-    stopWork: state.stopWork,
-    shiftRestOwner: vi.fn(),
-    startWork: vi.fn(),
-    toast: state.toast,
-  }),
-}
-
+    storeSnapshot: () => ({
+      S: state.S,
+      user: null,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+    uiSnapshot: () => ({
+      timer: null,
+      work: null,
+      startRest: state.startRest,
+      stopRest: state.stopRest,
+      stopWork: state.stopWork,
+      shiftRestOwner: vi.fn(),
+      startWork: vi.fn(),
+      toast: state.toast,
+    }),
+  }
 
   return state
 })
@@ -59,7 +58,7 @@ vi.mock('../store/useUI.ts', async () => {
     }),
   }
 })
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   startFlow: vi.fn(),
   exercisePicker: vi.fn(),
   exConfigSheet: vi.fn(),
@@ -81,9 +80,9 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null
+let dom: (Window & typeof globalThis) | null
 let root: TestRoot | null
-let container: Container|null
+let container: Container | null
 
 function exercise(id: string, sets: boolean[], extra = {}) {
   return {
@@ -94,7 +93,10 @@ function exercise(id: string, sets: boolean[], extra = {}) {
   }
 }
 
-function workout(entries: import('../lib/domain-types.ts').ActiveEntry[], cur = 0): import('../lib/domain-types.ts').AppState {
+function workout(
+  entries: import('../lib/domain-types.ts').ActiveEntry[],
+  cur = 0,
+): import('../lib/domain-types.ts').AppState {
   return {
     unit: 'kg',
     restSec: 90,
@@ -150,10 +152,10 @@ function stepperButton(exidx: number, setRow: number, col: number, direction: st
   return cell.querySelector<HTMLButtonElement>(`button[aria-label*=": ${direction}"]`)
 }
 
-async function tap(button: HTMLElement|null) {
+async function tap(button: HTMLElement | null) {
   expect(button).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 }
 

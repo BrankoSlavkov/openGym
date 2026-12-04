@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The rows of a warm-up block of your own (#525): each a share of the work weight (or the bar, or the
 // body alone) and its reps. Kept by position, so a field keeps its focus while it is typed in.
 // migration-plan.md, B7 (part of WarmupConfig).
 import { For, Show } from 'solid-js'
 import type { OwnWarmupRow } from '../../lib/domain-types.ts'
 import { MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../../lib/warmup-ramp.ts'
-import Stepper from '../Stepper.solid.tsx'
-import Button from '../Button.solid.tsx'
+import Stepper from '../Stepper.tsx'
+import Button from '../Button.tsx'
 import { nextOwnRow, pctLabel, withRowPct } from '../warmup-config-core.ts'
 
 export default function OwnWarmupRows(props: {

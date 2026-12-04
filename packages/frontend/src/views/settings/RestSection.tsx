@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { useStore } from '../../store/useStore.ts'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../../lib/duration.ts'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import { durationSheet } from '../../components/DurationWheel.solid.tsx'
-import { Section, Row } from '../../components/ui.solid.ts'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import { durationSheet } from '../../components/DurationWheel.tsx'
+import { Section, Row } from '../../components/ui.ts'
 
 // Settings → Workout → Rest: the rest timer, the warm-ups' and the next exercise's rest, and the
 // rest-pause burst's.

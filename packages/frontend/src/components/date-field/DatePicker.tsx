@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The month grid DateField opens (migration-plan.md, B2; the React one is in DateField.tsx, the
 // arithmetic in date-field-core.ts): days or, from the title, months; arrow keys, Page Up/Down and
 // Home/End move the focused day; "Today" when today is in range.
@@ -6,12 +5,12 @@ import { createEffect, createSignal, Show, untrack } from 'solid-js'
 import { MONTHS_LONG, todayISO, weekStartOf } from '../../lib/format.ts'
 import { useStore } from '../../store/useStore.ts'
 import { sx } from '../../solid/sx.ts'
-import Button from '../Button.solid.tsx'
+import Button from '../Button.tsx'
 import { styles } from '../DateField.styles.ts'
 import { clampIso, dayOut, isoOf, keyStep, monthKey, monthOut, startDay } from '../date-field-core.ts'
-import DayGrid from './DayGrid.solid.tsx'
-import MonthGrid from './MonthGrid.solid.tsx'
-import PickerHead from './PickerHead.solid.tsx'
+import DayGrid from './DayGrid.tsx'
+import MonthGrid from './MonthGrid.tsx'
+import PickerHead from './PickerHead.tsx'
 
 export interface PickerProps {
   value?: string

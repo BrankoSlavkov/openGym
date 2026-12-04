@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The question a sign-out or Sign out everywhere asks when the server has not got everything yet
 // (migration-plan.md, A3; ServerSync.tsx leaveServer opens it): try again, export a backup, or go
 // ahead anyway, which keeps the changes on this device until it reaches this server as this account
@@ -9,8 +8,8 @@ import { createSignal, Show, untrack } from 'solid-js'
 import { useStore, type SignOutResult } from '../store/useStore.ts'
 import { changeCount } from '../lib/format.ts'
 import { syncMedia } from '../lib/media-sync.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import Button from './Button.solid.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
+import Button from './Button.tsx'
 import {
   attemptLeave,
   canSignIn,
@@ -149,5 +148,5 @@ export default function OwedSheet(props: OwedSheetProps) {
 
 /** Opens the sheet over the page, held until it is answered. */
 export function openOwedSheet(props: Omit<OwedSheetProps, 'close'>) {
-  return openSolidSheet((close) => <OwedSheet {...props} close={close} />, { kind: 'center', locked: true })
+  return openSheet((close) => <OwedSheet {...props} close={close} />, { kind: 'center', locked: true })
 }

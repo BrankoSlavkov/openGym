@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The table under the chart: one row a day, its top set, effort as a small tag beside it
 // instead of "(RIR 3)" after every set (it wrapped on every row). The whole session is a tap
 // away in the exercise's history sheet.
@@ -9,9 +8,9 @@ import { tappable } from '../../solid/tappable.ts'
 import { setLabel } from '../../lib/history.ts'
 import { fmtNum, fmtDate } from '../../lib/format.ts'
 import { toScale, rirOf } from '../../lib/effort.ts'
-import { exerciseHistorySheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { exerciseHistorySheet } from '../../components/sheets/sheets-lazy.ts'
 import { withoutEffort } from './exercise-progress-model.ts'
-import type { ExerciseProgress } from './create-exercise-progress.solid.ts'
+import type { ExerciseProgress } from './create-exercise-progress.ts'
 
 export default function ExerciseDays(props: { x: ExerciseProgress; effortOn: boolean }) {
   const id = () => props.x.curEx() ?? ''

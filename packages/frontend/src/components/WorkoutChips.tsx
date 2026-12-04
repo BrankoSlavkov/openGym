@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The chip row at the top of a running workout, in Solid (migration-plan.md, E1; the React one,
 // WorkoutChips.tsx, went in E3b). One numbered chip per exercise, a
 // superset as one chip, filled in as far as its work sets are ticked; the current one wears the
@@ -10,7 +9,7 @@ import { createEffect, createMemo, For, Show } from 'solid-js'
 import type { WorkoutEntry } from '../lib/domain-types.ts'
 import { exerciseChips, type ExerciseChip } from '../lib/exercise-chips.ts'
 import { revealChip } from '../lib/reveal-chip.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import { chipClass, chipLabel, chipNames } from './workout-pieces/workout-chips-core.ts'
 
 export default function WorkoutChips(props: {

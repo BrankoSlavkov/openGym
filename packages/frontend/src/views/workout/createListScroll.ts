@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useListScroll (list-scroll.ts): the list opens at the current exercise, and the
 // chips light up the exercise at the top of the screen while it is open.
 import { createEffect, createMemo, createSignal, untrack } from 'solid-js'

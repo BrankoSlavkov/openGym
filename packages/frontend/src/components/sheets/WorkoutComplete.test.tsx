@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The last set checked: finish the workout, or close and keep going with a hint.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -11,7 +10,7 @@ vi.mock('./finish/finish-flow.ts', async (load) => ({
   ...(await load<typeof import('./finish/finish-flow.ts')>()),
   finishWorkout: finish,
 }))
-const { workoutCompleteSheet } = await import('./WorkoutComplete.solid.tsx')
+const { workoutCompleteSheet } = await import('./WorkoutComplete.tsx')
 
 const mounted: TestRoot[] = []
 beforeEach(() => {

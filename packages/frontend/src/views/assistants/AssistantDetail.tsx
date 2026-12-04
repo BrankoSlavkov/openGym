@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The open card of "Use your subscription" (migration-plan.md, C6; was inline in Assistants.tsx):
 // what the plan needs, three steps, the buttons, and a live status that turns green once the
 // assistant has signed in and used openGym.
@@ -7,8 +6,8 @@ import type { ApiToken } from '../../generated/models/index.ts'
 import type { ASSISTANTS } from '../../lib/assistants.ts'
 import { fmtAgo } from '../../lib/format.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
 import { x } from './assistants.styles.ts'
 import { openTab } from './open-tab.ts'
 

@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { componentStyles } from '../Trainer.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Trainer.styles.ts'
@@ -8,13 +7,13 @@ import { readGym, type GymOverview, type Person } from '../../components/trainer
 import { useUI } from '../../store/useUI.ts'
 import { todayISO } from '../../lib/format.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { loadGymOverview, setGymTrainer } from '../../data/trainer.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { Section, Row, Button, SearchField, TextField } from '../../components/ui.solid.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Avatar } from '../../components/trainer-member/Avatar.solid.tsx'
-import { FlagPill } from '../../components/trainer-member/FlagPill.solid.tsx'
-import { GymCodeSheet } from '../../components/trainer-sheets/GymCodeSheet.solid.tsx'
+import { loadGymOverview, setGymTrainer } from '../../data/trainer.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { Section, Row, Button, SearchField, TextField } from '../../components/ui.ts'
+import Icon from '../../components/Icon.tsx'
+import { Avatar } from '../../components/trainer-member/Avatar.tsx'
+import { FlagPill } from '../../components/trainer-member/FlagPill.tsx'
+import { GymCodeSheet } from '../../components/trainer-sheets/GymCodeSheet.tsx'
 import type { Openable } from './model.ts'
 import { metaLine } from './model.ts'
 
@@ -56,7 +55,7 @@ export function GymView(props: { gymId: string; openMember: (m: Openable) => voi
   )
   const openCode = () => {
     const gym = g()?.gym
-    if (gym) openSolidSheet((close) => <GymCodeSheet gym={gym} close={close} />)
+    if (gym) openSheet((close) => <GymCodeSheet gym={gym} close={close} />)
   }
   const addTrainer = () =>
     setGymTrainer({ gymId: props.gymId, user: add().trim(), on: true })

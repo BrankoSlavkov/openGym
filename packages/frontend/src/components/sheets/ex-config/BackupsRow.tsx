@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // Planned substitutes for this slot, in the routine editor's config sheet (migration-plan.md, B7):
 // what the swap sheet offers first when the machine is taken. The backups sheet is Solid too (B8).
 import { EXIDX } from '../../../lib/exercises.ts'
 import { exerciseNameFor } from '../../../lib/exercise-name.ts'
-import { Row } from '../../ui/list.solid.tsx'
-import { backupsSheet } from '../BackupsSheet.solid.tsx'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import { Row } from '../../ui/list.tsx'
+import { backupsSheet } from '../BackupsSheet.tsx'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 export default function BackupsRow(props: { m: ExConfigModel }) {
   const m = props.m

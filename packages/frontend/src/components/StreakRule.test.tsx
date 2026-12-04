@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Picking the freeze rule (components/StreakRule.jsx): the Settings sheet says "From now on" before
@@ -8,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, freshState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO, weekKey } from '../lib/format.ts'
-import { StreakRuleSheet } from './StreakRuleSheet.solid.tsx'
-import { StreakRuleWelcome } from './StreakRuleWelcome.solid.tsx'
+import { StreakRuleSheet } from './StreakRuleSheet.tsx'
+import { StreakRuleWelcome } from './StreakRuleWelcome.tsx'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 
 const mounted: TestRoot[] = []
-const mount = (node: SolidView) => {
+const mount = (node: TestView) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

@@ -1,7 +1,7 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -11,12 +11,119 @@ import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
+const clone = (
+  value: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(value))
 const SQUAT = '0043'
 
-let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null, sheetRoot: TestRoot | null, sheetContainer: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null,
+  container: HTMLElementTagNameMap['div'] | null,
+  sheetRoot: TestRoot | null,
+  sheetContainer: HTMLElementTagNameMap['div'] | null
 
-function mount(entry: { id: string; target: { sets: number; min: number; speed: number }|{ sets: number; reps: number }|{ sets: number; reps: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number; intensifier: { type: string; restSec: number } }; sets: { w: number; r: number; done: boolean }[]|{ min: number; speed: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]; planned?: { sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }; plan?: { kind: string }|{ kind: string } }, over = {}) {
+function mount(
+  entry: {
+    id: string
+    target:
+      | { sets: number; min: number; speed: number }
+      | { sets: number; reps: number }
+      | { sets: number; reps: number }
+      | { sets: number; reps: number; weight: number }
+      | { sets: number; reps: number; weight: number }
+      | { sets: number; reps: number; weight: number }
+      | { sets: number; reps: number; weight: number }
+      | { sets: number; reps: number; weight: number }
+      | { sets: number; reps: number; weight: number; intensifier: { type: string; restSec: number } }
+    sets:
+      | { w: number; r: number; done: boolean }[]
+      | { min: number; speed: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+      | { w: number; r: number; done: boolean }[]
+    planned?: { sets: number; reps: number; weight: number } | { sets: number; reps: number; weight: number }
+    plan?: { kind: string } | { kind: string }
+  },
+  over = {},
+) {
   const S = clone(DEF)
   S.unit = 'lb'
   Object.assign(S, over)
@@ -35,11 +142,7 @@ function mount(entry: { id: string; target: { sets: number; min: number; speed: 
   container = document.createElement('div')
   document.body.appendChild(container)
   root = mountRoot(container)
-  void interact(() =>
-    requiredTestValue(root).render(
-      workoutView(),
-    ),
-  )
+  void interact(() => requiredTestValue(root).render(workoutView()))
 }
 
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
@@ -49,7 +152,11 @@ const unfold = (c: HTMLDivElement) => {
   return c
 }
 function openMenu() {
-  void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).click())
+  void interact(() =>
+    requiredTestValue(
+      requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'),
+    ).click(),
+  )
   const sheet = useUI.getState().sheets.at(-1)
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
@@ -72,7 +179,7 @@ afterEach(() => {
 })
 
 // The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 describe('Focus workout view', () => {
   // beta 11-08: the band chips were on the set list only.
@@ -84,11 +191,15 @@ describe('Focus workout view', () => {
         bandEx: { [SQUAT]: true },
       },
     )
-    const chip = [...requiredTestValue(container).querySelectorAll<HTMLElement>('.focus-bands .chip.band')].find((b) => b.textContent.includes('Red'))
+    const chip = [...requiredTestValue(container).querySelectorAll<HTMLElement>('.focus-bands .chip.band')].find((b) =>
+      b.textContent.includes('Red'),
+    )
     expect(chip).toBeTruthy()
     expect(requiredTestValue(chip).textContent).toContain('Heavy')
     void interact(() => requiredTestValue(chip).click())
-    expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].bands).toEqual(['b-red'])
+    expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].bands).toEqual([
+      'b-red',
+    ])
   })
 
   // FocusView.css spaces the steppers and greys a finished set's numbers through .focus-set,
@@ -167,7 +278,7 @@ describe('Focus workout view', () => {
         { w: 95, r: 5, done: true },
       ],
     })
-    const pick = (label: string|undefined) => {
+    const pick = (label: string | undefined) => {
       const item = [...openMenu().querySelectorAll<HTMLElement>('.menu-item')].find(
         (el) => el.querySelector<HTMLElement>('.tt')?.textContent === label,
       )
@@ -182,7 +293,11 @@ describe('Focus workout view', () => {
     expect(sets()).toHaveLength(3)
     expect(requiredTestValue(sets())[2]).toMatchObject({ w: 95, r: 5, done: false })
     expect(requiredTestValue(container).querySelectorAll<HTMLButtonElement>('.focus-dots button')).toHaveLength(3)
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('.focus-dots button.active')).getAttribute('aria-label')).toBe('Set 3')
+    expect(
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('.focus-dots button.active'),
+      ).getAttribute('aria-label'),
+    ).toBe('Set 3')
     pick('Add warm-up set')
     expect(sets()).toHaveLength(4)
     expect(requiredTestValue(sets()).filter((row) => row.phase === 'warmup' || row.warmup)).toHaveLength(1)
@@ -200,7 +315,11 @@ describe('Focus workout view', () => {
       sets: [{ w: 95, r: 5, done: false }],
     })
 
-    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set menu"]')).click())
+    void interact(() =>
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set menu"]'),
+      ).click(),
+    )
     const sheet = useUI.getState().sheets.at(-1)
     sheetContainer = document.createElement('div')
     document.body.appendChild(sheetContainer)
@@ -211,7 +330,11 @@ describe('Focus workout view', () => {
     )
     void interact(() => requiredTestValue(item).click())
 
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].clusters)[0].restSec).toBe(7)
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].clusters,
+      )[0].restSec,
+    ).toBe(7)
   })
 })
 
@@ -220,21 +343,32 @@ describe('Focus workout view', () => {
 describe('Focus view cardio speed', () => {
   const BIKE = '2138' // stationary bike, cardio
   const bike = () => ({ id: BIKE, target: { sets: 1, min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] })
-  const cell = () => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).closest('.stp-w')
+  const cell = () =>
+    requiredTestValue(
+      requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]'),
+    ).closest('.stp-w')
   const stored = () => requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].speed
   const type = (value: string) => {
     const input = requiredTestValue(cell()).querySelector('input')
     interact(() => {
-      requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
+      requiredTestValue(
+        requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set,
+      ).call(input, value)
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
   }
 
   it('reads, steps and takes typing in mph for a profile in pounds, and stores km/h', () => {
     mount(bike())
-    expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe('Speed (mph)')
+    expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe(
+      'Speed (mph)',
+    )
     expect(requiredTestValue(requiredTestValue(cell()).querySelector('input')).value).toBe('4.97') // 8 km/h
-    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).click())
+    void interact(() =>
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]'),
+      ).click(),
+    )
     expect(stored()).toBe(8.8)
     type('6')
     expect(stored()).toBe(9.66)
@@ -242,13 +376,21 @@ describe('Focus view cardio speed', () => {
 
   it('follows a chosen unit over the weight unit, and leaves km/h as it was', () => {
     mount(bike(), { unit: 'kg', speedUnit: 'mph' })
-    expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe('Speed (mph)')
+    expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe(
+      'Speed (mph)',
+    )
     void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
     mount(bike(), { speedUnit: 'kmh' })
-    expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe('Speed (km/h)')
+    expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe(
+      'Speed (km/h)',
+    )
     expect(requiredTestValue(requiredTestValue(cell()).querySelector('input')).value).toBe('8')
-    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).click())
+    void interact(() =>
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]'),
+      ).click(),
+    )
     expect(stored()).toBe(8.5)
   })
 })

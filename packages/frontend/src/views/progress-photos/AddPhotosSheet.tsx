@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js'
-import { Button } from '../../components/ui.solid.ts'
-import DateField from '../../components/DateField.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import { Button } from '../../components/ui.ts'
+import DateField from '../../components/DateField.tsx'
+import Icon from '../../components/Icon.tsx'
 import { todayISO } from '../../lib/format.ts'
 import type { PhotoDate } from '../../lib/photo-date.ts'
 import { sx } from '../../solid/sx.ts'

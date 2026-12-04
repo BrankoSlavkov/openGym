@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The plate-loading sheet around the editors (their behaviour: sheets.plates/stack/ex-unit tests):
 // the exercise's name, the stack editor only where a stack can be, and Done.
@@ -9,7 +8,7 @@ import { EXIDX } from '../../lib/exercises.ts'
 import { exerciseNameFor } from '../../lib/exercise-name.ts'
 import { canHaveStack } from '../../lib/dumbbells.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { barWeightSheet } from './BarWeightSheet.solid.tsx'
+import { barWeightSheet } from './BarWeightSheet.tsx'
 import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const SQUAT = '0043'

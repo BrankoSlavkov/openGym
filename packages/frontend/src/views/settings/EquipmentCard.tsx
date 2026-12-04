@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -18,10 +17,10 @@ import {
   plateInventorySheet,
   dumbbellInventorySheet,
   barDefaultsSheet,
-} from '../../components/sheets/solid-sheets-lazy.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import { Section, Row, SelectRow, Switch } from '../../components/ui.solid.ts'
+} from '../../components/sheets/sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import Icon from '../../components/Icon.tsx'
+import { Section, Row, SelectRow, Switch } from '../../components/ui.ts'
 
 // Equipment profiles ("Home", "Gym", ...) — each an id/name/eq-list; the active one filters
 // the Library, exercise picker, and flags routine entries that need something outside it

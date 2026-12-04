@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // The account card at the top of the Settings root (migration-plan.md, D4; was in SettingsRoot.tsx):
 // who this is, and the one line that matters about it. Opens Settings → Account.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { DEMO } from '../../lib/demo.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { AvatarFace } from '../../components/avatar/AvatarFace.solid.tsx'
-import { PinnedBadges } from '../../components/ProfileBadges.solid.tsx'
-import { Section } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { AvatarFace } from '../../components/avatar/AvatarFace.tsx'
+import { PinnedBadges } from '../../components/ProfileBadges.tsx'
+import { Section } from '../../components/ui.ts'
 
 export default function SettingsAccountCard(props: { badges: boolean; onOpen: () => void }) {
   const name = useStore.select((s) => (s.user ? s.user.name || '' : null))

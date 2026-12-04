@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Structural balance (Solid): the roles of each template, overrides through the picker, the
 // weigh-in and anchor notes, and the demo profile.
@@ -11,13 +10,13 @@ import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vite
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { setNav } from '../lib/nav.ts'
-import StructuralBalance from './StructuralBalance.solid.tsx'
+import StructuralBalance from './StructuralBalance.tsx'
 import { buildDemoState } from '../lib/demoSeed.ts'
 import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 // The picker and the weigh-in sheet are Solid, loaded on first use; loaded ahead, they open in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const navSpy = vi.fn()
 

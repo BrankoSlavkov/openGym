@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The in-workout settings sheet in Solid (migration-plan.md, E1; the same cases as
 // WorkoutSettingsSheet.test.tsx): the rows people change at the gym, the same fields as Settings, this
@@ -25,11 +24,11 @@ import { useStore, type ProfileState } from '../store/useStore.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { loadSolidSheets, workoutSettingsSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, workoutSettingsSheet } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { WorkoutSettings } from './WorkoutSettingsSheet.solid.tsx'
+import { WorkoutSettings } from './WorkoutSettingsSheet.tsx'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 let host: HTMLDivElement, originalS: ProfileState | undefined, close: () => void

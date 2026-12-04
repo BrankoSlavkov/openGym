@@ -1,4 +1,4 @@
-// What the running workout screen works out from the session (ActiveWorkout.solid.tsx and its
+// What the running workout screen works out from the session (ActiveWorkout.tsx and its
 // parts), as plain functions with tests beside them: which layout, which exercise is current, a
 // superset's heading, whether there is volume to show, what the finish button says.
 import type { ActiveSession, AppState, SetRow } from '../../lib/domain-types.ts'
@@ -36,7 +36,9 @@ export function supersetTitle(entries: ActiveSession['entries'], u: number[]): s
   const circ = circuitOf(entries, u, { onTarget: true })
   if (circ) return m.name ? `${m.name} · ${circuitLine(circ)}` : circuitLine(circ)
   if (m.rest > 0) return `${m.name || 'Superset'} · back-to-back, ${fmtRest(m.rest)} rest after each round`
-  return m.name ? `${m.name} · do these back-to-back, rest when done` : 'Superset · do these back-to-back, rest when done'
+  return m.name
+    ? `${m.name} · do these back-to-back, rest when done`
+    : 'Superset · do these back-to-back, rest when done'
 }
 
 /**

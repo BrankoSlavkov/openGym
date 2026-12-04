@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo } from 'solid-js'
 import { fmtDate } from '../../lib/format.ts'
-import Icon from '../Icon.solid.tsx'
-import type { Photo } from './create-photo.solid.ts'
-import type { PhotoProps } from './create-photo.solid.ts'
-import { createPhoto } from './create-photo.solid.ts'
+import Icon from '../Icon.tsx'
+import type { Photo } from './create-photo.ts'
+import type { PhotoProps } from './create-photo.ts'
+import { createPhoto } from './create-photo.ts'
 
 export function Thumb(props: PhotoProps & { onOpen: (photo: Photo) => void }) {
   const photo = createPhoto(props)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A weekday trained separately (#908), on Home (migration-plan.md, C1): each of today's sessions gets
 // a row of its own, with its own Start and its own Done. Only while nothing runs; a running one is
 // the today row.
@@ -7,8 +6,8 @@ import { useStore } from '../../store/useStore.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import MiniBodyMap from '../../components/MiniBodyMap.tsx'
 import { startOrPreview } from '../../components/start/start-sheets.ts'
 import type { daySessionsStatus } from '../../lib/day-sessions.ts'
 

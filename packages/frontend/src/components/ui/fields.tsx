@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // Text inputs (Solid; the React ones are in ui.tsx). `ref` passes through to the input, so a caller
 // can focus it or read its value.
 import { omit, Show } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 type InputProps = Omit<ComponentProps<'input'>, 'class'> & { class?: string }
 type AreaProps = Omit<ComponentProps<'textarea'>, 'class'> & { class?: string }

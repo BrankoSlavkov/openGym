@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
-import BodyMap from '../../components/BodyMap.solid.tsx'
+import BodyMap from '../../components/BodyMap.tsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../../lib/muscles.ts'
 import type { Routine } from '../../lib/domain-types.ts'
 

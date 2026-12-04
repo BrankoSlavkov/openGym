@@ -1,6 +1,4 @@
-// The set menu's own sheets (set-menu-core.ts): the rest after one set, and its colour tag. Shared by
-// the React menu (set-sheets.tsx) and the Solid one (set-sheets.solid.tsx); each hands in its menu
-// sheets and how a tag's shape is drawn in front of its name.
+// Set-menu actions for adjusting rest and choosing the set's colour tag.
 import { supersetUnits, setSpanAt, type EffortKind } from '../../lib/history.ts'
 import { pyramidRestFor } from '../../lib/pyramid.ts'
 import { restSecFor, warmupRestSecFor, ownSetRest } from '../../lib/supersetFlow.ts'

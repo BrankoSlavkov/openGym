@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 // Plan → Programmes (#159), in Solid (migration-plan.md, C7b; was Programmes.tsx): the list, the
 // running one's controls and the starter programmes. A programme's own screen is
-// ProgrammeEdit.solid.tsx. The model is lib/programmes.ts; this screen only ever writes through it.
+// ProgrammeEdit.tsx. The model is lib/programmes.ts; this screen only ever writes through it.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { nav } from '../lib/nav.ts'
 import { starterProgrammeOptions, buildStarterProgramme } from '../lib/starter.ts'
 import { programmesOf, programmeStatus, newProgramme, saveProgramme } from '../lib/programmes.ts'
-import Icon from '../components/Icon.solid.tsx'
-import EmptyState from '../components/EmptyState.solid.tsx'
-import { Button, Row, Section } from '../components/ui.solid.ts'
-import type { ScreenProps } from '../shell/solid-views.ts'
-import RunningCard from './programmes/RunningCard.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import EmptyState from '../components/EmptyState.tsx'
+import { Button, Row, Section } from '../components/ui.ts'
+import type { ScreenProps } from '../shell/views.ts'
+import RunningCard from './programmes/RunningCard.tsx'
 import { STARTER_COPY } from './programmes/programme-text.ts'
 
 export default function Programmes(_props: Partial<ScreenProps>) {

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The intake's disclosure (migration-plan.md, C6; was Consent in CoachIntake.tsx): what leaves,
 // where to, who pays. Rendered from the same category list the payload is built from, so the promise
 // on screen cannot drift from what actually goes. The categories the server names replace the
@@ -8,9 +7,9 @@ import { useStore } from '../../store/useStore.ts'
 import { CATEGORY_TEXT } from '../../lib/coach.ts'
 import { sx } from '../../solid/sx.ts'
 import { ob } from '../../coach.styles.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
-import OptionalRows from '../../components/coach-sees/OptionalRows.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
+import OptionalRows from '../../components/coach-sees/OptionalRows.tsx'
 import { styles as x } from '../CoachIntake.styles.ts'
 import { whoLine, type DisclosureInfo } from './intake-model.ts'
 import { readDisclosure } from './plan-request.ts'

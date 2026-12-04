@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { api } from '../lib/api.ts'
 import type { CoachAdmin, ConnectAnswer, FoundServer, TestResult } from '../views/admin-coach/types.ts'
-import { getConfig } from './account.solid.ts'
-import { adminPost } from './admin.solid.ts'
-import { dataAction, dataQuery } from './session.solid.ts'
+import { getConfig } from './account.ts'
+import { adminPost } from './admin.ts'
+import { dataAction, dataQuery } from './session.ts'
 
 export const getCoachAdmin = dataQuery('/api/admin/coach', (signal) => api<CoachAdmin>('/api/admin/coach', { signal }))
 const status = [getCoachAdmin.key, getConfig.key]

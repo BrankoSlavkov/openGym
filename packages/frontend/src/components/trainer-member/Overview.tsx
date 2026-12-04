@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from '../TrainerMember.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerMember.styles.ts'
@@ -7,8 +6,8 @@ import type { JSX } from '@solidjs/web'
 import type { MemberDetail, WeekCount } from '../trainer-types.ts'
 import { fmtDate, fmtDaysAgo, fmtNum, todayISO } from '../../lib/format.ts'
 import { exName } from '../../lib/trainer-core.ts'
-import { FlagPill } from './FlagPill.solid.tsx'
-import { Spark } from './Spark.solid.tsx'
+import { FlagPill } from './FlagPill.tsx'
+import { Spark } from './Spark.tsx'
 
 // Sessions per week as bars, the last one this week. Numbers on top, so it reads without a legend.
 function WeekBars(props: { weeks: { week: string; sessions: number }[] }) {

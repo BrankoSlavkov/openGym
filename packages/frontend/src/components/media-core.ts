@@ -1,5 +1,5 @@
 // What the exercise picture decides, for the React Media (Media.tsx) and the Solid one
-// (Media.solid.tsx, Thumb.solid.tsx) alike (migration-plan.md, C2): your own media on a built-in,
+// (Media.tsx, Thumb.tsx) alike (migration-plan.md, C2): your own media on a built-in,
 // the YouTube cards under it, which animation source plays, what a failed load or a tap does, and the
 // clip autoplay. Framework-free; each side keeps its own state and calls these.
 import { gifSrc, isCustomEx, isVideoSrc, type ExerciseLike } from '../lib/exercises.ts'

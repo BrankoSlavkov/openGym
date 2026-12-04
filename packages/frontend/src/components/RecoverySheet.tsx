@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import type { RecoveryKind } from '../lib/domain-types.ts'
 
@@ -7,7 +6,7 @@ import { useUI } from '../store/useUI.ts'
 import { todayISO, uid } from '../lib/format.ts'
 import { NOTE_MAX } from '../lib/history.ts'
 import { createSheetKeyboard } from '../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import {
   RECOVERY_KINDS,
   RECOVERY_LABEL,
@@ -17,11 +16,11 @@ import {
   readRecovery,
   withRecovery,
 } from '../lib/recovery-sessions.ts'
-import DateField from './DateField.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button, Stepper } from './ui.solid.ts'
+import DateField from './DateField.tsx'
+import Icon from './Icon.tsx'
+import { Button, Stepper } from './ui.ts'
 
-import type { LogOptions } from './ActivitySheet.solid.tsx'
+import type { LogOptions } from './ActivitySheet.tsx'
 
 // Recovery sessions (lib/recovery-sessions.js): the sauna, the ice bath, the massage. Two taps:
 // what it was and how long, the day and a note if you like. Opened from History, a day in the
@@ -152,4 +151,4 @@ function RecoveryLog(props: LogOptions & { close: () => void }) {
 
 /** Log a new recovery session (on `day`, else today), or edit the one with `id`. */
 export const recoverySheet = ({ id = null, day = null }: LogOptions = {}) =>
-  openSolidSheet((close) => <RecoveryLog id={id} day={day} close={close} />)
+  openSheet((close) => <RecoveryLog id={id} day={day} close={close} />)

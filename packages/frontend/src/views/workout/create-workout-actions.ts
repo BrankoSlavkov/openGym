@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-// What the running workout screen does (ActiveWorkout.solid.tsx): the workout's plain functions
+// What the running workout screen does (ActiveWorkout.tsx): the workout's plain functions
 // (workout-edits.ts, set-toggle.ts, workout-nav.ts...) built over the session as it is, one memo
 // each, and the last of E2's primitives in their order: timed holds, reveal, keys, heartbeat. The
 // React screen rebuilt those functions every render and handed them on; here every callback reads
@@ -9,7 +8,7 @@ import { useUI } from '../../store/useUI.ts'
 import { nav } from '../../lib/nav.ts'
 import type { FocusProgress, LiveEntry, SetNumField, Side } from '../workout-block-types.ts'
 import { setToggles } from './set-toggle.ts'
-import { removeExerciseActions } from './remove-exercise.solid.ts'
+import { removeExerciseActions } from './remove-exercise.ts'
 import { progressionSettings } from './progression-settings.ts'
 import { exerciseRestMenu } from './exercise-rest-menu.ts'
 import { workoutMenu } from './workout-menu.ts'
@@ -18,11 +17,11 @@ import { workoutNav } from './workout-nav.ts'
 import { routineActions } from './routine-actions.ts'
 import { workoutEdits } from './workout-edits.ts'
 import { box } from './box.ts'
-import type { WorkoutState } from './create-workout-state.solid.ts'
-import { createTimedHolds } from './createTimedHolds.solid.ts'
-import { createRevealCur } from './createRevealCur.solid.ts'
-import { createWorkoutKeys } from './createWorkoutKeys.solid.ts'
-import { createPresenceHeartbeat } from './createPresenceHeartbeat.solid.ts'
+import type { WorkoutState } from './create-workout-state.ts'
+import { createTimedHolds } from './createTimedHolds.ts'
+import { createRevealCur } from './createRevealCur.ts'
+import { createWorkoutKeys } from './createWorkoutKeys.ts'
+import { createPresenceHeartbeat } from './createPresenceHeartbeat.ts'
 
 export function createWorkoutActions(w: WorkoutState) {
   const { A, S, update, editing, focusPointerEpoch, progressHighWater } = w

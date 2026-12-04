@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { describe, expect, it } from 'vite-plus/test'
-import { mocks, status, mount, tap, btn, host } from './admin-coach/admin-coach.test-util.solid.tsx'
+import { mocks, status, mount, tap, btn, host } from './admin-coach/admin-coach.test-util.tsx'
 
 describe('AdminCoach — what the card refuses to show', () => {
   it('a job log is rendered as counts and outcomes only — no payload, prompt or proposal field is read', async () => {

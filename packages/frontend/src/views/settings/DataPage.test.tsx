@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 /* Settings → Data with photos and videos (was Settings.media.test.tsx, React): the JSON export says it
    leaves them out, the zip export carries them, Import takes either, and "Reset everything" takes the
@@ -25,20 +24,20 @@ vi.mock('../../lib/api.ts', async (real) => ({
   ...(await real<typeof import('../../lib/api.ts')>()),
   api: (...a: Parameters<typeof mocks.api>) => mocks.api(...a),
 }))
-vi.mock('../../components/sheets/ConfirmSheet.solid.tsx', () => ({
+vi.mock('../../components/sheets/ConfirmSheet.tsx', () => ({
   confirmSheet: (...a: unknown[]) => mocks.confirmSheet(...a),
 }))
-vi.mock('../../components/sheets/solid-sheets-lazy.ts', () => ({
-  withSolidSheets: (run: (m: unknown) => void) => run({ menuSheet: mocks.menuSheet, confirmSheet: mocks.confirmSheet }),
+vi.mock('../../components/sheets/sheets-lazy.ts', () => ({
+  withSheets: (run: (m: unknown) => void) => run({ menuSheet: mocks.menuSheet, confirmSheet: mocks.confirmSheet }),
   reportSheet: vi.fn(),
   csvExportSheet: vi.fn(),
   deleteWorkoutsSheet: vi.fn(),
 }))
-vi.mock('../../data/settings.solid.ts', () => ({ forgetCoachData: () => mocks.forget() }))
+vi.mock('../../data/settings.ts', () => ({ forgetCoachData: () => mocks.forget() }))
 
 const { useStore } = await import('../../store/useStore.ts')
 const { useUI } = await import('../../store/useUI.ts')
-const { default: DataPage } = await import('./DataPage.solid.tsx')
+const { default: DataPage } = await import('./DataPage.tsx')
 
 const PHOTO = jpeg()
 let HASH: string, media: ReturnType<typeof createMediaStore>, host: HTMLDivElement, root: TestRoot

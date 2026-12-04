@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A search filtered by an equipment profile says how many matches the profile hid, so an exercise you
 // know exists doesn't just look missing, and one tap shows all equipment. In Solid (migration-plan.md,
 // C2; the React one went with the picker in B6). `count` is how many the search

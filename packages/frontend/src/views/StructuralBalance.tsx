@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Structural balance, in Solid (migration-plan.md, C5; was StructuralBalance.tsx): your lifts against
 // a published ratio table (lib/structuralBalance.ts does the sums), one row per role.
 import { createMemo, For, Show } from 'solid-js'
@@ -9,10 +8,10 @@ import { computeBalance, overrideKey, withOverride } from '../lib/structuralBala
 import { TEMPLATES, TEMPLATE_LIST, DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 import type { BalanceRole, BalanceTemplate } from '../lib/structuralBalance.ts'
 import type { Exercise } from '../lib/domain-types.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Segmented } from '../components/ui.solid.ts'
-import { exercisePicker } from '../components/sheets/solid-sheets-lazy.ts'
-import BalanceRow from './structural-balance/BalanceRow.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import { Segmented } from '../components/ui.ts'
+import { exercisePicker } from '../components/sheets/sheets-lazy.ts'
+import BalanceRow from './structural-balance/BalanceRow.tsx'
 
 // The ratio tables by id, for a lookup by a synced (so untrusted) string.
 const TEMPLATE_BY_ID: Record<string, BalanceTemplate | undefined> = TEMPLATES

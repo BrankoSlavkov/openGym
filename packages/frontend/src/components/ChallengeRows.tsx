@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, For, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { componentStyles, styles } from './Challenges.styles.ts'
@@ -7,7 +6,7 @@ import type { ChallengeProgress } from '../lib/challenges.ts'
 import { challengeTitle, challengeCount } from '../lib/challenge-copy.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { fmtDate, exerciseNameText } from '../lib/format.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 // An exercise's name as the app shows it, else the one saved with the workout.
 const exName = (id: string, saved: string | null) => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : saved || id)

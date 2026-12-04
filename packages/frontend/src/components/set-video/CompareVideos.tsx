@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Two dates side by side, newer first, in Solid (migration-plan.md, E1; was CompareVideos in
 // SetVideo.tsx): both muted and looping, one set of controls for both (restart together, 0.5x
 // together, play and pause together) so the same moment of the lift lines up.
@@ -6,11 +5,11 @@ import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from
 import { useStore } from '../../store/useStore.ts'
 import { fmtDate } from '../../lib/format.ts'
 import type { FormVideo } from '../../lib/set-videos.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles, styles } from '../SetVideo.styles.ts'
-import Icon from '../Icon.solid.tsx'
-import { createMediaUrl } from '../create-media-url.solid.ts'
+import Icon from '../Icon.tsx'
+import { createMediaUrl } from '../create-media-url.ts'
 import { compareMessage, itemLabel, mute, SPEEDS, speedText, stageRatio } from './set-video-core.ts'
 
 function CompareSide(props: { it: FormVideo; rate: number; label: string; onVideo: (el: HTMLVideoElement) => void }) {
@@ -137,5 +136,5 @@ export function CompareVideos(props: { pair: readonly FormVideo[]; exId: string;
 export function openCompare(pair: (FormVideo | undefined)[], exId: string) {
   const [a, b] = pair
   if (pair.length !== 2 || !a || !b) return
-  openSolidSheet((close) => <CompareVideos pair={[a, b]} exId={exId} close={close} />)
+  openSheet((close) => <CompareVideos pair={[a, b]} exId={exId} close={close} />)
 }

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
-import { createSharedFile } from './create-shared-file.solid.ts'
+import { createSharedFile } from './create-shared-file.ts'
 
 export default function Pic(props: { hash: string; size?: number }) {
   const url = createSharedFile(

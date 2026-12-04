@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The run is over: the score, how it compares with last time, the round times, and what the
 // stations could ask for next time (one tap writes that into the routine).
 import { createMemo, createSignal, For, Show } from 'solid-js'
@@ -9,8 +8,8 @@ import type { CircuitRun, CircuitRunResult } from '../../store/useCircuit.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import { compareResult, previousResult, stationSuggestions, nextProgram } from '../../lib/circuit.ts'
 import { circuitLine, resultLine, compareLine, fmtClock } from '../../lib/circuit-copy.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
 import { nameOf } from './player-model.ts'
 
 export default function Result(props: { S: AppState; run: CircuitRun; result: CircuitRunResult; close: () => void }) {

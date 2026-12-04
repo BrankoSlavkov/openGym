@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js'
 import { styles } from '../Measurements.styles.ts'
 import { useStore } from '../../store/useStore.ts'
@@ -12,10 +11,10 @@ import {
 } from '../../lib/measurements.ts'
 import type { CustomMeasurement, CustomMeasurementUnit, LengthUnit, MeasurementKey } from '../../lib/domain-types.ts'
 import { uid } from '../../lib/format.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button, Section, SelectRow, Switch, TextField } from '../../components/ui.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import Icon from '../../components/Icon.tsx'
+import { Button, Section, SelectRow, Switch, TextField } from '../../components/ui.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { sameMeasurementState, toast, unitOptions, update } from './measurement-view.ts'
 
@@ -266,5 +265,5 @@ function ManageMeasurements(props: { close: () => void }) {
 }
 
 export function manageMeasurementsSheet() {
-  return openSolidSheet((close) => <ManageMeasurements close={close} />)
+  return openSheet((close) => <ManageMeasurements close={close} />)
 }

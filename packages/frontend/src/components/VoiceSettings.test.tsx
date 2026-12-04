@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, interactAsync, mountRoot, type TestRoot, type SolidView } from '../test-mount.ts'
+import { interact, interactAsync, mountRoot, type TestRoot, type TestView } from '../test-mount.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { sheetNode } from './sheets/top-sheet.test-util.ts'
-import VoiceSettings from './VoiceSettings.solid.tsx'
+import VoiceSettings from './VoiceSettings.tsx'
 import { momentSummary } from './voice-settings/moment-summary.ts'
 import { micErrorText, recordType } from './voice-settings/recording-copy.ts'
 
@@ -48,7 +47,7 @@ afterEach(() => {
   }
 })
 
-const render = async (el: SolidView) => {
+const render = async (el: TestView) => {
   await interactAsync(async () => {
     root.render(el)
   })

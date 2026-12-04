@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One past session in the exercise history: its date and PR, the sets the way the rest of the app
 // labels them with a trophy on each record set, its volume and estimated 1RM, and the session's own
 // number at the end. migration-plan.md, B4.
@@ -9,8 +8,8 @@ import { fmtDate, fmtNum } from '../../../lib/format.ts'
 import { setLabel } from '../../../lib/history.ts'
 import type { RecordKind } from '../../../lib/set-records.ts'
 import { speedUnitOf } from '../../../lib/speed.ts'
-import Icon from '../../Icon.solid.tsx'
-import RecordBadge from '../../RecordBadge.solid.tsx'
+import Icon from '../../Icon.tsx'
+import RecordBadge from '../../RecordBadge.tsx'
 import { sessionTail } from './history-view.ts'
 
 export interface SessionRowProps {

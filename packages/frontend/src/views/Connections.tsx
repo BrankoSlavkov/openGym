@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 /* Settings → Connections (fork), in Solid (migration-plan.md, C5; was Connections.tsx): what your own
    server hands out to other programs. The calendar feed (a private ICS address of your plan), the API
    tokens for AI assistants over MCP, planners and scripts, and where the MCP server is explained.
    Nothing here brings data in: the fork logs everything by hand. Shown signed in only, since every
-   row needs your server. A lazy page of Settings (settings/settings-page-views.solid.ts). */
+   row needs your server. A lazy page of Settings (settings/settings-page-views.ts). */
 import { createEffect, createSignal, onCleanup, runWithOwner, Show } from 'solid-js'
 import { revalidate } from '@solidjs/router'
 import type { CalendarFeed } from '../generated/models/index.ts'
@@ -11,9 +10,9 @@ import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'
 import { nav } from '../lib/nav.ts'
 import { tokensOn } from '../lib/api-tokens-core.ts'
-import { getCalendar } from '../data/index.solid.ts'
-import { Section, Row } from '../components/ui.solid.ts'
-import { calendarFeedSheet } from '../components/CalendarFeedSheet.solid.tsx'
+import { getCalendar } from '../data/index.ts'
+import { Section, Row } from '../components/ui.ts'
+import { calendarFeedSheet } from '../components/CalendarFeedSheet.tsx'
 
 const MCP_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/mcp/README.md'
 

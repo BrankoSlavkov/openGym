@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // A Solid screen that threw (migration-plan.md, S8): the same last line of defence as the React
 // screens' ErrorBoundary (components/ErrorBoundary.tsx). Contained to its page, so the tab bar is
 // still a way out; the running workout, persisted, can be discarded when it is what keeps failing.
 import * as stylex from '@stylexjs/stylex'
 import { onSettled, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
-import Button from '../components/Button.solid.tsx'
-import Icon from '../components/Icon.solid.tsx'
+import Button from '../components/Button.tsx'
+import Icon from '../components/Icon.tsx'
 import { sx } from '../solid/sx.ts'
 
 const styles = stylex.create({

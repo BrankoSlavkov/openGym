@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -8,9 +7,9 @@ import { requiredTestValue } from '../test-required.ts'
 // tappable row that opens it, planned or not. The Coach, once a banner over the week, is the
 // last entry of the Plan menu.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Plan from './Plan.solid.tsx'
-import { dayAssignSheet } from '../components/sheets/solid-sheets-lazy.ts'
-import { menuSheet } from '../components/sheets/MenuSheet.solid.tsx'
+import Plan from './Plan.tsx'
+import { dayAssignSheet } from '../components/sheets/sheets-lazy.ts'
+import { menuSheet } from '../components/sheets/MenuSheet.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {
@@ -40,14 +39,14 @@ vi.mock('../store/useStore.ts', () => {
 })
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => mocks.nav?.(...a) }))
 vi.mock('../lib/coach.ts', () => ({ coachAvailable: () => mocks.coach }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printWholePlan: vi.fn(),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
 }))
-vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({
+vi.mock('../components/sheets/MenuSheet.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.tsx', async (orig) => ({
   ...(await orig<object>()),
   confirmSheet: vi.fn(),
 }))

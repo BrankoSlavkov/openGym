@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import PhotoCamera, { type CameraPhoto } from './PhotoCamera.solid.tsx'
-import { cameraError } from './photo-camera/create-camera-stream.solid.ts'
+import PhotoCamera, { type CameraPhoto } from './PhotoCamera.tsx'
+import { cameraError } from './photo-camera/create-camera-stream.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 

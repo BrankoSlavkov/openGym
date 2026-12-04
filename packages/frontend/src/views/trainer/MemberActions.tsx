@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { createMemo } from 'solid-js'
 import {
   readOps,
@@ -10,15 +9,15 @@ import {
 import { nav } from '../../lib/nav.ts'
 import { useUI } from '../../store/useUI.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { sendTrainerOps, dropTrainerMember } from '../../data/trainer.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import TrainerMember from '../../components/TrainerMember.solid.tsx'
-import { AssignSheet } from '../../components/trainer-sheets/AssignSheet.solid.tsx'
-import { CommentSheet } from '../../components/trainer-sheets/CommentSheet.solid.tsx'
-import { WeighSheet } from '../../components/trainer-sheets/WeighSheet.solid.tsx'
-import { WorkoutEditSheet } from '../../components/trainer-sheets/WorkoutEditSheet.solid.tsx'
-import { WorkoutAddSheet } from '../../components/trainer-sheets/WorkoutAddSheet.solid.tsx'
-import { MeasureSheet } from '../../components/trainer-sheets/MeasureSheet.solid.tsx'
+import { sendTrainerOps, dropTrainerMember } from '../../data/trainer.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import TrainerMember from '../../components/TrainerMember.tsx'
+import { AssignSheet } from '../../components/trainer-sheets/AssignSheet.tsx'
+import { CommentSheet } from '../../components/trainer-sheets/CommentSheet.tsx'
+import { WeighSheet } from '../../components/trainer-sheets/WeighSheet.tsx'
+import { WorkoutEditSheet } from '../../components/trainer-sheets/WorkoutEditSheet.tsx'
+import { WorkoutAddSheet } from '../../components/trainer-sheets/WorkoutAddSheet.tsx'
+import { MeasureSheet } from '../../components/trainer-sheets/MeasureSheet.tsx'
 
 // The exercises a member did lately, newest first: the quick picks when logging a workout for them.
 const recentIds = (d: MemberDetail) => [
@@ -79,26 +78,24 @@ export function MemberActions(props: {
   const comment = (workout: ProjectedWorkout) => {
     const member = props.d.member
     if (member && mine() && level('workouts') !== 'off')
-      openSolidSheet((close) => <CommentSheet member={member} workout={workout} close={close} done={props.reload} />)
+      openSheet((close) => <CommentSheet member={member} workout={workout} close={close} done={props.reload} />)
   }
   const assign = () => {
     const { member, levels = {} } = props.d
     if (member && mine() && writable('plans'))
-      openSolidSheet((close) => <AssignSheet members={[{ member, levels }]} close={close} done={props.reload} />)
+      openSheet((close) => <AssignSheet members={[{ member, levels }]} close={close} done={props.reload} />)
   }
   const weigh = () => {
     const { member, unit } = props.d
     const access = level('bodyweight')
     if (member && mine() && writable('bodyweight'))
-      openSolidSheet((close) => (
-        <WeighSheet member={member} unit={unit} level={access} close={close} done={props.reload} />
-      ))
+      openSheet((close) => <WeighSheet member={member} unit={unit} level={access} close={close} done={props.reload} />)
   }
   const edit = (workout: ProjectedWorkout) => {
     const { member, unit, customEx } = props.d
     const access = level('workouts')
     if (member && mine() && writable('workouts'))
-      openSolidSheet((close) => (
+      openSheet((close) => (
         <WorkoutEditSheet
           member={member}
           workout={workout}
@@ -115,7 +112,7 @@ export function MemberActions(props: {
     const access = level('workouts')
     if (!member || !mine() || !writable('workouts')) return
     const recent = recentIds(props.d)
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <WorkoutAddSheet
         member={member}
         recent={recent}
@@ -131,7 +128,7 @@ export function MemberActions(props: {
     const member = props.d.member
     const access = level('measurements')
     if (member && mine() && writable('measurements'))
-      openSolidSheet((close) => <MeasureSheet member={member} level={access} close={close} done={props.reload} />)
+      openSheet((close) => <MeasureSheet member={member} level={access} close={close} done={props.reload} />)
   }
   return (
     <TrainerMember

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Skill ladders (lib/ladders.ts), in Solid (migration-plan.md, E1; the React Ladders.tsx is gone):
 // bodyweight chains from easier to harder. Exercises → Ladders lists each one with the rungs you
 // reached, and Train it puts the next rung into a routine on the Skill ladder rule
@@ -7,13 +6,13 @@
 import { createMemo, For } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { allLadders, type LadderDef } from '../../lib/ladders.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import LadderCard from './LadderCard.solid.tsx'
-import LadderEditor from './LadderEditor.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import LadderCard from './LadderCard.tsx'
+import LadderEditor from './LadderEditor.tsx'
 import { ladderKey } from './ladders-core.ts'
 
-const edit = (l: LadderDef | null) => openSolidSheet((close) => <LadderEditor ladder={l} close={close} />)
+const edit = (l: LadderDef | null) => openSheet((close) => <LadderEditor ladder={l} close={close} />)
 
 function LaddersSheet() {
   const own = useStore.select((s) => s.S.ladders)
@@ -35,4 +34,4 @@ function LaddersSheet() {
   )
 }
 
-export const laddersSheet = () => openSolidSheet(() => <LaddersSheet />)
+export const laddersSheet = () => openSheet(() => <LaddersSheet />)

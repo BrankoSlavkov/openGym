@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-// The List and Compact layouts (ActiveWorkout.solid.tsx): every exercise of the session, one under
+// The List and Compact layouts (ActiveWorkout.tsx): every exercise of the session, one under
 // another. Units are keyed by their entry indexes, as React's were.
 import { For, Show, createMemo, onCleanup, untrack } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
@@ -7,12 +6,12 @@ import { styles } from '../Workout.styles.ts'
 import { exOr } from '../../lib/exercises.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import CircuitCard from '../../components/CircuitCard.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import CircuitCard from '../../components/CircuitCard.tsx'
+import Icon from '../../components/Icon.tsx'
 import type { BlockCallbacks } from '../workout-block-types.ts'
-import ExerciseBlock from './ExerciseBlock.solid.tsx'
-import SupersetCard from './SupersetCard.solid.tsx'
-import type { WorkoutState } from './create-workout-state.solid.ts'
+import ExerciseBlock from './ExerciseBlock.tsx'
+import SupersetCard from './SupersetCard.tsx'
+import type { WorkoutState } from './create-workout-state.ts'
 import { supersetTitle } from './workout-screen-core.ts'
 
 export interface WorkoutListProps {
@@ -110,9 +109,7 @@ function ListUnit(props: { list: WorkoutListProps; u: number[]; ui: number }) {
                 dense={w().dense()}
                 listed
                 onPairPrev={head() > 0 ? () => props.list.pairAt(head() - 1, head()) : null}
-                onPairNext={
-                  head() < w().entries().length - 1 ? () => props.list.pairAt(head(), head() + 1) : null
-                }
+                onPairNext={head() < w().entries().length - 1 ? () => props.list.pairAt(head(), head() + 1) : null}
               />
             }
           >

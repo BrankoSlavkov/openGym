@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
@@ -6,10 +5,10 @@ import { requiredTestValue } from './test-required.ts'
 // but never listed, and supersets were not shown at all. Discord 'Improvement ideas': an exercise
 // opens its own history from here, and the workout can be copied as text.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { workoutDetailSheet } from './sheets.tsx'
+import { workoutDetailSheet } from './sheets.ts'
 import { EXDB } from './lib/exercises-data.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
@@ -17,11 +16,88 @@ import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.
 const lifts = EXDB.filter((e) => e.bp !== 'cardio' && e.eq === 'barbell')
   .slice(0, 3)
   .map((e) => e.id)
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
 
 // The exercise detail and history sheets open from the lazy Solid chunk (B4).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
@@ -174,7 +250,9 @@ describe('workout detail', () => {
     const host = mountTopSheet()
     const note = host.querySelector('textarea')
     interact(() => {
-      requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(note).constructor.prototype, 'value')).set).call(note, 'Good day')
+      requiredTestValue(
+        requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(note).constructor.prototype, 'value')).set,
+      ).call(note, 'Good day')
       requiredTestValue(note).dispatchEvent(new Event('input', { bubbles: true }))
     })
     const option = workoutOption(host, 'Copy as text')
@@ -292,7 +370,9 @@ describe('workout detail: time per exercise', () => {
 
   it('shows none for a workout without tick times', () => {
     workoutDetailSheet(workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(100, 5)] }]))
-    expect(requiredTestValue(mountTopSheet().querySelector<HTMLElement>('.wd-ex .grow')).textContent).not.toContain('min')
+    expect(requiredTestValue(mountTopSheet().querySelector<HTMLElement>('.wd-ex .grow')).textContent).not.toContain(
+      'min',
+    )
   })
 })
 
@@ -343,6 +423,8 @@ describe('workout detail: one options row instead of a column of buttons', () =>
       ['Share with a friend', 'Share as image', 'Copy as text', 'Save as PDF', 'Export as .fit file'],
       ['Delete workout'],
     ])
-    expect(requiredTestValue(menu.querySelector<HTMLElement>('.menu-item.danger .tt')).textContent).toBe('Delete workout')
+    expect(requiredTestValue(menu.querySelector<HTMLElement>('.menu-item.danger .tt')).textContent).toBe(
+      'Delete workout',
+    )
   })
 })

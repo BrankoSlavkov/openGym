@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A saved workout's circuits (history detail, the finish summary), in Solid (migration-plan.md, A4;
 // the React CircuitResults in CircuitCard.tsx went in E3b): what each one scored, its
 // round times, and how that compares with the same circuit the time before.
@@ -8,7 +7,7 @@ import { styles } from './CircuitCard.styles.ts'
 import { useStore } from '../store/useStore.ts'
 import type { Workout } from '../lib/domain-types.ts'
 import { circuitResultsView } from './circuit-card-model.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export default function CircuitResults(props: { w: Workout }) {
   const workouts = useStore.select((s) => s.S.workouts)

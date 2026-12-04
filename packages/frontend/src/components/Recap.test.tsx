@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Your week / Your month: the Home card on the first day of a week, its sheet, and the ×.
 import type { JSX } from '@solidjs/web'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { RecapHomeCard } from './Recap.solid.tsx'
-import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { RecapHomeCard } from './Recap.tsx'
+import { loadSheets } from './sheets/sheets-lazy.ts'
 import { mountTopSheet } from './sheets/top-sheet.test-util.ts'
 import type { Workout } from '../lib/domain-types.ts'
 import { $, must } from '../test-dom.test-util.ts'
@@ -16,7 +15,7 @@ vi.mock('../lib/report-print.ts', () => ({ printReport: vi.fn() }))
 const { printReport } = await import('../lib/report-print.ts')
 const BENCH = '0025'
 const mounted: TestRoot[] = []
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 const render = (el: () => JSX.Element) => {
   const host = document.createElement('div')
   document.body.appendChild(host)

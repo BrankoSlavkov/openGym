@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 

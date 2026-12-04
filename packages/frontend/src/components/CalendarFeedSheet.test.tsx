@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Connections → Calendar feed: off it offers the link, on it shows and copies it,
 // changes what it shows without a new address, and a new link or Turn off asks first.
@@ -10,7 +9,7 @@ import { useUI } from '../store/useUI.ts'
 import { mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 type Feed = { on: boolean; done?: boolean; url?: string }
-type Confirm = Parameters<typeof import('./sheets/ConfirmSheet.solid.tsx').confirmSheet>[0]
+type Confirm = Parameters<typeof import('./sheets/ConfirmSheet.tsx').confirmSheet>[0]
 const mocks = vi.hoisted(() => ({
   feed: { on: false } as Feed,
   calls: [] as [string, unknown][],
@@ -36,7 +35,7 @@ vi.mock('../lib/api.ts', async (importOriginal) => ({
     return mocks.feed
   }),
 }))
-vi.mock('./sheets/ConfirmSheet.solid.tsx', () => ({
+vi.mock('./sheets/ConfirmSheet.tsx', () => ({
   confirmSheet: (o: Confirm) => {
     mocks.confirm = o
   },
@@ -48,7 +47,7 @@ vi.mock('../lib/clipboard.ts', () => ({
   },
 }))
 
-const { calendarFeedSheet } = await import('./CalendarFeedSheet.solid.tsx')
+const { calendarFeedSheet } = await import('./CalendarFeedSheet.tsx')
 const mounted: TestRoot[] = []
 let host: HTMLDivElement
 const btn = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // "Your form videos" of an exercise, in Solid (migration-plan.md, E1; moved from SetVideo.test.tsx):
 // newest first, one played in a sheet with Remove, two dates side by side, nothing without videos,
@@ -12,8 +11,8 @@ import { requiredTestValue } from '../../test-required.ts'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { buttonIn, mountTopSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
-import { CompareVideos } from './CompareVideos.solid.tsx'
-import FormVideosSection from './FormVideosSection.solid.tsx'
+import { CompareVideos } from './CompareVideos.tsx'
+import FormVideosSection from './FormVideosSection.tsx'
 import { memoryMedia, settle, video } from './set-video.test-util.ts'
 
 const mounted: TestRoot[] = []

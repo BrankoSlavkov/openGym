@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
-import { Switch } from '../../components/ui.solid.ts'
+import { Switch } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm, pill } from '../Admin.styles.ts'
 import type { CapKey, CoachAdmin, CoachProvider, FoundServer, Patch, TestResult } from './types.ts'
-import ProviderStep from './ProviderStep.solid.tsx'
-import EndpointStep from './EndpointStep.solid.tsx'
-import CredentialStep from './CredentialStep.solid.tsx'
-import ModelStep from './ModelStep.solid.tsx'
-import TestStep from './TestStep.solid.tsx'
-import AdvancedFold from './AdvancedFold.solid.tsx'
-import ActivityFold from './ActivityFold.solid.tsx'
+import ProviderStep from './ProviderStep.tsx'
+import EndpointStep from './EndpointStep.tsx'
+import CredentialStep from './CredentialStep.tsx'
+import ModelStep from './ModelStep.tsx'
+import TestStep from './TestStep.tsx'
+import AdvancedFold from './AdvancedFold.tsx'
+import ActivityFold from './ActivityFold.tsx'
 interface WizardProps {
   d: CoachAdmin
   busy: boolean

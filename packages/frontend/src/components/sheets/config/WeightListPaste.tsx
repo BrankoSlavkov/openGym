@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // Several weights in one go (#926), in Solid (migration-plan.md, B3): typed one per line, or pasted
 // from a list or a sheet, comma or space separated (lib/dumbbells.ts parseWeightList). Folded away
 // behind one button until wanted, so the single field stays the simple way in. The steps are in
 // weight-list-core.ts.
 import { createSignal, onSettled, Show } from 'solid-js'
 import type { WeightUnit } from '../../../lib/domain-types.ts'
-import Button from '../../Button.solid.tsx'
+import Button from '../../Button.tsx'
 import { toast } from '../shared/store.ts'
 import { pastedWeights } from './weight-list-core.ts'
 

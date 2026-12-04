@@ -5,20 +5,20 @@ import { requiredTestValue } from '../../test-required.ts'
 // and speed, the same Stepper the workout rows use, and save it on the slot.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXIDX, type MissingExercise } from '../../lib/exercises.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
-import type { CustomExercise,CatalogueExercise,EntryTarget } from '../../lib/domain-types.ts'
+import { exConfigSheet } from '../../sheets.ts'
+import type { CustomExercise, CatalogueExercise, EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const TREADMILL = '2259' // walking on treadmill
 const BIKE = '2138' // stationary bike run v. 3
 const mounted: TestRoot[] = []
-function open(ex: CustomExercise|CatalogueExercise|MissingExercise, existing?: EntryTarget) {
+function open(ex: CustomExercise | CatalogueExercise | MissingExercise, existing?: EntryTarget) {
   useStore.setState({ S: structuredClone(DEF), user: null })
   const onSave = vi.fn()
   exConfigSheet(ex, existing, onSave, null, null)
@@ -29,17 +29,21 @@ function open(ex: CustomExercise|CatalogueExercise|MissingExercise, existing?: E
   mounted.push(root)
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   const labels = () => [...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent.trim())
-  const field = (label: string|undefined) =>
+  const field = (label: string | undefined) =>
     [...host.querySelectorAll<HTMLElement>('.stp-w')]
       .find((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
       ?.querySelector<HTMLInputElement>('input.num')
   const type = (el: HTMLInputElement | null | undefined, value: string) =>
     interact(() => {
-      requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+      requiredTestValue(
+        requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+      ).call(el, value)
       requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
     })
   const save = () =>
-    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() =>
+      requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click(),
+    )
   return { labels, field, type, save, onSave }
 }
 

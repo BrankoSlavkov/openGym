@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import * as api from '../generated/fetch.ts'
 import type { SharingConnectBody, SharingUpdateBody } from '../generated/models/index.ts'
 import { todayISO } from '../lib/format.ts'
-import { dataAction, dataQuery, readFresh } from './session.solid.ts'
+import { dataAction, dataQuery, readFresh } from './session.ts'
 
 export const getSharing = dataQuery('/api/sharing/overview', (signal) => api.sharingOverview({ signal }))
 export const getSharingLog = dataQuery('/api/sharing/log', (signal, before?: number | null) =>

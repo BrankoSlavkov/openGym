@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createSignal, flush } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
 import { box } from './box.ts'
-import { createWorkoutKeys } from './createWorkoutKeys.solid.ts'
+import { createWorkoutKeys } from './createWorkoutKeys.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 import { entry, startSession } from './workout-hooks.test-util.ts'
 

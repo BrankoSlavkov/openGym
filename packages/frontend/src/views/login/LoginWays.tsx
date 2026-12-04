@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
-// The ways in below the provider's button on the usual sign-in screen (views/Login.solid.tsx,
+// The ways in below the provider's button on the usual sign-in screen (views/Login.tsx,
 // migration-plan.md, A5): passkeys where this browser makes them, else a password where the instance
 // takes one, else a plain word on why there is no way in from here.
 import { Match, Show, Switch } from 'solid-js'
 import { webauthnOK } from '../../lib/api.ts'
-import Button from '../../components/Button.solid.tsx'
-import { openLostAccess } from '../../components/LostAccess.solid.tsx'
-import { openPasswordSignIn } from '../../components/password/PasswordSignInSheet.solid.tsx'
+import Button from '../../components/Button.tsx'
+import { openLostAccess } from '../../components/LostAccess.tsx'
+import { openPasswordSignIn } from '../../components/password/PasswordSignInSheet.tsx'
 import { openDeviceLinkRedeem } from '../../components/passkeys/device-link-redeem.ts'
 import { passkeySignIn } from './login-actions.ts'
-import { openRegister } from './RegisterSheet.solid.tsx'
+import { openRegister } from './RegisterSheet.tsx'
 
 export function LoginWays(props: { sso: boolean; pwOn: boolean; canGuest: boolean }) {
   return (

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A set's own form video in Solid (migration-plan.md, E1; the same cases as SetVideo.test.tsx): the
 // sheet that films it (the camera or the phone's videos, the caps of the server in force, where it
@@ -18,8 +17,8 @@ import { requiredTestValue } from '../../test-required.ts'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { mountTopSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
-import { filmSetSheet } from './FilmSetSheet.solid.tsx'
-import FormVideoPlayer from './FormVideoPlayer.solid.tsx'
+import { filmSetSheet } from './FilmSetSheet.tsx'
+import FormVideoPlayer from './FormVideoPlayer.tsx'
 import { CAPS, choose, hex, mediaError, memoryMedia, settle, video } from './set-video.test-util.ts'
 
 const mounted: TestRoot[] = []

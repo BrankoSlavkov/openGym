@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Settings screen in Solid (migration-plan.md, D4): the route (an unknown or hidden page goes back
 // to the root, a search hit's row comes from the history entry), the root (account card, page rows
@@ -6,8 +5,8 @@
 // store edits, a page that throws contained under its back button). settings-pages.test.tsx has
 // the pages' rows and the flash.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Settings from './Settings.solid.tsx'
-import SettingsScreen from './settings/SettingsScreen.solid.tsx'
+import Settings from './Settings.tsx'
+import SettingsScreen from './settings/SettingsScreen.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { setNav } from '../lib/nav.ts'
@@ -21,7 +20,7 @@ vi.mock('../lib/api.ts', async (importOriginal) => ({
   api: vi.fn(async () => ({})),
 }))
 // A page that throws, for the containment case.
-vi.mock('./ApiTokens.solid.tsx', () => ({
+vi.mock('./ApiTokens.tsx', () => ({
   default: () => {
     throw new Error('boom')
   },

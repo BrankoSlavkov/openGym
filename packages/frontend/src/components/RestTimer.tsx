@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One bar, two meanings: the rest countdown between sets, and the work countdown during a timed set
 // (issue #16), plus the count-in before a hold that starts by itself (migration-plan.md, A4; was
 // RestTimer.tsx). They are mutually exclusive by construction (startWork() stops any running rest),
@@ -10,9 +9,9 @@
 // width: a scaled bar is the compositor's alone, a width transition lays the page out every frame.
 import { createEffect, Match, Switch } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
-import CountInBar from './rest-timer/CountInBar.solid.tsx'
-import WorkBar from './rest-timer/WorkBar.solid.tsx'
-import RestBar from './rest-timer/RestBar.solid.tsx'
+import CountInBar from './rest-timer/CountInBar.tsx'
+import WorkBar from './rest-timer/WorkBar.tsx'
+import RestBar from './rest-timer/RestBar.tsx'
 
 export { applyRestLeft } from './rest-timer/rest-left.ts'
 

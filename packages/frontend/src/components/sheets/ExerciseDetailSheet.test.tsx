@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The exercise detail sheet: the star (issue #6), the tags (#359), a long name, what a dumbbell
 // weight means (#474), and a custom exercise stored without its flag (#378 / #358) still offering
@@ -10,7 +9,7 @@ import type { CustomExercise } from '../../lib/domain-types.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { exerciseDetailSheet } from './ExerciseDetailSheet.solid.tsx'
+import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
 import { detailTags } from './detail/detail-tags.ts'
 import { buttonIn, mountAnySheet, unmountAll } from './top-sheet.test-util.ts'
 

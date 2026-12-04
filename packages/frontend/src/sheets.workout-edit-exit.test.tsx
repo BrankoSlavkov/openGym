@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Closing the editor of a saved workout: a save prompt still open after the editor already
 // closed (a route exit racing the first Save) must not offer to delete the workout it saved.
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exitWorkoutEdit, saveWorkoutEdits } from './sheets.tsx'
+import { exitWorkoutEdit, saveWorkoutEdits } from './sheets.ts'
 import { setNav } from './lib/nav.ts'
 import { EXDB } from './lib/exercises.ts'
 import { editCompletedSession } from './lib/session-edit.ts'
@@ -37,13 +36,13 @@ function renderTop() {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
-
+const button = (host: HTMLDivElement, label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 describe('closing the saved-workout editor', () => {
-  let navigated: (string|number)[]
+  let navigated: (string | number)[]
   beforeEach(() => {
     navigated = []
     setNav((to) => {

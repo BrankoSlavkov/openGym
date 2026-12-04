@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // #284: "I forgot to check in, so it appears later in the history as a missed day." A planned day
 // in the past with nothing logged offers to log it, from the week strip and the calendar (both
 // open the day sheet), and what gets logged is built like any session of that plan.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
-import { finishWorkout } from '../../sheets.tsx'
-import { logPastWorkoutSheet } from './LogPastWorkout.solid.tsx'
+import { dayOverrideSheet } from './DayOverrideSheet.tsx'
+import { finishWorkout } from '../../sheets.ts'
+import { logPastWorkoutSheet } from './LogPastWorkout.tsx'
 import { markAllSetsDone } from '../../lib/backfill.ts'
 import { EXDB } from '../../lib/exercises-data.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
@@ -18,14 +17,92 @@ import { mountAnySheet } from './top-sheet.test-util.ts'
 
 const BENCH = '0025'
 const ROW = requiredTestValue(EXDB.find((e) => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell')).id
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
 const mountTopSheet = () => mountAnySheet(mounted)
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 // Mounted before the click's own interact(): a render nested inside it lands only once it is over.
-function tapInTopSheet(text: string|undefined) {
+function tapInTopSheet(text: string | undefined) {
   const target = button(mountTopSheet(), requiredTestValue(text))
   expect(target, text).toBeTruthy()
   interact(() => {
@@ -54,9 +131,8 @@ function install(extra = {}) {
   useStore.setState({ S: st, user: null })
 }
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   // Wednesday 16 September 2026, midday.
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -139,7 +215,11 @@ describe('logging a missed planned day', () => {
     expect(w).toMatchObject({ d: '2026-09-14', routineIds: ['A', 'B'] })
     // Nothing logged before it: every loaded lift in it leads, and gets its badge the way Save in
     // the editor would give it one (QA 1.3.9 — a backfilled finish used to award none).
-    expect(w.prs).toEqual(requiredTestValue(w.entries).filter((e) => requiredTestValue(e.sets).some((x) => requiredTestValue(x.w) > 0)).map((e) => e.id))
+    expect(w.prs).toEqual(
+      requiredTestValue(w.entries)
+        .filter((e) => requiredTestValue(e.sets).some((x) => requiredTestValue(x.w) > 0))
+        .map((e) => e.id),
+    )
     expect(new Date(requiredTestValue(w.start)).getHours()).toBe(18)
     expect(requiredTestValue(w.entries).map((e) => [e.rid, requiredTestValue(e.sets).every((s) => s.done)])).toEqual([
       ['A', true],
@@ -178,7 +258,11 @@ describe('logging a missed planned day', () => {
     tapInTopSheet('Log this workout')
     tapInTopSheet('Continue')
     const bench = requiredTestValue(S().active).entries.find((e) => e.id === BENCH)
-    expect(requiredTestValue(requiredTestValue(bench).sets).filter((s) => s.phase !== 'warmup').map((s) => s.w)).toEqual([52.5, 52.5])
+    expect(
+      requiredTestValue(requiredTestValue(bench).sets)
+        .filter((s) => s.phase !== 'warmup')
+        .map((s) => s.w),
+    ).toEqual([52.5, 52.5])
     expect(requiredTestValue(requiredTestValue(bench).target).weight).toBe(52.5)
   })
 
@@ -224,7 +308,9 @@ describe('badges on a workout logged into the past', () => {
     interact(() => {
       useStore.getState().update((s) => {
         requiredTestValue(s.active).entries = markAllSetsDone(requiredTestValue(s.active).entries).map((e) =>
-          e.id === BENCH ? { ...e, sets: requiredTestValue(e.sets).map((x) => (x.phase === 'warmup' ? x : { ...x, w: 60 })) } : e,
+          e.id === BENCH
+            ? { ...e, sets: requiredTestValue(e.sets).map((x) => (x.phase === 'warmup' ? x : { ...x, w: 60 })) }
+            : e,
         )
       })
     })

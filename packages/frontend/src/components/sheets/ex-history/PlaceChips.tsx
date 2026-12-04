@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // An exercise kept per gym (#988) can show one gym or brand at a time, or all of them: the chips
 // above the history's curve. migration-plan.md, B4.
 import { For } from 'solid-js'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 
 export default function PlaceChips(props: {
   places: { key: string; label: string }[]

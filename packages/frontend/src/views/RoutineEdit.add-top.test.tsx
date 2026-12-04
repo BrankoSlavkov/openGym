@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // v1.3.11: "Add exercise" heads the routine's exercise list. Under the last exercise it had to be
 // scrolled to on every long routine before anything could be added. Both ways of adding still
@@ -8,12 +7,12 @@ import { requiredTestValue } from '../test-required.ts'
 
 const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import { DEF, useStore } from '../store/useStore.ts'
 import { EXIDX } from '../lib/exercises.ts'

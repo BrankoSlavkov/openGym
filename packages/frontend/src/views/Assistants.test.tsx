@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Use your subscription (sub-connect-146), in Solid: the address to paste, the three assistants, the
 // live "Connected via Claude" once the connector has used its token, disconnecting, and the honest
@@ -6,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
-import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.solid.tsx'
+import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.tsx'
 
 const mocks = vi.hoisted(() => ({
   calls: [] as [string, unknown][],
@@ -24,13 +23,13 @@ vi.mock('../lib/api.ts', () => ({
   remoteAuth: () => null,
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', () => ({
+vi.mock('../components/sheets/ConfirmSheet.tsx', () => ({
   confirmSheet: (o: ConfirmOptions) => {
     mocks.confirm = o
   },
 }))
 
-const { default: Assistants } = await import('./Assistants.solid.tsx')
+const { default: Assistants } = await import('./Assistants.tsx')
 const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')
 const { useStore } = await import('../store/useStore.ts')
 const { useUI } = await import('../store/useUI.ts')

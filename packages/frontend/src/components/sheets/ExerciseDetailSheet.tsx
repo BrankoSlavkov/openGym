@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // An exercise's own page: picture, tags, what you did best, the settings that belong to the exercise,
 // the estimated 1RM, the steps, and what makes it go away (migration-plan.md, B4; was
 // ExerciseDetailSheet.tsx).
@@ -11,26 +10,26 @@ import { descFor, instrFor } from '../../lib/exercise-details.ts'
 import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'
 import { youtubeSearchUrl } from '../../lib/youtube.ts'
 import { createExerciseDetails } from '../../primitives/create-exercise-details.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../../sheets.styles.ts'
-import Button from '../Button.solid.tsx'
-import CommunityBits from '../CommunityBits.solid.tsx'
-import Media from '../Media.solid.tsx'
-import { addToRoutineSheet } from './AddToRoutineSheet.solid.tsx'
-import DetailBest from './detail/DetailBest.solid.tsx'
-import DetailEnd from './detail/DetailEnd.solid.tsx'
-import DetailSettings from './detail/DetailSettings.solid.tsx'
-import DetailTags from './detail/DetailTags.solid.tsx'
-import FavButton from './detail/FavButton.solid.tsx'
-import OneRM from './detail/OneRM.solid.tsx'
-import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
-import { customExSheet } from './CustomExSheet.solid.tsx'
-import FormVideosSection from '../set-video/FormVideosSection.solid.tsx'
-import ExerciseAliasesEditor from '../ExerciseAliases.solid.tsx'
-import OwnExerciseMedia from '../OwnExerciseMedia.solid.tsx'
+import Button from '../Button.tsx'
+import CommunityBits from '../CommunityBits.tsx'
+import Media from '../Media.tsx'
+import { addToRoutineSheet } from './AddToRoutineSheet.tsx'
+import DetailBest from './detail/DetailBest.tsx'
+import DetailEnd from './detail/DetailEnd.tsx'
+import DetailSettings from './detail/DetailSettings.tsx'
+import DetailTags from './detail/DetailTags.tsx'
+import FavButton from './detail/FavButton.tsx'
+import OneRM from './detail/OneRM.tsx'
+import { exerciseHistorySheet } from './ExerciseHistorySheet.tsx'
+import { customExSheet } from './CustomExSheet.tsx'
+import FormVideosSection from '../set-video/FormVideosSection.tsx'
+import ExerciseAliasesEditor from '../ExerciseAliases.tsx'
+import OwnExerciseMedia from '../OwnExerciseMedia.tsx'
 import { openExternal } from '../custom-media-core.ts'
-import { StrengthLevelBlock } from '../StrengthLevel.solid.tsx'
+import { StrengthLevelBlock } from '../StrengthLevel.tsx'
 import { type Ex, ownEx } from './shared/store.ts'
 
 function ExerciseDetail(props: { ex: Ex; close: () => void }) {
@@ -56,7 +55,7 @@ function ExerciseDetail(props: { ex: Ex; close: () => void }) {
       <DetailTags ex={props.ex} />
       <ExerciseAliasesEditor ex={props.ex} />
       {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
-        or beside it, private to your account (components/OwnExerciseMedia.solid.tsx). */}
+        or beside it, private to your account (components/OwnExerciseMedia.tsx). */}
       <OwnExerciseMedia ex={props.ex} />
       <Show when={desc()}>
         <div class="exnote">{desc()}</div>
@@ -116,4 +115,4 @@ function ExerciseDetail(props: { ex: Ex; close: () => void }) {
   )
 }
 
-export const exerciseDetailSheet = (ex: Ex) => openSolidSheet((close) => <ExerciseDetail ex={ex} close={close} />)
+export const exerciseDetailSheet = (ex: Ex) => openSheet((close) => <ExerciseDetail ex={ex} close={close} />)

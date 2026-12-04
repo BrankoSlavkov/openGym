@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Ask the Coach" on an exercise in the middle of a workout (the `adapt` job), in Solid
 // (migration-plan.md, D6; was WorkoutCoachSheet.tsx): say what is going on (it hurts, the rack is
 // taken, short on time, feeling great, running on empty), and the Coach suggests a few changes to
@@ -7,7 +6,7 @@
 //
 // It goes through the same door as every Coach job (coach/coach-requests.ts): the data-sharing
 // question first, the same polling, the same failures in the app's voice. Opened by the React
-// workout screen through the lazy chunk (sheets/solid-sheets-lazy.ts).
+// workout screen through the lazy chunk (sheets/sheets-lazy.ts).
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { exTitle } from '../lib/coach.ts'
@@ -17,14 +16,14 @@ import { createProfileView } from '../solid/create-profile-view.ts'
 import { sx } from '../solid/sx.ts'
 import { pcard } from '../coach.styles.ts'
 import { COACH_FIELDS } from './coach/coach-fields.ts'
-import { openCoachSheet } from './coach/coach-sheet.solid.tsx'
+import { openCoachSheet } from './coach/coach-sheet.tsx'
 import { requestAdapt } from './coach/coach-requests.ts'
-import { createCoachStatus } from './coach/create-coach-status.solid.ts'
-import TypingDots from './coach/TypingDots.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button, TextField } from './ui.solid.ts'
+import { createCoachStatus } from './coach/create-coach-status.ts'
+import TypingDots from './coach/TypingDots.tsx'
+import Icon from './Icon.tsx'
+import { Button, TextField } from './ui.ts'
 import { ADAPT_REASONS, adaptErrorText, adaptReasonOf, type AdaptReason } from './workout-coach/adapt-core.ts'
-import AdaptProposal from './workout-coach/AdaptProposal.solid.tsx'
+import AdaptProposal from './workout-coach/AdaptProposal.tsx'
 import { styles as w } from './WorkoutCoachSheet.styles.ts'
 
 export interface WorkoutCoachSheetProps {

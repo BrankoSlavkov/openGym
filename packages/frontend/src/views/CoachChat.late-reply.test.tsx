@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A late reply is never drawn for another account or another job (migration-plan.md, D6). The
 // status is answered above the data layer here, which would drop an old account's answer by itself:
@@ -12,7 +11,7 @@ import { useUI } from '../store/useUI.ts'
 import { interact } from '../test-mount.ts'
 import { typeInto } from '../components/sheets/top-sheet.test-util.ts'
 import * as requests from '../components/coach/coach-requests.ts'
-import { createCoachStatus, type CoachStatusView } from '../components/coach/create-coach-status.solid.ts'
+import { createCoachStatus, type CoachStatusView } from '../components/coach/create-coach-status.ts'
 import * as t from './coach-chat/chat-screen.test-util.ts'
 
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))

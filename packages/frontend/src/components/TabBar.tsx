@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-// The tab bar (migration-plan.md, A3): four tabs and Start in the middle, drawn by App.solid.tsx
+// The tab bar (migration-plan.md, A3): four tabs and Start in the middle, drawn by App.tsx
 // wherever a running workout or the Coach chat does not own the screen. A Solid component runs
 // once, so the buttons are the same DOM nodes for the bar's whole life: focus, the :active tint
 // and any transition survive the once-a-second store writes of a rest.
@@ -8,11 +7,11 @@ import type { RoutineId } from '../lib/domain-types.ts'
 import { nav } from '../lib/nav.ts'
 import { retapTab } from '../lib/scroll-top.ts'
 import { locationStateString } from '../router/location-state.ts'
-import { useAppLocation } from '../router/solid-location.solid.ts'
+import { useAppLocation } from '../router/location.ts'
 import { useStore } from '../store/useStore.ts'
-import Icon from './shell-icon.solid.tsx'
-import Elapsed from './Elapsed.solid.tsx'
-import { createConnectionTrouble } from './create-connection.solid.ts'
+import Icon from './shell-icon.tsx'
+import Elapsed from './Elapsed.tsx'
+import { createConnectionTrouble } from './create-connection.ts'
 import { isRunning, parentTab, START_HOLD_MS, startLabel, startTarget, tabOf } from './tab-bar-core.ts'
 
 export { START_HOLD_MS } from './tab-bar-core.ts'

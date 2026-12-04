@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One exercise of the muscle explorer's results (Solid, migration-plan.md C2). The name is the row's
 // button, stretched over it; Plan is its sibling (card dismiss pass), or the pick icon in a picker.
 import { createMemo, Show } from 'solid-js'
@@ -10,9 +9,9 @@ import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
 import { isFav } from '../../lib/favourites.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
-import Thumb from '../Thumb.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
+import Thumb from '../Thumb.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
 
 export default function ExplorerRow(props: {
   ex: Exercise

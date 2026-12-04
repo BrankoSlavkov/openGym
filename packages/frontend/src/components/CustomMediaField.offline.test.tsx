@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The photo and video ingest is split off and loads on first use. Offline, before the worker had
 // ever cached it, that load failed and the toast said "This browser cannot read that file." about
@@ -20,7 +19,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 
-import CustomMediaField from './CustomMediaField.solid.tsx'
+import CustomMediaField from './CustomMediaField.tsx'
 import { mediaErrorText } from './media-picker-core.ts'
 
 let host: HTMLDivElement

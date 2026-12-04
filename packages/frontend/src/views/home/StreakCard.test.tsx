@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Home's streak follows everything streakInfo reads. A sick, travel or injury note can carry the
 // streak over a missed week, up to a yearly cap (lib/streak.ts): both must redraw the card, which
@@ -8,7 +7,7 @@ import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { streakInfo } from '../../lib/streak.ts'
 import { todayISO } from '../../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
-import StreakCard from './StreakCard.solid.tsx'
+import StreakCard from './StreakCard.tsx'
 
 let host: HTMLDivElement, root: TestRoot, before: ProfileState
 beforeEach(() => {

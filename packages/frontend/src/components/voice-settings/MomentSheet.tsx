@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import type { CueMoment } from '../../lib/domain-types.ts'
 import { MOMENT_COPY } from '../../lib/voice-styles.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { SettingsSession } from '../SettingsSession.solid.tsx'
-import { Button } from '../ui.solid.ts'
-import { MomentLines } from './MomentLines.solid.tsx'
-import { MomentClips } from './MomentClips.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import { SettingsSession } from '../SettingsSession.tsx'
+import { Button } from '../ui.ts'
+import { MomentLines } from './MomentLines.tsx'
+import { MomentClips } from './MomentClips.tsx'
 
 function MomentSheet(props: { moment: CueMoment } & { close: () => void }) {
   return (
@@ -21,7 +20,7 @@ function MomentSheet(props: { moment: CueMoment } & { close: () => void }) {
   )
 }
 export const momentSheet = (moment: CueMoment) =>
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <SettingsSession close={close}>
       <MomentSheet moment={moment} close={close} />
     </SettingsSession>

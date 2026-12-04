@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { query } from '@solidjs/router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -8,7 +7,7 @@ import { buttonIn as btn, mountTopSheet, typeInto, unmountAll } from '../compone
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import type { SharedItem } from '../generated/models/index.ts'
-import Community from './Community.solid.tsx'
+import Community from './Community.tsx'
 
 const mocks = vi.hoisted(() => ({
   toasts: [] as string[],

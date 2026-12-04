@@ -1,4 +1,4 @@
-// The weekly-sets Home line's words, for WeeklySets.solid.tsx (migration-plan.md, D5a).
+// The weekly-sets Home line's words, for WeeklySets.tsx (migration-plan.md, D5a).
 import type { AppState } from '../lib/domain-types.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { mostRoom, weeklyMuscleSets } from '../lib/muscle-targets.ts'

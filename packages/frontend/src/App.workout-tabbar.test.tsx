@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
-import App from './App.solid.tsx'
+import App from './App.tsx'
 import { DEF, useStore, type StoreState } from './store/useStore.ts'
 import { ok } from 'node:assert/strict'
 import { useUI } from './store/useUI.ts'

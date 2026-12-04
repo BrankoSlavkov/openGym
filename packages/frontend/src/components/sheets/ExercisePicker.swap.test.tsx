@@ -5,16 +5,16 @@ import { requiredTestValue } from '../../test-required.ts'
 // target muscle, same equipment first, and "All" is one tap back to the whole list.
 // #674: suggested substitutes lead that list, and the gym chosen in a swap filters only the list.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { EXDB } from '../../lib/exercises.ts'
-import { exercisePicker, swapActiveWorkoutExercise } from '../../sheets.tsx'
+import { exercisePicker, swapActiveWorkoutExercise } from '../../sheets.ts'
 import { sameMuscleFirst } from '../../lib/similar-exercises.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 function renderTop() {
@@ -31,7 +31,9 @@ const chipByText = (host: HTMLDivElement, text: string) => chips(host).find((b) 
 const sameChip = (host: HTMLDivElement) => chips(host).find((b) => b.textContent.trim().startsWith('Same muscle'))
 const isOn = (el: { className: string }) => el.className.split(/\s+/).includes('on')
 const rows = (host: HTMLDivElement) =>
-  [...host.querySelectorAll<HTMLElement>('.list .item:not(.ex-new)')].map((r) => requiredTestValue(r.querySelector<HTMLElement>('.ss')).textContent)
+  [...host.querySelectorAll<HTMLElement>('.list .item:not(.ex-new)')].map(
+    (r) => requiredTestValue(r.querySelector<HTMLElement>('.ss')).textContent,
+  )
 
 // A cable triceps exercise: the catalogue has plenty of other triceps work, on cables and off.
 const CABLE_TRI = EXDB.find((e) => e.tg === 'triceps' && e.eq === 'cable')
@@ -100,7 +102,9 @@ describe('swap picker opens on the same muscle', () => {
     expect(listed[0].endsWith('cable')).toBe(true)
     if (firstOther > 0) expect(listed.slice(firstOther).some((s) => s.endsWith('cable'))).toBe(false)
     // The exercise being swapped away is not offered as its own replacement.
-    expect([...host.querySelectorAll<HTMLElement>('.list .item .tt')].map((x) => x.textContent)).not.toContain(requiredTestValue(CABLE_TRI).n)
+    expect([...host.querySelectorAll<HTMLElement>('.list .item .tt')].map((x) => x.textContent)).not.toContain(
+      requiredTestValue(CABLE_TRI).n,
+    )
 
     void interact(() => requiredTestValue(chipByText(host, 'All')).click())
     expect(isOn(requiredTestValue(chipByText(host, 'All')))).toBe(true)
@@ -173,9 +177,15 @@ describe('gym selection in a swap', () => {
   const suggestedNames = (host: HTMLDivElement) =>
     [...host.querySelectorAll<HTMLElement>('section[aria-label="Suggested substitutes"] .tt')].map((e) => e.textContent)
   function chooseGym(host: HTMLDivElement, label: string) {
-    void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym'))).click())
+    void interact(() =>
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym')),
+      ).click(),
+    )
     const selector = renderTop()
-    interact(() => requiredTestValue([...selector.querySelectorAll('button')].find((e) => e.textContent.trim() === label)).click())
+    interact(() =>
+      requiredTestValue([...selector.querySelectorAll('button')].find((e) => e.textContent.trim() === label)).click(),
+    )
   }
   it('suggests available presses first without duplicates, and switching gym refreshes both lists', () => {
     const host = openSwap()
@@ -202,9 +212,10 @@ describe('gym selection in a swap', () => {
     interact(() => useUI.setState({ sheets: [] }))
     exercisePicker(vi.fn(), { like: '0025', title: 'Swap exercise' })
     const again = renderTop()
-    expect(requiredTestValue([...again.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym'))).textContent).toContain(
-      'Home gym',
-    )
+    expect(
+      requiredTestValue([...again.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym')))
+        .textContent,
+    ).toContain('Home gym')
   })
   it('searches the entire available library, not just suggested movements', async () => {
     const host = openSwap()

@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // An exercise's picture, in Solid (migration-plan.md, C2; the React one, Media.tsx, went in E3b;
 // the rules are media-core.ts). A built-in exercise draws its animation
-// here (media/BuiltinMedia.solid.tsx). CustomMedia handles stored photos, GIFs and videos.
+// here (media/BuiltinMedia.tsx). CustomMedia handles stored photos, GIFs and videos.
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { isCustomEx } from '../lib/exercises.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './Media.styles.ts'
-import CustomMedia from './CustomMedia.solid.tsx'
-import { LinkCard } from './LinkCard.solid.tsx'
-import { OwnMediaFlip } from './OwnMediaFlip.solid.tsx'
-import BuiltinMedia from './media/BuiltinMedia.solid.tsx'
+import CustomMedia from './CustomMedia.tsx'
+import { LinkCard } from './LinkCard.tsx'
+import { OwnMediaFlip } from './OwnMediaFlip.tsx'
+import BuiltinMedia from './media/BuiltinMedia.tsx'
 import { hasAnimation, mediaLinks, ownMediaId, ownMediaOf, type MediaProps } from './media-core.ts'
 
 export type { MediaProps } from './media-core.ts'

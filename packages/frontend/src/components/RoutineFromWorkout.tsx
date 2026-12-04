@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* Plan → "Routine from a past workout" (idea by @alexgrandasoto, #1010), in Solid (migration-plan.md,
    C7b; was RoutineFromWorkout.tsx). The same copy as a workout's own Save as routine, offered where
    routines are made, so a history someone imported (or trained without routines) turns into a plan
@@ -10,8 +9,8 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, exCount } from '../lib/format.ts'
 import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import Icon from './Icon.solid.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
+import Icon from './Icon.tsx'
 
 function RoutineFromWorkout(props: { close: () => void; onSaved?: (id: string) => void }) {
   const workouts = useStore.select((s) => s.S.workouts)
@@ -62,4 +61,4 @@ function RoutineFromWorkout(props: { close: () => void; onSaved?: (id: string) =
 }
 
 export const routineFromWorkoutSheet = (onSaved?: (id: string) => void) =>
-  openSolidSheet((close) => <RoutineFromWorkout close={close} onSaved={onSaved} />)
+  openSheet((close) => <RoutineFromWorkout close={close} onSaved={onSaved} />)

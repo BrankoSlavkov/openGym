@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The changes a forced sign-out kept on this device, waiting for their server and account
 // (migration-plan.md, D1; was KeptChangesRows in ServerSync.tsx), so a device that went ahead anyway
 // still says what it holds and for whom.
@@ -6,8 +5,8 @@ import { createEffect, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore, type KeptChange } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { DEMO } from '../../lib/demo.ts'
-import { menuSheet } from '../sheets/MenuSheet.solid.tsx'
-import { Row } from '../ui.solid.ts'
+import { menuSheet } from '../sheets/MenuSheet.tsx'
+import { Row } from '../ui.ts'
 import { hostOf } from '../connection-core.ts'
 
 // A copy kept for an account that may never come back here (its server lost it, or it was deleted)

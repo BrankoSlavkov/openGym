@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // Explore muscles, in Solid (migration-plan.md, S8; was Muscles.tsx). `?m=<muscle>` opens on that
 // muscle (Stats' untrained muscles), and back goes where it came from. The explorer is Solid (C2).
 import { createMemo, For } from 'solid-js'
 import { MUSCLES } from '../lib/muscles.ts'
 import { nav } from '../lib/nav.ts'
 import { locationStateString } from '../router/location-state.ts'
-import { useAppLocation, useSearchParam } from '../router/solid-location.solid.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { addToRoutineSheet } from '../components/sheets/AddToRoutineSheet.solid.tsx'
-import MuscleExplorer from '../components/MuscleExplorer.solid.tsx'
-import { exerciseDetailSheet, sessionBuilderSheet } from '../components/sheets/solid-sheets-lazy.ts'
+import { useAppLocation, useSearchParam } from '../router/location.ts'
+import Icon from '../components/Icon.tsx'
+import { addToRoutineSheet } from '../components/sheets/AddToRoutineSheet.tsx'
+import MuscleExplorer from '../components/MuscleExplorer.tsx'
+import { exerciseDetailSheet, sessionBuilderSheet } from '../components/sheets/sheets-lazy.ts'
 
 export default function Muscles() {
   const loc = useAppLocation()

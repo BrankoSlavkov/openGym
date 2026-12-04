@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ exercise detail ============================ */
 // Estimated 1RM for one exercise (issue #18): what the log already implies, plus a calculator
 // for a set you have not done, so the number is reachable before there is any history.
@@ -8,7 +7,7 @@ import { useStore } from '../../../store/useStore.ts'
 import { exView, profileUnit } from '../../../lib/ex-unit.ts'
 import { fmtDate, fmtNum, fmtWeight } from '../../../lib/format.ts'
 import { estimate1RM, best1RM, REP_CAP, formulaOf, FORMULA_NAMES } from '../../../lib/onerm.ts'
-import Stepper from '../../Stepper.solid.tsx'
+import Stepper from '../../Stepper.tsx'
 import type { Ex } from '../shared/store.ts'
 
 export default function OneRM(props: { ex: Ex }) {

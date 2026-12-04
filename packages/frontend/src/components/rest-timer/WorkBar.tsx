@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The work countdown during a timed set (issue #16), in its own colour, with a Done that logs the
 // time actually held. A hold that runs itself trades Cancel for the chain's row: Restart and Stop
 // auto cover it.
 import { Show } from 'solid-js'
 import { useUI, type WorkTimer } from '../../store/useUI.ts'
-import Button from '../Button.solid.tsx'
-import AutoRow from './AutoRow.solid.tsx'
+import Button from '../Button.tsx'
+import AutoRow from './AutoRow.tsx'
 import { clock, fillOf } from './rest-left.ts'
 
 export default function WorkBar(props: { w: WorkTimer }) {

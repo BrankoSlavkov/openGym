@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture, legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -10,18 +9,18 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import Plan from './Plan.solid.tsx'
+import Plan from './Plan.tsx'
 
 const nav = vi.fn()
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => nav(...a) }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printWholePlan: vi.fn(),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
 }))
-vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({
+vi.mock('../components/sheets/MenuSheet.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.tsx', async (orig) => ({
   ...(await orig<object>()),
   confirmSheet: vi.fn(),
 }))
@@ -32,7 +31,7 @@ vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
   importPlanFile: vi.fn(),
 }))
 
-import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const routine = (id: string, name: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }] })

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Swipe actions in the routine editor (v1.3.11): toward the start takes an exercise out, with an
 // Undo, and there is nothing on the other side. The long press still reorders, and a row it has
@@ -14,13 +13,13 @@ vi.mock('../lib/sound.ts', () => ({
   alertBuzz: vi.fn(),
   unlock: vi.fn(),
 }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import { ROUTINE_LONG_PRESS_MS } from './routine-edit/reorder.ts'
 import { removeRoutineExercise } from './routine-edit/remove-exercise.ts'

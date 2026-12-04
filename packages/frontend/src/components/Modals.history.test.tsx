@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Every sheet gets a history entry so back closes it (modals/sheet-history.ts); the host must push
 // and rewind exactly as many as it should, or back leaves the page or a stray entry stays behind.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import Modals from './Modals.solid.tsx'
+import Modals from './Modals.tsx'
 import {
   closeSheet,
   mountHost,

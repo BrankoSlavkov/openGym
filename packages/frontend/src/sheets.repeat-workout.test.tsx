@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
@@ -7,10 +6,10 @@ import { requiredTestValue } from './test-required.ts'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { loadSolidSheets, workoutDetailSheet } from './sheets.tsx'
+import { loadSheets, workoutDetailSheet } from './sheets.ts'
 
 // The weigh-in sheet is Solid (B2), loaded on first use; loaded ahead, it opens in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 import { setNav } from './lib/nav.ts'
 import { EXDB } from './lib/exercises.ts'
 import { todayISO } from './lib/format.ts'
@@ -52,10 +51,11 @@ function renderTop() {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+const button = (host: HTMLDivElement, label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 describe('WorkoutDetail — repeat today', () => {
-  let navigated: string|number|null
+  let navigated: string | number | null
 
   beforeEach(() => {
     navigated = null

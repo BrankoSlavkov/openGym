@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useStore } from '../../store/useStore.ts'
 import { isOn } from '../../lib/modules.ts'
 import { Show } from 'solid-js'
@@ -6,12 +5,12 @@ import { setRecoveryHint } from '../../lib/recovery-hint.ts'
 import { figureOf } from '../../lib/exercises.ts'
 import { DEMO } from '../../lib/demo.ts'
 import { accentLabel } from '../../lib/accent-label.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { StreakIconRows } from '../../components/StreakIconRows.solid.tsx'
-import { StreakRuleRows } from '../../components/StreakRule.solid.tsx'
-import DisplayRows from '../../components/DisplayRows.solid.tsx'
-import { Section, Row, Switch, Segmented } from '../../components/ui.solid.ts'
-import { AccentSwatches } from './AccentSwatches.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import { StreakIconRows } from '../../components/StreakIconRows.tsx'
+import { StreakRuleRows } from '../../components/StreakRule.tsx'
+import DisplayRows from '../../components/DisplayRows.tsx'
+import { Section, Row, Switch, Segmented } from '../../components/ui.ts'
+import { AccentSwatches } from './AccentSwatches.tsx'
 
 // Settings → Look & Home.
 export default function LookPage() {
@@ -64,7 +63,7 @@ export default function LookPage() {
         </div>
         {/* The little pictures in the app (the streak flame, medals, and freezes):
             RepLedger's own icons by default, which follow the accent and the theme, or the system's
-            emoji for those who like them (components/Glyph.solid.tsx). Synced like the theme. */}
+            emoji for those who like them (components/Glyph.tsx). Synced like the theme. */}
         <Row icon="sparkles" iconTint="var(--orange)" title="Icons" subtitle="The flame, the medals and friends.">
           <Segmented
             class="seg-inline"
@@ -226,7 +225,7 @@ export default function LookPage() {
             />
           </Row>
         </Show>
-        {/* This week's sets for the muscle with the most room, under the streak (components/WeeklySets.solid.tsx). */}
+        {/* This week's sets for the muscle with the most room, under the streak (components/WeeklySets.tsx). */}
         <Row
           icon="figureStrength"
           iconTint="var(--teal)"

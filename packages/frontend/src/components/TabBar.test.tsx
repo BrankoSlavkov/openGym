@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The tab bar (Solid). It is fixed on screen and its store slice changes on every write, once a
 // second for the whole of a rest: its buttons must stay the same DOM nodes through that.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import TabBar from './TabBar.solid.tsx'
+import TabBar from './TabBar.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { memoryLocation } from './tabbar.solid.test-util.ts'
+import { memoryLocation } from './tabbar.test-util.ts'
 
 let host: HTMLElementTagNameMap['div'],
   root: TestRoot,

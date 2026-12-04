@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // Deload weeks without a programme on Home (lib/deload-cycle.js), in Solid (migration-plan.md, C1;
-// Settings draws DeloadRows.solid.tsx). Home says it when this week or
+// Settings draws DeloadRows.tsx). Home says it when this week or
 // next week is one, with a one-tap way to move it, and asks when the numbers (and the daily form,
 // when it is logged) say a lighter week would help. Settings → Advanced → Deload weeks sets the
 // rhythm. No card at all with a programme running: its own weeks decide.
@@ -21,8 +20,8 @@ import {
   DELOAD_SET_SHARE,
 } from '../lib/deload-cycle.ts'
 import { createDepsMemo } from '../solid/create-deps-memo.ts'
-import CardHead from './CardHead.solid.tsx'
-import Button from './Button.solid.tsx'
+import CardHead from './CardHead.tsx'
+import Button from './Button.tsx'
 
 type DeloadView =
   | { kind: 'now' | 'next'; wk: string }

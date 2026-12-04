@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // One of the exercise config sheet's rest rows (migration-plan.md, B7): the default rest, no timer, or
 // a time of its own, picked from a menu. The wheel opens on the rest that applies now (#735), and 0:00
 // on it is no timer. `direct` opens the wheel straight away (a reps set's break between sides, which
 // has no default to go back to).
 import { createMemo } from 'solid-js'
 import { REST_MAX, fmtRest } from '../../../lib/duration.ts'
-import { durationSheet } from '../../DurationWheel.solid.tsx'
-import { Row } from '../../ui/list.solid.tsx'
-import { menuSheet } from '../MenuSheet.solid.tsx'
+import { durationSheet } from '../../DurationWheel.tsx'
+import { Row } from '../../ui/list.tsx'
+import { menuSheet } from '../MenuSheet.tsx'
 import type { ConfigDraft } from '../config/progression-core.ts'
 import { type RestKeys, restDefault, restOff, restTime } from './config-draft.ts'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 export default function RestChoiceRow(props: {
   m: ExConfigModel

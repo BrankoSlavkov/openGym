@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // How hard a cardio set felt, right on the row (QOL Q5), in Solid (migration-plan.md, E1; the React
 // chip, CardioEffortChip.tsx, went in E3b). The caller opens the picker,
 // so this stays a plain button with no sheet of its own.
 import { createMemo } from 'solid-js'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import { cardioEffortView } from './workout-pieces/cardio-effort-core.ts'
 
 export default function CardioEffortChip(props: {

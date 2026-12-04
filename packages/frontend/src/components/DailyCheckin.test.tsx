@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The daily check-in in Solid: four optional 1-to-5 scales, a pip tapped twice clears, a rough day
 // offers to go lighter (never picks it), and Start passes on the answers and the choice.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import DailyCheckin from './DailyCheckin.solid.tsx'
+import DailyCheckin from './DailyCheckin.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLDivElement, root: TestRoot

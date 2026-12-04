@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The plan line, in Solid (the words are block-lines.ts planLine).
 import { Show } from 'solid-js'
 import { planLine } from './block-lines.ts'

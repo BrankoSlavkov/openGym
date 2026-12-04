@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useSwipeHint (swipe-hint-show.ts): the one-time swipe hint on the first open set,
 // at a quiet moment. Taken down, with a set's flash, when the screen goes.
 import { createEffect, createMemo, onCleanup, untrack } from 'solid-js'

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, Show, untrack } from 'solid-js'
 import { mediaOf, fmtClip } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'
@@ -6,11 +5,11 @@ import { nameIn } from '../lib/a11y-name.ts'
 import { MB, fmtMB } from '../lib/media-limits.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './CustomMediaField.styles.ts'
-import { createMediaPicker } from './create-media-picker.solid.ts'
+import { createMediaPicker } from './create-media-picker.ts'
 import { takeMediaFile, type CustomMediaFieldProps } from './media-picker-core.ts'
-import { CustomThumb } from './CustomThumb.solid.tsx'
-import { Button, Row } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { CustomThumb } from './CustomThumb.tsx'
+import { Button, Row } from './ui.ts'
+import Icon from './Icon.tsx'
 
 export default function CustomMediaField(props: CustomMediaFieldProps) {
   const picker = createMediaPicker()

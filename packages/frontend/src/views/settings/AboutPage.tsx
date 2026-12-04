@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { useUI } from '../../store/useUI.ts'
 import { For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../../lib/tour.ts'
 import { IS_ANDROID } from '../../lib/api.ts'
-import { Section, Row } from '../../components/ui.solid.ts'
+import { Section, Row } from '../../components/ui.ts'
 import { standalone, APPLE_UA } from './device.ts'
 
 // The tutorials' rows in About & updates.

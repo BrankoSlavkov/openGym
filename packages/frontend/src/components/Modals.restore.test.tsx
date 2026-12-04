@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The page behind a sheet is pinned (body fixed, shifted by the scroll position) and put back where
 // it was when the sheet goes, in the same store update, so there is no frame at scroll 0
-// (modals/scroll-restore.ts). The hand-over to scrolls of the page's own: Modals.handover.solid.test.tsx.
+// (modals/scroll-restore.ts). The hand-over to scrolls of the page's own: Modals.handover.test.tsx.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.solid.tsx'
+import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.tsx'
 import { interactAsync } from '../test-mount.ts'
 import { useUI } from '../store/useUI.ts'
 import {

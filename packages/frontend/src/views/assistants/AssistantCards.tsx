@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // "Pick your assistant" (migration-plan.md, C6; was inline in Assistants.tsx): Claude, ChatGPT and
 // Gemini as three cards, the picked one outlined, each saying "Connected" once it has called.
 import { For, Match, Switch as Branch } from 'solid-js'
 import type { ApiToken } from '../../generated/models/index.ts'
 import { ASSISTANTS, connectionOf } from '../../lib/assistants.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Section } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Section } from '../../components/ui.ts'
 import { x } from './assistants.styles.ts'
 
 interface CardsProps {

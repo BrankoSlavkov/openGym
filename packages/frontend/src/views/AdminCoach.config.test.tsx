@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -61,7 +60,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 
-const { default: AdminCoach } = await import('./AdminCoach.solid.tsx')
+const { default: AdminCoach } = await import('./AdminCoach.tsx')
 
 const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 afterEach(() => {

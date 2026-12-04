@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// Swipe-to-dismiss with a mouse (modals/sheet-drag.ts through modals/Sheet.solid.tsx): sliders and
+// Swipe-to-dismiss with a mouse (modals/sheet-drag.ts through modals/Sheet.tsx): sliders and
 // sideways strips keep their gestures, the axis locks, and a fast flick dismisses where a slow
 // short pull does not.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Modals from './Modals.solid.tsx'
+import Modals from './Modals.tsx'
 import { interactAsync } from '../test-mount.ts'
 import { requiredTestValue } from '../test-required.ts'
 import {

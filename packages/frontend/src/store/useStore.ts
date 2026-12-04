@@ -251,7 +251,7 @@ const DEFAULTS = {
   // entries, Stats, imports and the separate pre-workout weigh-in flow keep working.
   // Defaults on; an older profile without the key reads as on (`!== false`).
   showWeightCard: true,
-  // Whether Start opens the quick weigh-in first (sheets.tsx startFlow, issue #137). Off starts
+  // Whether Start opens the quick weigh-in first (sheets.ts startFlow, issue #137). Off starts
   // the session straight away; weight can still be logged from Home/Stats. On here, so an
   // older profile without the key reads as on (`!== false`) and keeps the step it had; a profile
   // started from nothing begins with it off (freshState below, v1.3.11): most people weigh in at
@@ -433,9 +433,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 // device's); every field of it stays optional.
 const asState = (v: unknown): AppState | null => (isObj(v) && !Array.isArray(v) ? v : null)
 // A thrown request error's HTTP status (lib/api.ts ApiError), undefined without an answer.
-const errStatus = (e: unknown): number | undefined =>
-  isObj(e) && typeof e.status === 'number' ? e.status : undefined
-const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o))
+const errStatus = (e: unknown): number | undefined => (isObj(e) && typeof e.status === 'number' ? e.status : undefined)
+const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o))
 // A copy overlaid onto the defaults, as every copy that enters the store is.
 const withDefaults = (v: unknown): ProfileState => Object.assign(clone(DEF), v)
 
@@ -559,7 +558,6 @@ const asSyncBase = (v: unknown): SyncBase | null =>
 
 const initializeStore = (set: SetStore, get: GetStore): StoreState => {
   let pushTm: Timeout | null = null
-
 
   let toldTooLarge = false
   let toldNoRoom = false // the save itself was refused — said once per streak, like the above
@@ -1271,7 +1269,6 @@ const initializeStore = (set: SetStore, get: GetStore): StoreState => {
       pushTm = null
       void get().pushState()
     }
-
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flush()
@@ -1854,7 +1851,7 @@ const initializeStore = (set: SetStore, get: GetStore): StoreState => {
   // is — what was logged since, with the custom exercises its workouts use, in this copy's unit.
   const ADOPT_FIELDS = ['workouts', 'bodyweight', 'customEx'] as const
   // Each list kept apart by whether its entry was there when the sign-in began.
-  const splitList = <T,>(f: string, xs: T[] | undefined, had: Set<unknown>) => {
+  const splitList = <T>(f: string, xs: T[] | undefined, had: Set<unknown>) => {
     const all = Array.isArray(xs) ? xs.filter((x) => x != null) : []
     return { was: all.filter((x) => had.has(entryKey(f, x))), since: all.filter((x) => !had.has(entryKey(f, x))) }
   }
@@ -2515,7 +2512,7 @@ const initializeStore = (set: SetStore, get: GetStore): StoreState => {
       }
       if (adopting) return adopting
       try {
-        if (typeof ask !== 'function') ask = (await import('../sheets.tsx')).askAddDeviceData
+        if (typeof ask !== 'function') ask = (await import('../sheets.ts')).askAddDeviceData
         const r = await get().adoptProfile(ask, { alwaysAsk: !!m.alwaysAsk })
         if (r?.stale) return null
         return r
@@ -2655,7 +2652,7 @@ const initializeStore = (set: SetStore, get: GetStore): StoreState => {
         get().setUser(me.user, arrived ? { adopt: true } : undefined)
         if (arrived) {
           finishBoot()
-          const { askAddDeviceData } = await import('../sheets.tsx')
+          const { askAddDeviceData } = await import('../sheets.ts')
           get()
             .adoptProfile(askAddDeviceData)
             .then(() => import('./useUI.ts'))
@@ -2694,7 +2691,6 @@ const initializeStore = (set: SetStore, get: GetStore): StoreState => {
         // owes its account changes — the user is gone by then, the owner and the copy are not —
         // unless whoever is here chose to go on as a guest.
         if (errStatus(e) === 401) {
-
           const kept = !!get().user || (!get().isGuest() && !!localStorage.getItem('gym_owner') && owes())
           get().setUser(null)
           if (kept) failed(e, { pending: owes() })

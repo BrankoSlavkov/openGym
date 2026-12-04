@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import * as stylex from '@stylexjs/stylex'
 import { For } from 'solid-js'
 import type { Routine } from '../../lib/domain-types.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
-import { Row } from '../../components/ui.solid.ts'
+import { Row } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 

@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // Swapping an exercise of the workout in progress (Solid side, migration-plan.md B6; was ActiveSwap.tsx).
 import { useUI } from '../../store/useUI.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { pickedExerciseConfig, type SlotCfg } from '../../lib/history.ts'
 import { backupSlotConfig } from '../../lib/routine-backups.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 import { swapActiveExercise } from '../../lib/active-exercise-swap.ts'
 import { buildSessionEntry, plannedConfigOf } from '../../lib/session-start.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
-import { confirmSheet } from './ConfirmSheet.solid.tsx'
-import { exercisePicker } from './ExercisePicker.solid.tsx'
-import { exConfigSheet } from './ExConfigSheet.solid.tsx'
+import { confirmSheet } from './ConfirmSheet.tsx'
+import { exercisePicker } from './ExercisePicker.tsx'
+import { exConfigSheet } from './ExConfigSheet.tsx'
 import { S, ui, updateGet } from './shared/store.ts'
 
 /** Start a safe swap for one exact active-workout occurrence. */
@@ -134,7 +133,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: SlotCfg) {
 
 /** A logged superset member being swapped: the replacement stays in the group or goes after it. */
 export function swapGroupSheet(choose: (disposition: 'keep' | 'detach') => void) {
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <>
       <h3>Swap exercise?</h3>
       <div class="muted small" style={{ 'margin-bottom': '12px' }}>

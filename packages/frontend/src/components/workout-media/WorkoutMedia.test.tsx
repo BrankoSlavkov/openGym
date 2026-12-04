@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A logged workout's photos and videos in its detail sheet and the history row: a picked file
 // goes through the same ingest as an exercise's picture (mocked here — lib/media-ingest.ts has its
@@ -6,7 +5,7 @@
 // posters and opens the full-screen viewer, where one can be removed; a seventh is refused. In Solid
 // (migration-plan.md, E1; moved from sheets.workout-media.test.tsx, which keeps the history row's case).
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../sheets/sheets-lazy.ts'
 
 const h = vi.hoisted(() => ({ ingest: vi.fn<typeof import('../../lib/media-ingest.ts').ingestMediaFile>() }))
 vi.mock('../../lib/media-ingest.ts', () => ({
@@ -16,9 +15,9 @@ vi.mock('../../lib/media-ingest.ts', () => ({
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../../lib/media-store.ts'
-import { workoutDetailSheet } from '../sheets/solid-sheets-lazy.ts'
-import WorkoutMediaSection from './WorkoutMediaSection.solid.tsx'
-import { openWorkoutMediaViewer } from './WorkoutMediaViewer.solid.tsx'
+import { workoutDetailSheet } from '../sheets/sheets-lazy.ts'
+import WorkoutMediaSection from './WorkoutMediaSection.tsx'
+import { openWorkoutMediaViewer } from './WorkoutMediaViewer.tsx'
 import { WORKOUT_MEDIA_MAX } from '../../lib/media-refs.ts'
 import { workoutOption } from '../../lib/workout-options.test-util.ts'
 import { sheetNode } from '../sheets/top-sheet.test-util.ts'
@@ -109,7 +108,7 @@ const workout = (
 let media: ReturnType<typeof createMediaStore>, next: number
 
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: { ...structuredClone(DEF), workouts: [workout()] }, user: null, config: null })
@@ -183,9 +182,7 @@ describe("a workout's photos and videos", () => {
     const viewer = renderTop()
     expect(requiredTestValue(viewer.querySelector<HTMLElement>('.mviewer-count')).textContent).toBe('2 / 2')
     expect(viewer.querySelector<HTMLElement>('.exmedia.viewer')).toBeTruthy()
-    interact(() =>
-      requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Previous"]')).click(),
-    )
+    interact(() => requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Previous"]')).click())
     expect(requiredTestValue(viewer.querySelector<HTMLElement>('.mviewer-count')).textContent).toBe('1 / 2')
   })
 
@@ -195,9 +192,7 @@ describe("a workout's photos and videos", () => {
     const detail = renderTop()
     interact(() => detail.querySelectorAll<HTMLElement>('.wmedia-item')[0].click())
     const viewer = renderTop()
-    interact(() =>
-      requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')).click(),
-    )
+    interact(() => requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')).click())
     expect(viewer.textContent).toContain('Remove this photo or video?')
     expect(S().workouts[0].media).toHaveLength(2)
     interact(() =>

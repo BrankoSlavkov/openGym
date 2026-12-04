@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // The line under the Exercise progress chart (what it plots, the best) and the notes under it.
 import { createMemo, Match, Show, Switch } from 'solid-js'
 import { fmtNum, fmtDate } from '../../lib/format.ts'
-import type { ExerciseProgress } from './create-exercise-progress.solid.ts'
+import type { ExerciseProgress } from './create-exercise-progress.ts'
 
 export default function ExerciseNotes(props: { x: ExerciseProgress }) {
   const is = (metric: string) => props.x.metric() === metric

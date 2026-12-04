@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Settings route, in Solid (migration-plan.md, D4; was SettingsRoute in views/Settings.tsx):
 // /settings and /settings/<page>. An unknown page, or one this profile does not have (a page of a
 // module that is off, lib/modules.ts), goes back to the root.
@@ -6,11 +5,11 @@ import { createMemo, onSettled, Show } from 'solid-js'
 import { nav, keyBefore } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { locationStateString } from '../router/location-state.ts'
-import { useAppLocation } from '../router/solid-location.solid.ts'
-import type { ScreenProps } from '../shell/solid-views.ts'
+import { useAppLocation } from '../router/location.ts'
+import type { ScreenProps } from '../shell/views.ts'
 import { isPageId, pageOf, pageVisible } from './settings-pages.ts'
 import { routeCtx } from './settings/settings-ctx.ts'
-import SettingsScreen from './settings/SettingsScreen.solid.tsx'
+import SettingsScreen from './settings/SettingsScreen.tsx'
 
 /** Back to the root once drawn (as react-router's <Navigate replace> did, after paint). */
 function ToRoot() {

@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, Errored, onSettled, untrack, Show, For } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { getAdminUser } from '../../data/admin.solid.ts'
+import { getAdminUser } from '../../data/admin.ts'
 import { fmtDate, fmtVol, fmtDur } from '../../lib/format.ts'
 import { workoutVolume, setsDone } from '../../lib/history.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm, pill } from '../Admin.styles.ts'
 import { fmtBytes, rel } from './admin-format.ts'
 import { drawable, type Close, type UserDetailAnswer } from './types.ts'
-import TrainerRoles from './TrainerRoles.solid.tsx'
-import UserActions from './UserActions.solid.tsx'
+import TrainerRoles from './TrainerRoles.tsx'
+import UserActions from './UserActions.tsx'
 
 interface UserDetailProps {
   id: string

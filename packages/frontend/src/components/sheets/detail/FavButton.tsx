@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The star beside an exercise's name on the detail and config sheets (Solid; the React one went in
 // B7), so a favourite can be made right where you meet the exercise.
 // migration-plan.md, B4.
 import { useStore } from '../../../store/useStore.ts'
 import { isFav, toggleFav } from '../../../lib/favourites.ts'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 import { toast, updateGet } from '../shared/store.ts'
 
 export default function FavButton(props: { id: string }) {

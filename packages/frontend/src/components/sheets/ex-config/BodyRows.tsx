@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The exercise config sheet's switches (issues #31/#32/#33, migration-plan.md B7): bodyweight, per
 // side, bands, last set to failure, pyramid sets and the tempo. The band chips are still React (E).
 import { Show } from 'solid-js'
@@ -6,12 +5,12 @@ import { fmtNum } from '../../../lib/format.ts'
 import { sideReps } from '../../../lib/history.ts'
 import { normalizeTempo, repSec } from '../../../lib/tempo.ts'
 import { setBandsOf, toggleSetBand } from '../../../lib/bands.ts'
-import Toggle from '../../ui/Switch.solid.tsx'
-import { Row } from '../../ui/list.solid.tsx'
-import { BandChips } from '../../Bands.solid.tsx'
-import { tempoSheet } from '../../tempo/TempoEditor.solid.tsx'
+import Toggle from '../../ui/Switch.tsx'
+import { Row } from '../../ui/list.tsx'
+import { BandChips } from '../../Bands.tsx'
+import { tempoSheet } from '../../tempo/TempoEditor.tsx'
 import { withPerSide } from './config-draft.ts'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import type { ExConfigModel } from './create-ex-config.ts'
 import { togglePyramid } from './pyramid-draft.ts'
 
 function perSideNote(m: ExConfigModel): string {

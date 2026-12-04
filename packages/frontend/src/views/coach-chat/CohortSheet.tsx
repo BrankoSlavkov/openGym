@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /**
  * How you sit against everyone else on this instance: medians only, at least three people
  * sharing, nothing that identifies anyone. The admin turns it on for the instance; each person
@@ -9,12 +8,12 @@ import { createSignal, onCleanup, onSettled, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { requestErrorText } from '../../lib/request-error.ts'
-import { sameSession } from '../../data/index.solid.ts'
+import { sameSession } from '../../data/index.ts'
 import { cohortStats, setCohortShare, type CohortView } from '../../components/coach/coach-requests.ts'
-import { Switch, Section, Row } from '../../components/ui.solid.ts'
+import { Switch, Section, Row } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
-import CohortFigures from './CohortFigures.solid.tsx'
+import CohortFigures from './CohortFigures.tsx'
 
 export default function CohortSheet() {
   const unit = useStore.select((s) => s.S.unit)
@@ -45,7 +44,7 @@ export default function CohortSheet() {
     try {
       // The server keeps who shares (POST /api/coach/cohort/share); `load` reads it back. This
       // used to write the boolean into S.coach.share as well, which is the map of what the Coach
-      // may read (CoachSees.solid.tsx), so a tap here reset those choices.
+      // may read (CoachSees.tsx), so a tap here reset those choices.
       await setCohortShare(v)
       await load()
     } catch (e) {

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact } from '../test-mount.ts'
 import { button, buttons, mount, unmountAll, type CaughtSheet } from './login/login.test-util.tsx'
 import { startWebSignIn, takeOidcReturn } from '../lib/oidc.ts'
-import Login from './Login.solid.tsx'
+import Login from './Login.tsx'
 
 /* The sign-in screen with an identity provider (OIDC, #130): the provider button comes first
    where the server offers it, OIDC_ONLY leaves it alone (passkeys tucked away for admins), and a

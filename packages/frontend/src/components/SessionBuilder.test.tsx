@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Tap muscles, get a session (Solid): the duration switch, a swap, Start and Save as routine.
@@ -10,7 +9,7 @@ vi.mock('./start/start-flow.ts', async (orig) => ({ ...(await orig<object>()), s
 
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { loadSolidSheets, sessionBuilderSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, sessionBuilderSheet } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 
@@ -18,7 +17,7 @@ const mounted: TestRoot[] = []
 let host: HTMLDivElement
 const names = () => [...host.querySelectorAll('.sb-item .tt')].map((n) => n.textContent)
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   m.navs = []
   m.start.mockClear()

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // What was picked on the Muscles card, kept across its three views (migration-plan.md, D5b).
 import { createSignal, untrack } from 'solid-js'
 

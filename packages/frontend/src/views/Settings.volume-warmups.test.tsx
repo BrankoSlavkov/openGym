@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Settings → Units → "Count warm-ups in volume" (#719): off until switched on, and the switch
 // stores the choice and nothing else (saved workouts keep their work-set volume).
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import UnitsPage from './settings/UnitsPage.solid.tsx'
+import UnitsPage from './settings/UnitsPage.tsx'
 import { setSettingsProfile } from './settings/profile-fixture.test-util.ts'
 import { useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

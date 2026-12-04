@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // The daily-form check-in before a workout (lib/daily-form.js), in Solid (migration-plan.md, C1;
-// the start flow opens it since B8, DailyCheckinSheet.solid.tsx): four quick 1-to-5 answers,
+// the start flow opens it since B8, DailyCheckinSheet.tsx): four quick 1-to-5 answers,
 // all optional, then Start. On a rough day it offers to go lighter, never picks it for you.
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { componentStyles, styles } from './DailyCheckin.styles.ts'
 import { sx } from '../solid/sx.ts'
-import Button from './Button.solid.tsx'
-import Segmented from './ui/Segmented.solid.tsx'
-import Icon from './Icon.solid.tsx'
+import Button from './Button.tsx'
+import Segmented from './ui/Segmented.tsx'
+import Icon from './Icon.tsx'
 import { FORM_KEYS, isRough, type FormKey } from '../lib/daily-form.ts'
 import type { DailyFormLighter } from '../lib/domain-types.ts'
 import { FORM_ROWS, lighterOptions, pipLabel, type Answers, type LighterChoice } from './daily-checkin-core.ts'

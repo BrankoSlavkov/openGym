@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The slot's planned substitutes: listed, each removable, and added from the library (the same
 // picker a swap uses, opened on the same muscle). A tap on one sets its own plan (#978): sets,
 // reps, weight, rest and progression, as for any exercise; until then it takes the slot's.
@@ -17,11 +16,11 @@ import { backupSuggestions } from '../../lib/backup-suggestions.ts'
 import { MUSCLE_NAME } from '../../lib/muscles.ts'
 import { speedUnitOf } from '../../lib/speed.ts'
 import type { Exercise, RoutineSlot, Routine } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { exConfigSheet, exercisePicker } from './solid-sheets-lazy.ts'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import { exConfigSheet, exercisePicker } from './sheets-lazy.ts'
 import type { Ex } from './shared/store.ts'
 
 type BackupConfigs = NonNullable<RoutineSlot['subCfg']>
@@ -158,5 +157,5 @@ function BackupsSheet(props: { o: BackupsOptions; close: () => void }) {
   )
 }
 
-/** Opens the backups sheet (the routine editor's config sheet, BackupsRow.solid.tsx). */
-export const backupsSheet = (o: BackupsOptions) => openSolidSheet((close) => <BackupsSheet o={o} close={close} />)
+/** Opens the backups sheet (the routine editor's config sheet, BackupsRow.tsx). */
+export const backupsSheet = (o: BackupsOptions) => openSheet((close) => <BackupsSheet o={o} close={close} />)

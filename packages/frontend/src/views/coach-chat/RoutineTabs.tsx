@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // A plan of more than one routine is paged through with these (the plan card and the kept proposal).
 import { For, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { BundleRoutine } from '../../lib/coach.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 

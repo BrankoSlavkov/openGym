@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // What the running session hits (#670), in Solid (migration-plan.md, E1; the React map,
 // SessionMuscles.tsx, went in E3b): a tiny body in the workout header that
-// lights up as sets are ticked. A tap opens the sheet with the full map (SessionMusclesSheet.solid.tsx).
+// lights up as sets are ticked. A tap opens the sheet with the full map (SessionMusclesSheet.tsx).
 import { Show } from 'solid-js'
-import BodyMap from './BodyMap.solid.tsx'
-import { sessionMusclesSheet } from './sheets/solid-sheets-lazy.ts'
-import { createSessionLoad } from './workout-pieces/create-session-load.solid.ts'
+import BodyMap from './BodyMap.tsx'
+import { sessionMusclesSheet } from './sheets/sheets-lazy.ts'
+import { createSessionLoad } from './workout-pieces/create-session-load.ts'
 import { hasLoad, type SessionEntries } from './workout-pieces/session-muscles-core.ts'
 
 /** The header button. Nothing at all until the session has a working set to show. */

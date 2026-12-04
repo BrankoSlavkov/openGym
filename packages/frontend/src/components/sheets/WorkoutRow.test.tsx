@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The workout row and noted-day row: the line
 // under the name, the media badge with its name, the PR count, and a tap.
@@ -7,8 +6,8 @@ import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import type { MediaRef, Workout } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
-import WorkoutRow from './WorkoutRow.solid.tsx'
-import DayNoteRow from './DayNoteRow.solid.tsx'
+import WorkoutRow from './WorkoutRow.tsx'
+import DayNoteRow from './DayNoteRow.tsx'
 
 const mounted: TestRoot[] = []
 const draw = (view: () => import('solid-js').Element) => {

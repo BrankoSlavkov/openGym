@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The equipment screen of the intake (migration-plan.md, C6; was inline in CoachIntake.tsx): the
 // library's own equipment, most common first, as chips.
 import { For } from 'solid-js'

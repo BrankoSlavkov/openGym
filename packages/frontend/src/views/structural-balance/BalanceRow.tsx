@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-// One role of the balance check (StructuralBalance.solid.tsx): its lift, the verdict and the number
+// One role of the balance check (StructuralBalance.tsx): its lift, the verdict and the number
 // against the table's target, and what to do about it (migration-plan.md, C5).
 import { createMemo, Show } from 'solid-js'
 import { exOr } from '../../lib/exercises.ts'
@@ -8,8 +7,8 @@ import { nameIn } from '../../lib/a11y-name.ts'
 import { balanceStatusView } from '../../lib/structuralBalance-view.ts'
 import { EVALUATION_MODES } from '../../lib/structuralBalanceTemplates.ts'
 import type { BalanceRole, BalanceStatus, computeBalance } from '../../lib/structuralBalance.ts'
-import { Button } from '../../components/ui.solid.ts'
-import { bwSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { Button } from '../../components/ui.ts'
+import { bwSheet } from '../../components/sheets/sheets-lazy.ts'
 
 type BalanceResult = ReturnType<typeof computeBalance>[number]
 

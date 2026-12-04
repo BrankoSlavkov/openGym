@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ add a routine mid-session ============================ */
 // The workout header ⋮ → Add routine. Single-pick: a routine already in the session, or one
 // with no exercises, is shown disabled and tagged. Picking one appends its entries (each
@@ -14,9 +13,9 @@ import { joinSessionNoProg } from '../../lib/session-noprog.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
 import { sessionHistory } from '../../lib/backfill.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import { S, toast, update } from './shared/store.ts'
 
 function add(r: Routine, close: () => void) {
@@ -85,5 +84,5 @@ function AddRoutineToSession(props: { close: () => void }) {
 
 export function addRoutineToSessionSheet() {
   if (!S().active) return
-  openSolidSheet((close) => <AddRoutineToSession close={close} />)
+  openSheet((close) => <AddRoutineToSession close={close} />)
 }

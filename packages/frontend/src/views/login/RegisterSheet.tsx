@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Creating a profile from the sign-in screen, in Solid (migration-plan.md, A5; was RegisterSheet in
 // Login.tsx): a name, then a passkey, or a password where the instance allows it (#118) and the only
 // choice in a browser that cannot make a passkey. Where both work, the passkey stays the first one.
@@ -7,10 +6,10 @@ import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { webauthnOK, passkeyRegister, passkeyError, bio } from '../../lib/api.ts'
 import { passwordOn } from '../../lib/password-on.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../../components/Button.solid.tsx'
-import Segmented from '../../components/ui/Segmented.solid.tsx'
-import { PasswordRegisterForm } from '../../components/password/PasswordRegisterForm.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../../components/Button.tsx'
+import Segmented from '../../components/ui/Segmented.tsx'
+import { PasswordRegisterForm } from '../../components/password/PasswordRegisterForm.tsx'
 import { dismissed, registered } from '../../components/password/password-core.ts'
 import { codeStyle } from '../../components/password/password-fields.ts'
 
@@ -111,4 +110,4 @@ function RegisterSheet(props: { close: () => void }) {
   )
 }
 
-export const openRegister = () => openSolidSheet((close) => <RegisterSheet close={close} />)
+export const openRegister = () => openSheet((close) => <RegisterSheet close={close} />)

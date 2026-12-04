@@ -1,20 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The same crop and layout drive the viewer and the image it shares (lib/compare-image.ts).
 import { createMemo, createSignal, onSettled, Show, untrack } from 'solid-js'
 import type { Toast } from '../lib/share-image.ts'
 import { fmtDate } from '../lib/format.ts'
 import { compareRows, cellAspect, daysApart } from '../lib/photo-compare.ts'
 import { sx } from '../solid/sx.ts'
-import { Segmented } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { Segmented } from './ui.ts'
+import Icon from './Icon.tsx'
 import { componentStyles, styles } from './PhotoCompare.styles.ts'
-import CompareStage, {
-  GAP,
-  type ComparePhoto,
-  type Pos,
-  type Size,
-  type Urls,
-} from './photo-compare/CompareStage.solid.tsx'
+import CompareStage, { GAP, type ComparePhoto, type Pos, type Size, type Urls } from './photo-compare/CompareStage.tsx'
 
 /** The cell size that fits rows of shape aspect into a w × h box. */
 function fitCells(rows: readonly number[], aspect: number, w: number, h: number): Size {

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ---------- the start picker (#930) ---------- */
 // Which workout to start, straight from the Start button (a long press, or every tap with
 // Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
@@ -13,10 +12,10 @@ import { deriveSessionName } from '../../lib/session-merge.ts'
 import { daySessionsStatus } from '../../lib/day-sessions.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { leftoversBefore } from '../../lib/leftovers.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { Row } from '../ui/list.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import { Row } from '../ui/list.tsx'
 import { leftFrom, leftoversLabel, startWithLeftovers } from './leftovers-start.ts'
 import { startFlow } from './start-flow.ts'
 import { startOrPreview } from './start-sheets.ts'
@@ -133,4 +132,4 @@ function StartPicker(props: { close: () => void }) {
   )
 }
 
-export const startPickerSheet = () => openSolidSheet((close) => <StartPicker close={close} />)
+export const startPickerSheet = () => openSheet((close) => <StartPicker close={close} />)

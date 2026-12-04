@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { componentStyles, styles } from './Streak.styles.ts'
@@ -8,7 +7,7 @@ import { useStore } from '../store/useStore.ts'
 import { STREAK_BADGES, streakCelebration } from '../lib/streak.ts'
 import { reducedMotion } from '../lib/swipe-row-core.ts'
 import { vibrate } from '../lib/sound.ts'
-import { StreakFlame, Medal } from './Streak.solid.tsx'
+import { StreakFlame, Medal } from './Streak.tsx'
 import { TIERS } from './streak-symbols.ts'
 import type { AppState } from '../lib/domain-types.ts'
 import type { StreakInfo } from '../../../api/coach/core/streak.ts'

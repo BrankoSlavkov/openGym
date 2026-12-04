@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, onSettled } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { loadConfig, onConfigChange, errorText } from '../lib/webdav.ts'
 import { currentOwner, claimWebdav, webdavView } from '../lib/webdav-run.ts'
-import { Row } from './ui.solid.ts'
+import { Row } from './ui.ts'
 import { withSettingsSheets } from './sheets/settings-sheets-lazy.ts'
-import { sameSession } from '../data/session.solid.ts'
+import { sameSession } from '../data/session.ts'
 
 type ConfigView = NonNullable<ReturnType<typeof webdavView>>
 

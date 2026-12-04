@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A session's running time, "12:34" since `start` (the Solid side of Elapsed.tsx): only this text
 // changes every second. `pausedAt` (#976): a paused workout's clock stands at its pause.
 import { createEffect, createSignal, untrack } from 'solid-js'

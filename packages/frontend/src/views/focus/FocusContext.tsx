@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // What there is to know about the exercise on the Solid Focus card: its tags and tempo, the notes,
 // the last time and why today's numbers are what they are.
 import { createMemo, Show } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { exerciseNameText, fmtDate } from '../../lib/format.ts'
 import { progressionGuidance } from '../../lib/progression-copy.ts'
 import { guideReps, tempoOf } from '../../lib/tempo.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
-import TempoTag from '../../components/TempoTag.solid.tsx'
-import { tempoGuideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import type { Focus } from './create-focus.ts'
+import TempoTag from '../../components/TempoTag.tsx'
+import { tempoGuideSheet } from '../../components/sheets/sheets-lazy.ts'
 
 export default function FocusContext(props: { f: Focus }) {
   const f = props.f

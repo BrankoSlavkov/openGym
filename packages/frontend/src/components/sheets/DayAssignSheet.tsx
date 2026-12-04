@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Plan → Schedule → a weekday. One sheet for the whole day: tap routines to put them on it or
 // take them off (two or more make a combined day, docs/dev/COMBINE_ROUTINES.md), in the order
 // tapped, which is the order the session runs them; "Rest day" clears it. The sheet stays open
@@ -9,11 +8,11 @@ import { useStore } from '../../store/useStore.ts'
 import { withDayApart } from '../../lib/day-sessions.ts'
 import { exCount, DAYN } from '../../lib/format.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import Segmented from '../ui/Segmented.solid.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import Segmented from '../ui/Segmented.tsx'
 import { update } from './shared/store.ts'
 
 function DayAssign(props: { day: number; close: () => void }) {
@@ -105,4 +104,4 @@ function DayAssign(props: { day: number; close: () => void }) {
   )
 }
 
-export const dayAssignSheet = (day: number) => openSolidSheet((close) => <DayAssign day={day} close={close} />)
+export const dayAssignSheet = (day: number) => openSheet((close) => <DayAssign day={day} close={close} />)

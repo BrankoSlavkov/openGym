@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Body (Tools): BMI, FFMI and Navy body fat. The height typed here is saved on the profile, since
 // nothing else in the app knows it; everything else typed here is not.
 import { createMemo, createSignal, Show, untrack, type Accessor } from 'solid-js'
@@ -7,10 +6,10 @@ import { fmtNum } from '../../lib/format.ts'
 import { LB_PER_KG, bmi, bmiBand, ffmi, navyBodyFat } from '../../lib/calculators.ts'
 import { sexOf } from '../../lib/strength-level.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Stepper } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Stepper } from '../../components/ui.ts'
 import { componentStyles, styles } from '../Tools.styles.ts'
-import SexPicker from './SexPicker.solid.tsx'
+import SexPicker from './SexPicker.tsx'
 import { BMI_LABEL, type LengthUnit, type Sex, type WeightUnit } from './tools-model.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 

@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // gm-journal (1.4.5): Stats → More → Journal, one feed of every note, with filters and folders.
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Journal from './Journal.solid.tsx'
+import Journal from './Journal.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 

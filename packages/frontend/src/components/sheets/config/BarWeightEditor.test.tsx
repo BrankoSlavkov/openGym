@@ -12,8 +12,8 @@ import { loadKindFor, baseWeightFor } from '../../../lib/plates.ts'
 import { barWeightFor } from '../../../lib/bar.ts'
 import { withExUnit } from '../../../lib/ex-unit.ts'
 import { interact, type TestRoot } from '../../../test-mount.ts'
-import { barWeightSheet } from '../BarWeightSheet.solid.tsx'
-import { barDefaultsSheet } from '../BarDefaultsSheet.solid.tsx'
+import { barWeightSheet } from '../BarWeightSheet.tsx'
+import { barDefaultsSheet } from '../BarDefaultsSheet.tsx'
 import { mountTopSheet, unmountAll } from '../top-sheet.test-util.ts'
 
 const SQUAT = '0043' // barbell

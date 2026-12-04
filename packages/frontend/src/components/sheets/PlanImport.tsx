@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The import sheet for a plan file or a routines-library link: what the file holds, what was left
 // out, and whether to take its weekly schedule too. Adds, never replaces routines
 // (lib/plan-share.ts mergePlan, unchanged). (migration-plan.md, B8; was part of PlanFile.tsx.)
@@ -6,9 +5,9 @@ import { createSignal, Show } from 'solid-js'
 import { exCount, routineCount } from '../../lib/format.ts'
 import { mergePlan } from '../../lib/plan-share.ts'
 import { nav } from '../../lib/nav.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import Switch from '../ui/Switch.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import Switch from '../ui/Switch.tsx'
 import type { PlanBundle } from './plan-file.ts'
 import { toast, update } from './shared/store.ts'
 
@@ -79,4 +78,4 @@ function PlanImport(props: { bundle: PlanBundle; close: () => void }) {
 
 /** A plan file read by parsePlan → the import sheet. */
 export const planImportSheet = (bundle: PlanBundle) =>
-  openSolidSheet((close) => <PlanImport bundle={bundle} close={close} />)
+  openSheet((close) => <PlanImport bundle={bundle} close={close} />)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One route's page, and what a location shows (migration-plan.md, S4; App.tsx's Page and
 // RoutePage before it).
 //
@@ -18,7 +17,7 @@ import {
   onSettled,
   Switch,
   untrack,
-  type Element as SolidElement,
+  type Element as JSXElement,
 } from 'solid-js'
 import { dynamic } from '@solidjs/web'
 import { pages } from '../App.styles.ts'
@@ -26,9 +25,9 @@ import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'
 import { nav } from '../lib/nav.ts'
 import { matchPath, type ViewName } from '../router/app-routes.ts'
-import { SOLID_VIEWS } from './solid-views.ts'
+import { VIEWS } from './views.ts'
 // Only drawn when a screen throws: its own chunk (it brings Button and the icon set).
-const ScreenFailed = lazy(() => import('./ScreenFailed.solid.tsx').then((m) => ({ default: m.ScreenFailed })))
+const ScreenFailed = lazy(() => import('./ScreenFailed.tsx').then((m) => ({ default: m.ScreenFailed })))
 import type { pageMotion } from '../lib/page-motion.ts'
 
 export interface PageProps {
@@ -36,7 +35,7 @@ export interface PageProps {
   under: boolean
   scrollY: number
   motion: ReturnType<typeof pageMotion>
-  children: SolidElement
+  children: JSXElement
 }
 
 export function Page(props: PageProps) {
@@ -119,10 +118,10 @@ export function RoutePage(props: { pathname: string }) {
   return (
     <Switch>
       <Match when={'go' in decision() && decision()}>{(d) => <Redirect to={(d() as { go: string }).go} />}</Match>
-      <Match when={'view' in decision() && SOLID_VIEWS[(decision() as Shown).view] && decision()}>
+      <Match when={'view' in decision() && VIEWS[(decision() as Shown).view] && decision()}>
         {(d) => {
           // One stable component that follows the view (Solid 2's dynamic()).
-          const Screen = dynamic(() => SOLID_VIEWS[(d() as Shown).view])
+          const Screen = dynamic(() => VIEWS[(d() as Shown).view])
           return (
             <Errored
               fallback={(err) => (

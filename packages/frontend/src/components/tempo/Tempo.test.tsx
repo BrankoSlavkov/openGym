@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Tempo (#572) in Solid (migration-plan.md, E1; the same cases as Tempo.test.tsx): the picker saves a
 // clean tempo, and the guide walks a set through it with a tone queued for every phase and a buzz at
@@ -28,12 +27,12 @@ import { requiredTestValue } from '../../test-required.ts'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { buttonIn, mountTopSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
-import { loadSolidSheets, tempoGuideSheet, tempoSheet } from '../sheets/solid-sheets-lazy.ts'
-import TempoTag from '../TempoTag.solid.tsx'
-import { TempoEditor } from './TempoEditor.solid.tsx'
-import { TempoGuide } from './TempoGuide.solid.tsx'
+import { loadSheets, tempoGuideSheet, tempoSheet } from '../sheets/sheets-lazy.ts'
+import TempoTag from '../TempoTag.tsx'
+import { TempoEditor } from './TempoEditor.tsx'
+import { TempoGuide } from './TempoGuide.tsx'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 let host: HTMLDivElement

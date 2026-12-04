@@ -1,6 +1,6 @@
 // What a menu sheet shows, without a framework: the groups of rows, with the rarely used "More"
 // fold either closed (one row naming what is inside) or opened in place. Shared by the React menu
-// (MenuSheet.tsx) and the Solid one (MenuSheet.solid.tsx); `N` is that framework's element type.
+// (MenuSheet.tsx) and the Solid one (MenuSheet.tsx); `N` is that framework's element type.
 
 /** One row of a menu sheet. */
 export interface MenuItemOf<N> {

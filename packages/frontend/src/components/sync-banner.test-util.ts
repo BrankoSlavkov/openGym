@@ -1,4 +1,4 @@
-// The stand-ins the SyncBanner tests share (SyncBanner.solid.test.tsx, SyncBanner.more.solid.test.tsx):
+// The stand-ins the SyncBanner tests share (SyncBanner.test.tsx, SyncBanner.more.test.tsx):
 // a store whose `sync` each test sets, the UI store, the demo flag, the passkey call, and the
 // network. No app module is imported here, so a test file can mock with it before anything loads:
 //

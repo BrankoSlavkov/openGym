@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { For, createMemo, createSignal, onSettled } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { componentStyles, styles } from './VoiceSettings.styles.ts'
 import {
@@ -22,10 +21,10 @@ import { sampleCue } from '../lib/spoken-cues.ts'
 import { MOMENTS, MOMENT_COPY, STYLE_IDS, STYLE_COPY, cueStyleOf, sampleLine } from '../lib/voice-styles.ts'
 import { CLIP_SEC } from '../lib/voice-clips.ts'
 import type { AppState, CueStyle } from '../lib/domain-types.ts'
-import { Row, Section, Slider } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
-import { VoiceSheet, type Voices } from './voice-settings/VoiceSheet.solid.tsx'
-import { momentSheet } from './voice-settings/MomentSheet.solid.tsx'
+import { Row, Section, Slider } from './ui.ts'
+import Icon from './Icon.tsx'
+import { VoiceSheet, type Voices } from './voice-settings/VoiceSheet.tsx'
+import { momentSheet } from './voice-settings/MomentSheet.tsx'
 import { momentSummary } from './voice-settings/moment-summary.ts'
 import { sayIt } from './voice-settings/voice-preview.ts'
 
@@ -129,7 +128,7 @@ export default function VoiceSettings() {
           accessory="chevron"
           onClick={() => {
             const choices = voices()
-            if (choices) openSolidSheet((close) => <VoiceSheet close={close} voices={choices} onPick={setCur} />)
+            if (choices) openSheet((close) => <VoiceSheet close={close} voices={choices} onPick={setCur} />)
           }}
         />
         <SliderRow

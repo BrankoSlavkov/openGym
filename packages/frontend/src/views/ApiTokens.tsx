@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 /* Settings → Connections → API tokens (docs/API_TOKENS.md), in Solid (migration-plan.md, C5; was
    ApiTokens.tsx): a token per program (an AI assistant over MCP, a planner, a script), each seeing and
    changing only what is ticked, revoked here. The server keeps only a hash, so a new token is shown
    once. Reads and writes go through src/data/. A lazy page of Settings
-   (settings/settings-page-views.solid.ts). */
+   (settings/settings-page-views.ts). */
 import { createSignal, For, onCleanup, onSettled, runWithOwner, Show } from 'solid-js'
 import { revalidate } from '@solidjs/router'
 import type { ApiToken, TokensList200 } from '../generated/models/index.ts'
@@ -12,12 +11,12 @@ import { useUI } from '../store/useUI.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { errText, mcpAddress, tokenLine } from '../lib/api-tokens-core.ts'
-import { listTokens, revokeToken } from '../data/index.solid.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
-import { Section, Row } from '../components/ui.solid.ts'
-import TokenDetail from './api-tokens/TokenDetail.solid.tsx'
-import NewToken from './api-tokens/NewToken.solid.tsx'
+import { listTokens, revokeToken } from '../data/index.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.tsx'
+import { Section, Row } from '../components/ui.ts'
+import TokenDetail from './api-tokens/TokenDetail.tsx'
+import NewToken from './api-tokens/NewToken.tsx'
 
 const MCP_REMOTE_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md'
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -53,7 +52,7 @@ export default function ApiTokensPage() {
   const tokens = () => data()?.tokens || []
 
   const open = (tok: ApiToken) =>
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <TokenDetail
         tok={tok}
         close={close}
@@ -64,7 +63,7 @@ export default function ApiTokensPage() {
       />
     ))
   const add = () =>
-    openSolidSheet((close) => (
+    openSheet((close) => (
       <NewToken close={close} defaultDays={data()?.defaultDays || 90} onMade={(d) => keepTokens(d.tokens)} />
     ))
   const revokeAll = () =>

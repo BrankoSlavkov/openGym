@@ -6,18 +6,18 @@ import { requiredTestValue } from './test-required.ts'
 // built-in renderer. Every one of those now asks where the exercise lives, not for the flag.
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 
 import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { createComponent } from 'solid-js'
-import Thumb from './components/Thumb.solid.tsx'
-import { customExSheet, exConfigSheet } from './sheets.tsx'
+import Thumb from './components/Thumb.tsx'
+import { customExSheet, exConfigSheet } from './sheets.ts'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
@@ -62,7 +62,7 @@ afterEach(() => {
 })
 
 describe('a custom exercise stored without the flag', () => {
-  // The detail sheet's Edit and Delete: components/sheets/ExerciseDetailSheet.solid.test.tsx.
+  // The detail sheet's Edit and Delete: components/sheets/ExerciseDetailSheet.test.tsx.
 
   it('the routine exercise settings offer "Edit or delete this exercise"', () => {
     const ex = legacy()

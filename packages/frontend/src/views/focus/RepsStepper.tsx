@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // The reps of a set, a side, a drop or a burst on the Focus card.
-import type { Focus } from './create-focus.solid.ts'
-import FocusStepper from './FocusStepper.solid.tsx'
+import type { Focus } from './create-focus.ts'
+import FocusStepper from './FocusStepper.tsx'
 
 export default function RepsStepper(props: {
   f: Focus

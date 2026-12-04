@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, For, onSettled, Show, untrack } from 'solid-js'
-import { Button, TextField } from '../../components/ui.solid.ts'
-import DateField from '../../components/DateField.solid.tsx'
+import { Button, TextField } from '../../components/ui.ts'
+import DateField from '../../components/DateField.tsx'
 import { isoOf, todayISO } from '../../lib/format.ts'
 import type { JournalFilter } from '../../lib/journal.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 
 function DatesSheet(props: { filter: JournalFilter; onChange: (filter: JournalFilter) => void; close: () => void }) {
   const [from, setFrom] = createSignal(untrack(() => props.filter.from || ''))
@@ -110,7 +109,7 @@ function FolderName(props: FolderNameProps) {
   )
 }
 export const folderNameSheet = (opts: Omit<FolderNameProps, 'close'>) =>
-  openSolidSheet((close) => <FolderName {...opts} close={close} />)
+  openSheet((close) => <FolderName {...opts} close={close} />)
 
 export const datesSheet = (filter: JournalFilter, onChange: (filter: JournalFilter) => void) =>
-  openSolidSheet((close) => <DatesSheet filter={filter} onChange={onChange} close={close} />)
+  openSheet((close) => <DatesSheet filter={filter} onChange={onChange} close={close} />)

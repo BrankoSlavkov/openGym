@@ -1,12 +1,12 @@
 // A run of the tour or a tutorial (migration-plan.md, A6; was Run in Tour.tsx): which stop it is
 // at, the moves between stops, and each stop's arrival: the right copy of the data, the right
-// screen, then the element. The spotlight's following is create-tour-follow.solid.ts.
+// screen, then the element. The spotlight's following is create-tour-follow.ts.
 import { createEffect, createMemo, createSignal, onCleanup, onSettled, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { nav } from '../../lib/nav.ts'
 import { appLocationStore } from '../../router/location-store.ts'
-import { useAppLocation } from '../../router/solid-location.solid.ts'
+import { useAppLocation } from '../../router/location.ts'
 import {
   tourSteps,
   stepFrom,
@@ -26,8 +26,8 @@ import {
 } from '../../lib/tour.ts'
 import { anchorWait, bandBox, findAnchor, reducedMotion, safeInsets, viewBand, type Band } from './tour-frame.ts'
 import { commitPlan, leaveSandbox, profileOf, sandboxFor } from './tour-sandbox.ts'
-import { createTourFollow } from './create-tour-follow.solid.ts'
-import { createCardKeys } from './create-card-keys.solid.ts'
+import { createTourFollow } from './create-tour-follow.ts'
+import { createCardKeys } from './create-card-keys.ts'
 
 export type TourRun = ReturnType<typeof createTourRun>
 
@@ -180,7 +180,7 @@ export function createTourRun(at: string | null, flow: Flow) {
   })
 
   // The browser's back to another screen closes the tour; so does leaving it mounted (an error, a
-  // sign-out). A back that only spent a sheet's history entry (components/Modals.solid.tsx: every
+  // sign-out). A back that only spent a sheet's history entry (components/Modals.tsx: every
   // sheet pushes one, and closing it goes back over it) leaves the address as it was and the tour open.
   let here = ''
   createEffect(

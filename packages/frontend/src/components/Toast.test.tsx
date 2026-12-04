@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The toast on Sonner: what the UI store says, shown by solid-sonner, with the store still in
 // charge of timing and the Undo.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Toast from './Toast.solid.tsx'
+import Toast from './Toast.tsx'
 import { useUI } from '../store/useUI.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 

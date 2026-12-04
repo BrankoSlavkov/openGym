@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The session-length screen of the intake (migration-plan.md, C6; was inline in CoachIntake.tsx).
 // A duration, not a clock time: the app's own wheels (hours, minutes in fives), like every other
 // time picker, never the native time input, which insists on AM/PM.
 import { For } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { ob } from '../../coach.styles.ts'
-import HourMinuteWheel from '../../components/duration-wheel/HourMinuteWheel.solid.tsx'
+import HourMinuteWheel from '../../components/duration-wheel/HourMinuteWheel.tsx'
 import { styles as x } from '../CoachIntake.styles.ts'
 import { QUICK_MIN, toHHMM, type Answers } from './intake-model.ts'
 

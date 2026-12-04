@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ exercise config ============================ */
 // Progression settings for one exercise (issue #17), in Solid (migration-plan.md, B7; was
 // ProgressionFields.tsx). Shown inside the config sheet because "how does this lift go up" belongs
@@ -11,11 +10,11 @@ import { policyFor, POLICIES_FOR, POLICY_NAME, POLICY_DESC, dupReps } from '../.
 import { normalizeRepRange } from '../../../lib/rep-range.ts'
 import { backoffWeights } from '../../../lib/backoff.ts'
 import type { ExerciseMode, ProgressionPolicy, Routine, WeightUnit } from '../../../lib/domain-types.ts'
-import Toggle from '../../ui/Switch.solid.tsx'
-import { Row } from '../../ui/list.solid.tsx'
-import { SelectRow } from '../../ui/select.solid.tsx'
+import Toggle from '../../ui/Switch.tsx'
+import { Row } from '../../ui/list.tsx'
+import { SelectRow } from '../../ui/select.tsx'
 import type { Ex } from '../shared/store.ts'
-import ProgressionSteppers from './ProgressionSteppers.solid.tsx'
+import ProgressionSteppers from './ProgressionSteppers.tsx'
 import {
   backoffOffered,
   climbsRange,

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // P4 (1.4.5): controls that repeat down a list say what they act on. A routine used to have a
 // "Move up" per exercise and a workout a "Decrease" per set, all with one name for a screen
@@ -6,9 +5,9 @@
 // (Workout.test.tsx, RoutineEdit.move.test.tsx, Plan.rotation.test.tsx, the weigh-in tests).
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { nameIn } from './lib/a11y-name.ts'
-import { Segmented, Stepper } from './components/ui.solid.ts'
+import { Segmented, Stepper } from './components/ui.ts'
 import { createComponent } from 'solid-js'
-import SwipeRow from './components/SwipeRow.solid.tsx'
+import SwipeRow from './components/SwipeRow.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useCircuitAutoOpen: a one-circuit workout opens on its player (circuit-auto-open.ts),
 // checked as the screen mounts and whenever the workout changes.
 import { createEffect, createMemo } from 'solid-js'

@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import { SETUP_TOKEN_RISK } from './coach-text.ts'

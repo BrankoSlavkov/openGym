@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // "Share with a friend": the sheet builds the link and hands it to the share sheet (weights and
 // name only when switched on), a routine too big for a link goes as a plan file, and a link that
 // comes in opens a preview whose Add puts a new routine next to the ones already there.
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const m = vi.hoisted(() => {
   const state = {
     S: null as import('../../lib/domain-types.ts').AppState | null,
-    sheets: [] as ((close: () => void) => SolidElement)[],
+    sheets: [] as ((close: () => void) => JSXElement)[],
     toasts: [] as string[],
     navs: [] as Parameters<typeof import('../../lib/nav.ts').nav>[0][],
     user: null as null | { name: string },
@@ -36,7 +35,7 @@ vi.mock('../../store/useStore.ts', () => {
 })
 vi.mock('../../store/useUI.ts', () => {
   const ui = {
-    openSheet: (view: (close: () => void) => SolidElement) => {
+    openSheet: (view: (close: () => void) => JSXElement) => {
       m.sheets.push(view)
       return { close: vi.fn() }
     },
@@ -50,9 +49,9 @@ vi.mock('../../lib/nav.ts', () => ({
   nav: (to: Parameters<typeof import('../../lib/nav.ts').nav>[0]) => m.navs.push(to),
 }))
 
-import { shareRoutineSheet } from './ShareRoutineSheet.solid.tsx'
+import { shareRoutineSheet } from './ShareRoutineSheet.tsx'
 import { openRoutinePayload, incomingLink, _resetRoutineLinksForTests } from './routine-links.ts'
-import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../sheets/sheets-lazy.ts'
 import { routinePayloadFromUrl, decodePayload, encodePayload, routineLinkBundle } from '../../lib/routine-link.ts'
 import { parsePlan } from '../../lib/plan-share.ts'
 import { EXIDX } from '../../lib/exercises.ts'
@@ -82,7 +81,7 @@ const button = (text: string) => [...host.querySelectorAll('button')].find((b) =
 const push = { id: 'r1', name: 'Push Day', ex: [{ id: BENCH, sets: 3, reps: 8, weight: 80 }] }
 
 // The preview opens from the lazy sheet chunk: loaded ahead, so it is on the stack right away.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   m.S = { unit: 'kg', routines: [push], week: {}, customEx: [], workouts: [] }
   m.sheets = []

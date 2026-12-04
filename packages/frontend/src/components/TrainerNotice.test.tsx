@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { setNav } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
-import TrainerNotice from './TrainerNotice.solid.tsx'
+import TrainerNotice from './TrainerNotice.tsx'
 
 const api = vi.hoisted(() => vi.fn<(path: string) => Promise<unknown>>())
 vi.mock('../lib/api.ts', () => ({ api, remoteAuth: () => null }))

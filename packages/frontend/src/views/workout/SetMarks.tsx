@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // What a set's number wears, in Solid: failure, its colour tag, its trend.
 import { Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'

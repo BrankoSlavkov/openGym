@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Favourite routines (#327): the starred ones lead Plan's routine list under Favourites, once each.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Plan from './Plan.solid.tsx'
+import Plan from './Plan.tsx'
 import { PLAN_VIEW_KEY as KEY } from './plan/plan-model.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -32,7 +31,7 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: () => {} }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),

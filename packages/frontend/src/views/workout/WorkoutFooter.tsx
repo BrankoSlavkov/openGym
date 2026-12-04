@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
-// The end of the running workout (ActiveWorkout.solid.tsx): Prev and Next, add an exercise, the
+// The end of the running workout (ActiveWorkout.tsx): Prev and Next, add an exercise, the
 // session note, the exercise buttons and Finish.
 import * as stylex from '@stylexjs/stylex'
 import { Show, createMemo } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles, componentStyles } from '../Workout.styles.ts'
 import { finishWorkout } from '../../components/sheets/finish/finish-flow.ts'
-import { sessionNoteSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
+import { sessionNoteSheet } from '../../components/sheets/sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
 import { canMoveActiveWorkoutUnit } from '../../lib/active-workout-order.ts'
-import type { WorkoutState } from './create-workout-state.solid.ts'
-import type { WorkoutActions } from './create-workout-actions.solid.ts'
+import type { WorkoutState } from './create-workout-state.ts'
+import type { WorkoutActions } from './create-workout-actions.ts'
 import { finishLine } from './workout-screen-core.ts'
 
 export default function WorkoutFooter(props: {
@@ -62,7 +61,10 @@ export default function WorkoutFooter(props: {
           style={noteRow.style}
           onClick={() => sessionNoteSheet()}
         >
-          <Icon name="note" class={sx(null, componentStyles.endIcon, !!w.A().note && componentStyles.endNoteIcon).class} />
+          <Icon
+            name="note"
+            class={sx(null, componentStyles.endIcon, !!w.A().note && componentStyles.endNoteIcon).class}
+          />
           <span class="lrow-m">
             <span class="lrow-t">{w.A().note ? 'Edit session note' : 'Add session note'}</span>
             <Show when={w.A().note}>

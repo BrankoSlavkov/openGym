@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // A programme's goal, for the Coach (migration-plan.md, C7b; was in Programmes.tsx): a draft while
 // typing, saved with its button.
 import { createMemo, createSignal } from 'solid-js'
 import { PROGRAMME_GOAL_MAX, cleanProgrammeGoal } from '../../../../shared/src/coach/programme-goal.ts'
-import { Button, Section, TextArea } from '../../components/ui.solid.ts'
+import { Button, Section, TextArea } from '../../components/ui.ts'
 
 export default function ProgrammeGoal(props: { goal: string; onSave: (goal: string) => void }) {
   const [draft, setDraft] = createSignal<string | null>(null)

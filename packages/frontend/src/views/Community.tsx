@@ -1,21 +1,20 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, For, Repeat, Show, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { libraryOf, libraryOn } from '../lib/shared-library.ts'
 import { browseTypes } from '../lib/shared-items.ts'
 import { nav, pathBefore, historyIndex } from '../lib/nav.ts'
 import { revealChip } from '../lib/reveal-chip.ts'
-import { Button, SearchField, Segmented } from '../components/ui.solid.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { Button, SearchField, Segmented } from '../components/ui.ts'
+import Icon from '../components/Icon.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { styles as x } from './Community.styles.ts'
-import { createBrowse } from './community/create-browse.solid.ts'
+import { createBrowse } from './community/create-browse.ts'
 import { metaOf, serverName } from './community/community-model.ts'
-import Card from './community/Card.solid.tsx'
-import ItemSheet from './community/ItemSheet.solid.tsx'
-import ShareSheet from './community/ShareSheet.solid.tsx'
-import AvatarShareRow from './community/AvatarShareRow.solid.tsx'
+import Card from './community/Card.tsx'
+import ItemSheet from './community/ItemSheet.tsx'
+import ShareSheet from './community/ShareSheet.tsx'
+import AvatarShareRow from './community/AvatarShareRow.tsx'
 
 export default function Community() {
   const lib = useStore.select((s) => libraryOf(s.config))
@@ -34,7 +33,7 @@ export default function Community() {
 
   const share = () => {
     const type = b.type()
-    openSolidSheet((close) => <ShareSheet type={type} close={close} onShared={b.shared} />)
+    openSheet((close) => <ShareSheet type={type} close={close} onShared={b.shared} />)
   }
 
   return (
@@ -133,9 +132,7 @@ export default function Community() {
             {(item) => (
               <Card
                 item={item}
-                onOpen={() =>
-                  openSolidSheet((close) => <ItemSheet first={item} close={close} onChanged={() => b.load()} />)
-                }
+                onOpen={() => openSheet((close) => <ItemSheet first={item} close={close} onChanged={() => b.load()} />)}
                 onChanged={() => b.load()}
               />
             )}

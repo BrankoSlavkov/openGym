@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The drag handle on pointer devices (#277, #114): a visible grip with a grab cursor, and a mouse
 // press on it picks the row up at once. The long press everywhere else is unchanged.
@@ -7,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import { ROUTINE_LONG_PRESS_MS } from './routine-edit/reorder.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

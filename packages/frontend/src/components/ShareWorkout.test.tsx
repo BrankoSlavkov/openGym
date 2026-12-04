@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // The workout share sheet (1.4.5): templates, the element switches kept with the profile, and
@@ -6,13 +5,13 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { hiddenOf, workoutPhotos, readSharePref } from './share-workout.ts'
-import { loadSolidSheets, shareWorkoutSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, shareWorkoutSheet } from './sheets/sheets-lazy.ts'
 import { mountTopSheet } from './sheets/top-sheet.test-util.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 
 const mounted: TestRoot[] = []
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 const hash = (c: string) => c.repeat(64)
 const w = {
   id: 'w1',

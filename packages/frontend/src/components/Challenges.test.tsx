@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
@@ -6,7 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
 import type { JSX } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
-import { ChallengesCard, ChallengesStatsCard } from './Challenges.solid.tsx'
+import { ChallengesCard, ChallengesStatsCard } from './Challenges.tsx'
 import { monthKeyOf, shiftMonth } from '../lib/challenges.ts'
 import { searchSettings } from '../views/settings-pages.ts'
 import { $ } from '../test-dom.test-util.ts'

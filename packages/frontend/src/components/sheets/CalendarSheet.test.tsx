@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { todayISO } from '../../lib/format.ts'
-import { calendarSheet } from './CalendarSheet.solid.tsx'
+import { calendarSheet } from './CalendarSheet.tsx'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 

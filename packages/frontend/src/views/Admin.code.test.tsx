@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Reset and recovery codes are shown once. Creating one takes effect on the server at once (a reset
 // stops the old password, both sign the person out), so closing their sheet while the reply is on
@@ -7,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { api } from '../lib/api.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import Modals from '../components/Modals.solid.tsx'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import Modals from '../components/Modals.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
-import UserDetail from './admin/UserDetail.solid.tsx'
+import UserDetail from './admin/UserDetail.tsx'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 const request = vi.mocked(api)
@@ -53,7 +52,7 @@ describe.each([
   ['Recovery code', 'Create recovery code', '/api/admin/user/recovery', 'Anna'],
 ])('%s', (button, confirm, path, shows) => {
   const askForCode = async () => {
-    const sheet = openSolidSheet((close) => (
+    const sheet = openSheet((close) => (
       <UserDetail id="u_anna" viewerOwner={false} onChanged={() => {}} close={close} />
     ))
     await settle()

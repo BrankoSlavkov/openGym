@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The recovery hint on Home (lib/recovery-hint.js), in Solid (migration-plan.md, C1; was
 // RecoveryHint.tsx): one short, kind line about what has rested and what is still recovering. Put
 // away for the day with the ×, off in Settings → Look & Home.
 import { createMemo, Show } from 'solid-js'
 import type { AppState } from '../lib/domain-types.ts'
-import Icon from './Icon.solid.tsx'
-import Button from './Button.solid.tsx'
-import CardHead from './CardHead.solid.tsx'
+import Icon from './Icon.tsx'
+import Button from './Button.tsx'
+import CardHead from './CardHead.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
@@ -15,7 +14,7 @@ import { recoveryHint, hintText } from '../lib/recovery-hint.ts'
 import { lastBW } from '../lib/history.ts'
 import { activityStimuli } from '../lib/activities.ts'
 import { createDepsMemo } from '../solid/create-deps-memo.ts'
-import { dayOverrideSheet } from './sheets/solid-sheets-lazy.ts'
+import { dayOverrideSheet } from './sheets/sheets-lazy.ts'
 
 type HintState = AppState & { unit?: string; recoveryHint?: boolean; recoveryHintDay?: string | null }
 

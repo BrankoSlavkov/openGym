@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 /* Settings → Account: the passkeys, and a code for another device (migration-plan.md, D1; was
    PasskeysRow and DeviceLinkRow in Passkeys.tsx). `changed` tells Settings to read the list again,
    and the password row with it — whether a password may be removed depends on how many passkeys
    there are. */
 import { Show } from 'solid-js'
-import type { AccountScope } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import { Row } from '../ui.solid.ts'
+import type { AccountScope } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import { Row } from '../ui.ts'
 import type { PasskeyState } from './passkeys-core.ts'
-import { PasskeysSheet } from './PasskeysSheet.solid.tsx'
-import { DeviceLinkSheet } from './DeviceLinkSheet.solid.tsx'
+import { PasskeysSheet } from './PasskeysSheet.tsx'
+import { DeviceLinkSheet } from './DeviceLinkSheet.tsx'
 
 interface RowProps {
   scope: AccountScope

@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../solid/sx.ts'
 import { componentStyles } from './StreakIconPicker.styles.ts'
 import { styles } from './StreakIconPicker.styles.ts'
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { choicesFor, keyFor, inkFor, iconChoice, pickValue, firstEmoji, EMOJI_IDEAS } from '../lib/streak-icons.ts'
-import { StreakFlame, Freezes, FreezeGlyph } from './Streak.solid.tsx'
+import { StreakFlame, Freezes, FreezeGlyph } from './Streak.tsx'
 import { sameChoice, streakIconTitle, type StreakKind } from './streak-icon-picker.ts'
 import type { StreakIcon } from '../lib/domain-types.ts'
-import Icon from './Icon.solid.tsx'
-import { Button } from './ui.solid.ts'
+import Icon from './Icon.tsx'
+import { Button } from './ui.ts'
 
 /* Settings → Look & Home → Icons → Streak flame / Streak freeze: pick one of openGym's icons or
    any emoji. It applies at once (and syncs, S.flameIcon / S.freezeIcon), the preview on top

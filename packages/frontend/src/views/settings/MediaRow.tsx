@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect, createMemo, createSignal, onSettled } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { syncMedia } from '../../lib/media-sync.ts'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../../lib/media-owed.ts'
 import { fmtMB, MB } from '../../lib/media-limits.ts'
-import { Row } from '../../components/ui.solid.ts'
+import { Row } from '../../components/ui.ts'
 
 /* Settings → Data → "Photos & videos": how much of the server's space they take and what is still
    waiting to go up; a tap sends what is waiting now, offers again what the server refused, and

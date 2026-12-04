@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // The plates of a row where the stack changes, in Solid (the words are
 // block-lines.ts plateLine).
 import { Show } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { plateLine } from './block-lines.ts'
 import type { BlockCtx } from './block-ctx.ts'
 

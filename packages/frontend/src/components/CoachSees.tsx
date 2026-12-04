@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "What the Coach sees" (Coach menu), in Solid (migration-plan.md, C6): the categories every answer is built from, the ones each
 // person switches on or off (api/coach/core/categories.ts OPTIONAL_CATEGORIES, stored in
 // S.coach.share), and whether the Coach may search the web. The writes are coach-sees-core.ts.
@@ -6,7 +5,7 @@ import { createMemo, For } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { CATEGORY_TEXT, OPTIONAL_TEXT } from '../lib/coach.ts'
 import { DATA_CATEGORIES, OPTIONAL_CATEGORIES, shareOf } from '../../../api/coach/core/categories.ts'
-import { Row, Section, Switch } from './ui.solid.ts'
+import { Row, Section, Switch } from './ui.ts'
 import { sameShare, setShare, setWeb, webBlocker } from './coach-sees-core.ts'
 
 const rowStyle = { gap: '12px', padding: '10px 12px', 'align-items': 'flex-start' }

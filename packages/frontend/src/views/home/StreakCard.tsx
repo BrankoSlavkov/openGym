@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Home's streak card (migration-plan.md, C1). The streak opens its calendar from its text (CardHead
 // open); the weekly-sets line and the party banner are buttons of their own beside it, not inside a
 // card that is a button. With Motivation off there is no streak card, but the weekly-sets line it
@@ -14,13 +13,13 @@ import { isOn } from '../../lib/modules.ts'
 import { nav } from '../../lib/nav.ts'
 import { createDepsMemo } from '../../solid/create-deps-memo.ts'
 import { STATS_FIELDS } from '../stats/stats-fields.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import CardHead from '../../components/CardHead.solid.tsx'
-import { WeeklySetsHomeLine } from '../../components/WeeklySets.solid.tsx'
-import { StreakFlame } from '../../components/Streak.solid.tsx'
-import { StreakMeta } from '../../components/StreakCard.solid.tsx'
-import { StreakParty } from '../../components/StreakParty.solid.tsx'
-import { calendarSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import CardHead from '../../components/CardHead.tsx'
+import { WeeklySetsHomeLine } from '../../components/WeeklySets.tsx'
+import { StreakFlame } from '../../components/Streak.tsx'
+import { StreakMeta } from '../../components/StreakCard.tsx'
+import { StreakParty } from '../../components/StreakParty.tsx'
+import { calendarSheet } from '../../components/sheets/sheets-lazy.ts'
 
 // Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link).
 const openLifts = () => nav('/stats?section=lifts')

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The body map in Solid (migration-plan.md, D5a), the only body map since E3b:
 // the front and back views, each muscle shaded by how hard it was worked. The geometry (fetched once
 // for every map, React or Solid), the shapes and their classes are body-map-core.ts. A shape is made

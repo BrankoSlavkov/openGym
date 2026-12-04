@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal, flush } from 'solid-js'
 import type { ActiveEntry } from '../../lib/domain-types.ts'
-import { createOpenedUnits } from './createOpenedUnits.solid.ts'
+import { createOpenedUnits } from './createOpenedUnits.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 import { entry } from './workout-hooks.test-util.ts'
 

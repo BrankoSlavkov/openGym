@@ -1,6 +1,6 @@
-// The openers of the Solid sheets in solid-sheets.ts, same names and arguments, loading that chunk on
-// first use (like glyphPicker in sheets.tsx; migration-plan.md, B1). Once it is loaded a sheet opens
-// at once, in the same tick; the first open waits for the chunk. `loadSolidSheets()` fetches it ahead
+// The openers for the sheets in sheet-exports.ts, same names and arguments, loading that chunk on
+// first use (like glyphPicker in sheets.ts; migration-plan.md, B1). Once it is loaded a sheet opens
+// at once, in the same tick; the first open waits for the chunk. `loadSheets()` fetches it ahead
 // (tests call it in beforeAll so a sheet is on the stack right after its opener returns).
 import type { LocalExtras } from '../../lib/sync-merge.ts'
 import type { SlotCfg } from '../../lib/history.ts'
@@ -9,37 +9,36 @@ import type { Ex } from './shared/store.ts'
 import type { CustomExercise, EquipProfile, Exercise, Routine } from '../../lib/domain-types.ts'
 import type { EffortKind } from '../../lib/history.ts'
 import type { SheetHandle } from '../../store/useUI.ts'
-import type { LogOptions } from '../ActivitySheet.solid.tsx'
-import type { BwOptions } from './BwSheet.solid.tsx'
-import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.solid.tsx'
-import type { SupersetMeta } from './SupersetSheet.solid.tsx'
+import type { LogOptions } from '../ActivitySheet.tsx'
+import type { BwOptions } from './BwSheet.tsx'
+import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.tsx'
+import type { SupersetMeta } from './SupersetSheet.tsx'
 import type { Workout } from '../../lib/domain-types.ts'
-import type { DailyCheckinOptions } from '../start/DailyCheckinSheet.solid.tsx'
+import type { DailyCheckinOptions } from '../start/DailyCheckinSheet.tsx'
 import type { Leftovers } from '../../lib/leftovers.ts'
 import type { PlanBundle } from './plan-file.ts'
-import type { ParsedRoutineLink } from '../routine-share/RoutinePreviewSheet.solid.tsx'
-import type { TempoSheetOptions } from '../tempo/TempoEditor.solid.tsx'
-import type { TempoGuideOptions } from '../tempo/TempoGuide.solid.tsx'
+import type { ParsedRoutineLink } from '../routine-share/RoutinePreviewSheet.tsx'
+import type { TempoSheetOptions } from '../tempo/TempoEditor.tsx'
+import type { TempoGuideOptions } from '../tempo/TempoGuide.tsx'
 import type { SetPlace } from '../../lib/set-videos.ts'
 import type { ActiveSession } from '../../lib/domain-types.ts'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
-type Sheets = typeof import('./solid-sheets.ts')
+type Sheets = typeof import('./sheet-exports.ts')
 let loaded: Sheets | null = null
 let loading: Promise<Sheets> | null = null
 
-export const loadSolidSheets = (): Promise<Sheets> =>
-  (loading ??= import('./solid-sheets.ts').then((m) => (loaded = m)))
+export const loadSheets = (): Promise<Sheets> => (loading ??= import('./sheet-exports.ts').then((m) => (loaded = m)))
 
 function open(run: (m: Sheets) => void): void {
   if (loaded) run(loaded)
-  else void loadSolidSheets().then(run)
+  else void loadSheets().then(run)
 }
 
 /** Runs `run` with the chunk: at once when it is loaded, else once it is (plain modules that open its sheets, B5). */
-export const withSolidSheets: (run: (m: Sheets) => void) => void = open
-export type SolidSheets = Sheets
+export const withSheets: (run: (m: Sheets) => void) => void = open
+export type SheetExports = Sheets
 
 /**
  * For openers whose callers keep the sheet's handle (`picker.close()` from inside onPick): the handle
@@ -50,7 +49,7 @@ function openHandle(run: (m: Sheets) => SheetHandle): SheetHandle {
   let sheet: SheetHandle | null = null
   let closed = false
   let locked: boolean | null = null
-  void loadSolidSheets().then((m) => {
+  void loadSheets().then((m) => {
     if (closed) return
     sheet = run(m)
     if (locked != null) sheet.lock(locked)
@@ -80,7 +79,7 @@ export const addRoutineToSessionSheet = () => open((m) => m.addRoutineToSessionS
 export const dayNoteSheet = (iso: string) => open((m) => m.dayNoteSheet(iso))
 export const barDefaultsSheet = () => open((m) => m.barDefaultsSheet())
 export const dayAssignSheet = (day: number) => open((m) => m.dayAssignSheet(day))
-export const askAddDeviceData = async (extras: LocalExtras) => (await loadSolidSheets()).askAddDeviceData(extras)
+export const askAddDeviceData = async (extras: LocalExtras) => (await loadSheets()).askAddDeviceData(extras)
 export const bwSheet = (opts: BwOptions = {}) => open((m) => m.bwSheet(opts))
 export const weighInsSheet = () => open((m) => m.weighInsSheet())
 export const calendarSheet = (start?: string | null, opts: { help?: boolean } = {}) =>
@@ -168,15 +167,14 @@ export const muscleTargetsSheet = () => open((m) => m.muscleTargetsSheet())
 export const rateGoalSheet = () => open((m) => m.rateGoalSheet())
 // "Ask the Coach" on an exercise of the running workout (D6): a chunk of its own, with the Coach's
 // requests and the data layer, so the sheets above do not bring them.
-type CoachSheet = typeof import('../WorkoutCoachSheet.solid.tsx')
+type CoachSheet = typeof import('../WorkoutCoachSheet.tsx')
 let coachSheet: Promise<CoachSheet> | null = null
-export const loadWorkoutCoachSheet = (): Promise<CoachSheet> =>
-  (coachSheet ??= import('../WorkoutCoachSheet.solid.tsx'))
+export const loadWorkoutCoachSheet = (): Promise<CoachSheet> => (coachSheet ??= import('../WorkoutCoachSheet.tsx'))
 export const workoutCoachSheet = (entryIdx: number, reason: string | null = null) =>
   void loadWorkoutCoachSheet().then((m) => m.workoutCoachSheet(entryIdx, reason))
 
 export const shareWorkoutSheet = (w: Workout) => openHandle((m) => m.shareWorkoutSheet(w))
-export const shareCardSheet = (options: import('../ShareCard.solid.tsx').ShareCardOptions) =>
+export const shareCardSheet = (options: import('../ShareCard.tsx').ShareCardOptions) =>
   openHandle((m) => m.shareCardSheet(options))
 export const profileBadgesSheet = (info?: import('../../lib/levels.ts').StreakBadgesInfo | null) =>
   openHandle((m) => m.profileBadgesSheet(info))
@@ -186,7 +184,7 @@ export const newExDefaultsSheet = () => open((m) => m.newExDefaultsSheet())
 // The performance report, the CSV export and deleting workouts (Data page, History, Stats; F-prep).
 export const reportSheet = () => open((m) => m.reportSheet())
 export const csvExportSheet = () => open((m) => m.csvExportSheet())
-export const deleteWorkoutsSheet = (opts: import('../DeleteWorkouts.solid.tsx').DeleteWorkoutsOptions) =>
+export const deleteWorkoutsSheet = (opts: import('../DeleteWorkouts.tsx').DeleteWorkoutsOptions) =>
   open((m) => m.deleteWorkoutsSheet(opts))
 // The workout's sheets (E1).
 export const sessionMusclesSheet = () => open((m) => m.sessionMusclesSheet())

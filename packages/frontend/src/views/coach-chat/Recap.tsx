@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // A decided proposal, folded: one line of what it was and what you did, and a way back in.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { changeTitle } from '../../lib/coach.ts'
 import type { CoachLogEntry } from '../../lib/domain-types.ts'
-import { openCoachSheet } from '../../components/coach/coach-sheet.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
+import { openCoachSheet } from '../../components/coach/coach-sheet.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { pcard, recapState as badge } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { kindLabel, recapState, recapTitle } from './log-words.ts'
 import { logViewOf } from './proposal-data.ts'
-import ProposalDetail from './ProposalDetail.solid.tsx'
+import ProposalDetail from './ProposalDetail.tsx'
 
 export default function Recap(props: { entry: CoachLogEntry; S: ProfileState }) {
   const entry = createMemo(() => logViewOf(props.entry))

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One line of the thread, by its kind. The rows are keyed by the line's id, so a poll or a profile
 // edit updates a row in place.
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
@@ -6,13 +5,13 @@ import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { fmtChatTimestamp } from '../../lib/format.ts'
 import { profileLines, logEntry } from '../../lib/coach.ts'
 import type { CoachChatLine } from '../../lib/domain-types.ts'
-import ActionCards from '../../components/coach-actions/ActionCards.solid.tsx'
-import Sources from '../../components/coach-actions/Sources.solid.tsx'
+import ActionCards from '../../components/coach-actions/ActionCards.tsx'
+import Sources from '../../components/coach-actions/Sources.tsx'
 import { sx } from '../../solid/sx.ts'
 import { bubble } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
-import Bubble from './Bubble.solid.tsx'
-import Recap from './Recap.solid.tsx'
+import Bubble from './Bubble.tsx'
+import Recap from './Recap.tsx'
 import { WIDE } from './wide.ts'
 
 /** `S`: the profile as the plan's words need it (COACH_FIELDS.plan). */

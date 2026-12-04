@@ -1,4 +1,4 @@
-// What GymOfList and the list-unit switch decide (GymOfList.solid.tsx, list-unit.solid.tsx;
+// What GymOfList and the list-unit switch decide (GymOfList.tsx, list-unit.tsx;
 // migration-plan.md, B1; the React side went in B7).
 import type { ProfileState } from '../../../store/useStore.ts'
 import { profileUnit } from '../../../lib/ex-unit.ts'

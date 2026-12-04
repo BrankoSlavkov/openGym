@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Removing an exercise from the running session in Solid (migration-plan.md, E3a): the confirm always
-// asks first, saying what is lost; in a superset the pick sheet (RemoveExerciseSheet.solid.tsx) first
+// asks first, saying what is lost; in a superset the pick sheet (RemoveExerciseSheet.tsx) first
 // asks which exercise. The flow is remove-exercise-core.ts.
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { ActiveEntry } from '../../lib/domain-types.ts'
@@ -9,16 +8,16 @@ import { interact, type TestRoot } from '../../test-mount.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { requiredTestValue } from '../../test-required.ts'
-import { loadSolidSheets } from '../../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../../components/sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from '../../components/sheets/top-sheet.test-util.ts'
-import { removeExerciseActions } from './remove-exercise.solid.ts'
+import { removeExerciseActions } from './remove-exercise.ts'
 import { seedSession } from './block.test-util.ts'
 
 const SQUAT = '0043' // barbell full squat
 const BENCH = '0025' // barbell bench press
 
 const mounted: TestRoot[] = []
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 afterEach(() => unmountAll(mounted))
 
 const entries: ActiveEntry[] = [

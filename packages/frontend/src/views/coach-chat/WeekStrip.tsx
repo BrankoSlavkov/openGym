@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For } from 'solid-js'
 import { DAYS, weekOrder } from '../../lib/format.ts'
 import { sx } from '../../solid/sx.ts'

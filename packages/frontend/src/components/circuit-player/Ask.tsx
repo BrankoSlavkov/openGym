@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // An AMRAP's last station ran out mid-round: how many reps of it did you get in?
 import { createSignal } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { componentStyles, styles } from '../CircuitPlayer.styles.ts'
 import { useCircuit, type CircuitRun } from '../../store/useCircuit.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
 import { nameOf } from './player-model.ts'
 
 export default function Ask(props: { run: CircuitRun; m: number }) {

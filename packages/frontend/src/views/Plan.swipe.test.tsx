@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -10,7 +9,7 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/swipe-row-core.ts'
 import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.ts'
-import Plan from './Plan.solid.tsx'
+import Plan from './Plan.tsx'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './plan/plan-undo.ts'
 import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -26,14 +25,14 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 const confirmSheet = vi.hoisted(() => vi.fn())
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printWholePlan: vi.fn(),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
 }))
-vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), confirmSheet }))
+vi.mock('../components/sheets/MenuSheet.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.tsx', async (orig) => ({ ...(await orig<object>()), confirmSheet }))
 vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
   ...(await orig<object>()),
   planHasRoutines: () => true,

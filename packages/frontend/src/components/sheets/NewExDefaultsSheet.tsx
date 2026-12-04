@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../NewExDefaultsSheet.styles.ts'
 
@@ -6,10 +5,10 @@ import { styles } from '../NewExDefaultsSheet.styles.ts'
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
 // lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { createSignal, Show } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { useStore } from '../../store/useStore.ts'
 import { NEW_EX_DEFAULTS, newExDefaultsOf } from '../../lib/history.ts'
-import { Stepper, Button } from '../ui.solid.ts'
+import { Stepper, Button } from '../ui.ts'
 
 export function NewExDefaultsSheet(props: { close: () => void }) {
   const { S, update } = useStore.getState()
@@ -74,4 +73,4 @@ export function NewExDefaultsSheet(props: { close: () => void }) {
   )
 }
 
-export const newExDefaultsSheet = () => openSolidSheet((close) => <NewExDefaultsSheet close={close} />)
+export const newExDefaultsSheet = () => openSheet((close) => <NewExDefaultsSheet close={close} />)

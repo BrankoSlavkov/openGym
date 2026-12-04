@@ -1,11 +1,11 @@
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { mountTopSheet, unmountAll } from '../../components/sheets/top-sheet.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
 const mounted: TestRoot[] = []
 const hosts: HTMLDivElement[] = []
 
-export function renderMeasurements(view: () => SolidElement) {
+export function renderMeasurements(view: () => JSXElement) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   hosts.push(host)

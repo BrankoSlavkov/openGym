@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // "AI data sharing" in the Coach menu, in Solid (migration-plan.md, C6): the providers this device allowed,
 // each with a way to take it back. What it says and does is coach-consent-core.ts.
 import { createSignal, For, onSettled, Show } from 'solid-js'
 import { aiConsents, onAiConsentChange } from '../lib/coach-consent.ts'
-import { Button, Row, Section } from './ui.solid.ts'
+import { Button, Row, Section } from './ui.ts'
 import { consentLine, withdrawConsent, type AiConsent } from './coach-consent-core.ts'
 
 /** The allowed providers on this device, each with a way to take it back. */

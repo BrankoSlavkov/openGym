@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One month's days in the date picker, in the training calendar's cells: accent ring on today, the
 // profile's first weekday, days outside the range disabled, one tab stop that the arrow keys move
 // (migration-plan.md, B2; was in DateField.tsx).

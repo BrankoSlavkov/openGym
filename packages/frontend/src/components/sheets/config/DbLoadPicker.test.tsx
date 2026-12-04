@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // What a dumbbell weight means (#474), the Solid picker (B3): the meaning in force is lit, a tap
 // hands the pick on, and the line under it says what the pick does (once for a one-arm lift).
@@ -8,7 +7,7 @@ import { EXIDX } from '../../../lib/exercises.ts'
 import { isOneArm } from '../../../lib/dumbbells.ts'
 import type { DbLoadMode } from '../../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../../test-mount.ts'
-import DbLoadPicker from './DbLoadPicker.solid.tsx'
+import DbLoadPicker from './DbLoadPicker.tsx'
 
 const BENCH = EXIDX['0289']! // dumbbell bench press
 const ONE_ARM = Object.values(EXIDX).find((e) => e.eq === 'dumbbell' && isOneArm({ id: e.id }))!

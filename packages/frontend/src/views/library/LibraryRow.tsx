@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One exercise of the Library (Solid, migration-plan.md C2). The row is not a button: its name is,
 // stretched over the row (.tap-main), with Add to my plan a sibling above it (card dismiss pass), so
 // neither tap can land on the other.
@@ -11,12 +10,12 @@ import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'
 import { said } from '../../lib/a11y-name.ts'
 import { isFav } from '../../lib/favourites.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
-import Thumb from '../../components/Thumb.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import NotHereButton from '../../components/NotHereButton.solid.tsx'
-import { addToRoutineSheet } from '../../components/sheets/AddToRoutineSheet.solid.tsx'
-import { exerciseDetailSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import type { Library } from './create-library.solid.ts'
+import Thumb from '../../components/Thumb.tsx'
+import Icon from '../../components/Icon.tsx'
+import NotHereButton from '../../components/NotHereButton.tsx'
+import { addToRoutineSheet } from '../../components/sheets/AddToRoutineSheet.tsx'
+import { exerciseDetailSheet } from '../../components/sheets/sheets-lazy.ts'
+import type { Library } from './create-library.ts'
 
 export default function LibraryRow(props: { ex: Exercise; lib: Library }) {
   const st = useStore.select((s) => s.S)

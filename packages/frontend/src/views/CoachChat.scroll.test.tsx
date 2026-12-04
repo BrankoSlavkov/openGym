@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // In the app itself: the chat opens at its end. A navigation also puts the page at the top, and the
 // chat must land after that, also on a second visit, when its chunk is loaded and it is drawn in the
 // same pass as the navigation (migration-plan.md, D6).
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
-import App from '../App.solid.tsx'
+import App from '../App.tsx'
 import { nav } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -23,9 +22,9 @@ vi.mock('../lib/api.ts', async (importOriginal) => {
     }),
   }
 })
-// The shell fetches Plan as it loads (solid-views.ts): see App.scroll-top.solid.test.tsx.
+// The shell fetches Plan as it loads (views.ts): see App.scroll-top.test.tsx.
 afterAll(async () => {
-  await import('./Plan.solid.tsx')
+  await import('./Plan.tsx')
 }, 60_000)
 
 let host: HTMLDivElement, root: TestRoot

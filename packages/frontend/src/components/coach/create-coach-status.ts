@@ -10,7 +10,7 @@
 // anyone about.
 import { createEffect, createMemo, createSignal, onCleanup, type Accessor } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
-import { sameSession } from '../../data/index.solid.ts'
+import { sameSession } from '../../data/index.ts'
 import { readCoachStatus, type CoachLiveStatus } from './coach-requests.ts'
 
 export const POLL_MS = 3000 // a job is running: often enough to feel live

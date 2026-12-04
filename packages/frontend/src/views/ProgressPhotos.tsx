@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The private progress-photo gallery, newest first. Photos are filed on a workout or under a day
 // through the same helpers whether picked from files, taken in the camera, or moved in the viewer.
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { Button } from '../components/ui.solid.ts'
-import Icon from '../components/Icon.solid.tsx'
-import PhotoCamera from '../components/PhotoCamera.solid.tsx'
+import { Button } from '../components/ui.ts'
+import Icon from '../components/Icon.tsx'
+import PhotoCamera from '../components/PhotoCamera.tsx'
 import { fileProgressPhoto, serverTakesDayPhotos } from '../lib/day-photos.ts'
 import { fmtDate, todayISO } from '../lib/format.ts'
 import { syncMedia } from '../lib/media-sync.ts'
@@ -13,18 +12,18 @@ import { nav } from '../lib/nav.ts'
 import { COMPARE_MAX } from '../lib/photo-compare.ts'
 import { photoDateOfFile } from '../lib/photo-date.ts'
 import { monthGroups, photoCounts, photoNudge, type PhotoNudge } from '../lib/photo-gallery.ts'
-import Heatmap from '../components/Heatmap.solid.tsx'
-import { CheckinReminderRow } from '../components/CheckinReminderRow.solid.tsx'
-import { CustomThumb } from '../components/CustomThumb.solid.tsx'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import Heatmap from '../components/Heatmap.tsx'
+import { CheckinReminderRow } from '../components/CheckinReminderRow.tsx'
+import { CustomThumb } from '../components/CustomThumb.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { componentStyles, styles } from './ProgressPhotos.styles.ts'
-import { createProgressPhotoPicker } from './progress-photos/progress-photo-picker.solid.ts'
-import AddPhotosSheet, { type PickedPhoto, type PhotoToSave } from './progress-photos/AddPhotosSheet.solid.tsx'
-import PhotoView from './progress-photos/PhotoView.solid.tsx'
-import { openProgressCompare } from './progress-photos/open-progress-compare.solid.tsx'
+import { createProgressPhotoPicker } from './progress-photos/progress-photo-picker.ts'
+import AddPhotosSheet, { type PickedPhoto, type PhotoToSave } from './progress-photos/AddPhotosSheet.tsx'
+import PhotoView from './progress-photos/PhotoView.tsx'
+import { openProgressCompare } from './progress-photos/open-progress-compare.tsx'
 import { progressPhotosOf, type ProgressPhotoEntry } from './progress-photos/photo-gallery-model.ts'
 
 const MAX_AT_ONCE = 20
@@ -94,7 +93,7 @@ export default function ProgressPhotos() {
     const items: PickedPhoto[] = await Promise.all(
       files.map(async (file) => ({ file, ...(await photoDateOfFile(file, today)) })),
     )
-    openSolidSheet((close) => <AddPhotosSheet items={items} close={close} save={save} />)
+    openSheet((close) => <AddPhotosSheet items={items} close={close} save={save} />)
   }
   const save = async (items: PhotoToSave[]) => {
     const { user, config, update } = useStore.getState()
@@ -119,7 +118,7 @@ export default function ProgressPhotos() {
   }
   const openCamera = () => {
     const overlays = photos()
-    openSolidSheet(
+    openSheet(
       (close) => <PhotoCamera photos={overlays} close={close} onUse={(file) => save([{ file, d: todayISO() }])} />,
       { kind: 'viewer' },
     )
@@ -134,7 +133,7 @@ export default function ProgressPhotos() {
   }
   const photoClick = (p: ProgressPhotoEntry) => {
     if (comparing()) toggle(p.key)
-    else openSolidSheet((close) => <PhotoView p={p} close={close} />, { kind: 'viewer' })
+    else openSheet((close) => <PhotoView p={p} close={close} />, { kind: 'viewer' })
   }
 
   return (

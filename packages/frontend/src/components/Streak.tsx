@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createUniqueId, For, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { useStore } from '../store/useStore.ts'
 import { FREEZE_MAX } from '../lib/streak.ts'
 import { iconChoice } from '../lib/streak-icons.ts'
 import type { StreakIcon } from '../lib/domain-types.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 import {
   MEDAL_EMOJI,

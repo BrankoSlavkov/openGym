@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, onSettled } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
-import { createSharedFile } from './create-shared-file.solid.ts'
+import { createSharedFile } from './create-shared-file.ts'
 
 export default function PlayButton(props: { hash: string; size?: number }) {
   const url = createSharedFile(

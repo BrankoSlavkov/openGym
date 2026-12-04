@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // How long each exercise takes, on average a session, from when its sets were ticked
 // (lib/exercise-time.ts): the rest before a set and the setup count, so it is what an exercise
 // costs in a workout. Only workouts with tick times count; imported history has none.
@@ -10,9 +9,9 @@ import { fmtDur } from '../../lib/format.ts'
 import { exerciseTimeRows } from '../../lib/exercise-time.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import { BarRow } from '../../components/StatBars.solid.tsx'
-import { exerciseHistorySheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { Button, Segmented } from '../../components/ui.solid.ts'
+import { BarRow } from '../../components/StatBars.tsx'
+import { exerciseHistorySheet } from '../../components/sheets/sheets-lazy.ts'
+import { Button, Segmented } from '../../components/ui.ts'
 import type { ProfileState } from '../../store/useStore.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
 import { STATS_FIELDS } from './stats-fields.ts'

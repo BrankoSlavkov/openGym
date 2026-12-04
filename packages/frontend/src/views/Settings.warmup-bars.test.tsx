@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import EquipmentCard from './settings/EquipmentCard.solid.tsx'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import EquipmentCard from './settings/EquipmentCard.tsx'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { buttonIn } from '../components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
-import WorkoutPage from './settings/WorkoutPage.solid.tsx'
+import WorkoutPage from './settings/WorkoutPage.tsx'
 import { setSettingsProfile } from './settings/profile-fixture.test-util.ts'
 import { useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 import { useUI } from '../store/useUI.ts'
 import { mountTopSheet, unmountAll } from '../components/sheets/top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 let host: HTMLElementTagNameMap['div'], root: TestRoot

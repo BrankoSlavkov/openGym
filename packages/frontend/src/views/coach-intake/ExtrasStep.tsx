@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The last screen of the intake (migration-plan.md, C6; was inline in CoachIntake.tsx): exercises
 // loved and avoided, and anything else, all optional.
 import { For } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { ob } from '../../coach.styles.ts'
-import { TextArea } from '../../components/ui.solid.ts'
+import { TextArea } from '../../components/ui.ts'
 import { styles as x } from '../CoachIntake.styles.ts'
 import type { Answers } from './intake-model.ts'
 

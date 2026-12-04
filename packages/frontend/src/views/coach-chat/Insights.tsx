@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The numbers the Coach read, drawn: how much and how often, where the body weight went,
 // which lifts moved, which body parts got the work. Computed on the device for the window the
 // proposal names, so the picture under a suggestion is the evidence behind it, not decoration.
@@ -8,14 +7,14 @@ import { fmtNum } from '../../lib/format.ts'
 import { insightsFor, type DateWindow } from '../../lib/coach-insights.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
 import { COACH_FIELDS } from '../../components/coach/coach-fields.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import LineChart from '../../components/LineChart.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import LineChart from '../../components/LineChart.tsx'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { kfmt } from './format.ts'
 import { typed } from './proposal-data.ts'
-import Tile from './Tile.solid.tsx'
+import Tile from './Tile.tsx'
 
 const BP_LABEL: Record<string, string | undefined> = {
   back: 'Back muscles',

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
-// The floating way back up (ScrollTopButton.solid.tsx): in from 2.5 screens down, out again under one,
+// The floating way back up (ScrollTopButton.tsx): in from 2.5 screens down, out again under one,
 // out at once when tapped, and a jump instead of a glide with Reduce Motion on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import ScrollTopButton from './ScrollTopButton.solid.tsx'
+import ScrollTopButton from './ScrollTopButton.tsx'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot, reduce: boolean

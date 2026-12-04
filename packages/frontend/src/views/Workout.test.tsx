@@ -3,7 +3,7 @@ import { rectFixture } from './dom.test-util.ts'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { freshDom } from './workout/fresh-dom.test-util.ts'
 import { refreshMockStores } from './workout/mock-store.test-util.ts'
@@ -12,11 +12,19 @@ import { nextPrescription, type Rx } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { isWarmupRow, type RowLike } from '../lib/workout-model.ts'
-import { finishWorkout, finishWorkoutSheet } from '../sheets.tsx'
+import { finishWorkout, finishWorkoutSheet } from '../sheets.ts'
 import { menuItemsOf } from '../lib/menu-items.ts'
-import type { ActiveEntry, ActiveSession, AppState, EffortScale, EntryTarget, SetRow, WorkoutView } from '../lib/domain-types.ts'
+import type {
+  ActiveEntry,
+  ActiveSession,
+  AppState,
+  EffortScale,
+  EntryTarget,
+  SetRow,
+  WorkoutView,
+} from '../lib/domain-types.ts'
 
-import type { MenuOptions, MenuSection } from '../components/sheets/MenuSheet.solid.tsx'
+import type { MenuOptions, MenuSection } from '../components/sheets/MenuSheet.tsx'
 import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
@@ -32,54 +40,53 @@ const mocks = vi.hoisted(() => {
     startWork: vi.fn(),
     stopRest: vi.fn<() => void>(),
     stopWork: vi.fn<() => void>(),
-    confirmSheet: vi.fn<typeof import('../components/sheets/ConfirmSheet.solid.tsx').confirmSheet>(),
-    workoutCompleteSheet: vi.fn<typeof import('../sheets.tsx').workoutCompleteSheet>(),
-    exercisePicker: vi.fn<typeof import('../sheets.tsx').exercisePicker>(),
-    exConfigSheet: vi.fn<typeof import('../sheets.tsx').exConfigSheet>(),
+    confirmSheet: vi.fn<typeof import('../components/sheets/ConfirmSheet.tsx').confirmSheet>(),
+    workoutCompleteSheet: vi.fn<typeof import('../sheets.ts').workoutCompleteSheet>(),
+    exercisePicker: vi.fn<typeof import('../sheets.ts').exercisePicker>(),
+    exConfigSheet: vi.fn<typeof import('../sheets.ts').exConfigSheet>(),
     toast: vi.fn(),
     scrollCalls,
     headerHeight: 0,
-    swapActiveWorkoutExercise: vi.fn<typeof import('../sheets.tsx').swapActiveWorkoutExercise>(),
-    swapActiveWorkoutToBackup: vi.fn<typeof import('../sheets.tsx').swapActiveWorkoutToBackup>(),
-    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.solid.tsx').menuSheet>(),
-    effortPickerSheet: vi.fn<typeof import('../sheets.tsx').effortPickerSheet>(),
-    exerciseHistorySheet: vi.fn<typeof import('../sheets.tsx').exerciseHistorySheet>(),
-    renameWorkoutSheet: vi.fn<typeof import('../sheets.tsx').renameWorkoutSheet>(),
-    durationSheet: vi.fn<typeof import('../components/DurationWheel.solid.tsx').durationSheet>(),
-    workoutSettingsSheet: vi.fn<typeof import('../components/sheets/solid-sheets-lazy.ts').workoutSettingsSheet>(),
+    swapActiveWorkoutExercise: vi.fn<typeof import('../sheets.ts').swapActiveWorkoutExercise>(),
+    swapActiveWorkoutToBackup: vi.fn<typeof import('../sheets.ts').swapActiveWorkoutToBackup>(),
+    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.tsx').menuSheet>(),
+    effortPickerSheet: vi.fn<typeof import('../sheets.ts').effortPickerSheet>(),
+    exerciseHistorySheet: vi.fn<typeof import('../sheets.ts').exerciseHistorySheet>(),
+    renameWorkoutSheet: vi.fn<typeof import('../sheets.ts').renameWorkoutSheet>(),
+    durationSheet: vi.fn<typeof import('../components/DurationWheel.tsx').durationSheet>(),
+    workoutSettingsSheet: vi.fn<typeof import('../components/sheets/sheets-lazy.ts').workoutSettingsSheet>(),
     nav: vi.fn(),
-    setNoteSheet: vi.fn<typeof import('../sheets.tsx').setNoteSheet>(),
+    setNoteSheet: vi.fn<typeof import('../sheets.ts').setNoteSheet>(),
     addRest: vi.fn(),
     live: null,
 
-storeSnapshot: () => ({
-    S: state.S,
-    user: state.user,
-    update: (mut: (state: AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-uiSnapshot: () => ({
-    timer: state.timer,
-    work: state.work,
-    startRest: state.startRest,
-    stopRest: state.stopRest,
-    stopWork: state.stopWork,
-    shiftRestOwner: vi.fn(),
-    addRest: state.addRest,
-    startWork: state.startWork,
-    toast: state.toast,
-  }),
-}
+    storeSnapshot: () => ({
+      S: state.S,
+      user: state.user,
+      update: (mut: (state: AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+    uiSnapshot: () => ({
+      timer: state.timer,
+      work: state.work,
+      startRest: state.startRest,
+      stopRest: state.stopRest,
+      stopWork: state.stopWork,
+      shiftRestOwner: vi.fn(),
+      addRest: state.addRest,
+      startWork: state.startWork,
+      toast: state.toast,
+    }),
+  }
   state.stopRest = vi.fn(() => {
     state.timer = null
   })
   state.stopWork = vi.fn(() => {
     state.work = null
   })
-
 
   return state
 })
@@ -99,7 +106,7 @@ vi.mock('../store/useUI.ts', async () => {
   }
 })
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: mocks.nav }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   startFlow: vi.fn(),
   exercisePicker: mocks.exercisePicker,
   exConfigSheet: mocks.exConfigSheet,
@@ -124,33 +131,45 @@ vi.mock('../sheets.tsx', () => ({
   addRoutineToSessionSheet: vi.fn(),
 }))
 // The Solid screen opens its sheets from their own modules: the same stand-ins as above.
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async () => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async () => ({
   ...(await (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('lazy')),
   workoutSettingsSheet: mocks.workoutSettingsSheet,
   filmSetSheet: filmMocks.filmSetSheet,
 }))
-vi.mock('../components/sheets/MenuSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('menu'))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('confirm'))
-vi.mock('../components/sheets/finish/finish-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'))
-vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'))
-vi.mock('../components/start/start-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'))
-// The media pieces are stood in for (workout-stubs.test-util.solid.tsx): a set's own form video is
+vi.mock('../components/sheets/MenuSheet.tsx', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('menu'),
+)
+vi.mock('../components/sheets/ConfirmSheet.tsx', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('confirm'),
+)
+vi.mock('../components/sheets/finish/finish-flow.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'),
+)
+vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'),
+)
+vi.mock('../components/start/start-flow.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'),
+)
+// The media pieces are stood in for (workout-stubs.test-util.tsx): a set's own form video is
 // its own test's (components/set-video); here only what the workout screen does with it.
-vi.mock('../components/Media.solid.tsx', async () => ({
-  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).Nothing,
+vi.mock('../components/Media.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.tsx')).Nothing,
 }))
-const filmMocks = vi.hoisted(() => ({ filmSetSheet: vi.fn<typeof import('../components/sheets/solid-sheets-lazy.ts').filmSetSheet>() }))
-vi.mock('../components/set-video/SetVideoBadge.solid.tsx', async () => ({
-  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).SetVideoBadgeStub,
+const filmMocks = vi.hoisted(() => ({
+  filmSetSheet: vi.fn<typeof import('../components/sheets/sheets-lazy.ts').filmSetSheet>(),
 }))
-vi.mock('../components/set-video/ActiveSetVideo.solid.tsx', async () => ({
-  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).ActiveSetVideoStub,
+vi.mock('../components/set-video/SetVideoBadge.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.tsx')).SetVideoBadgeStub,
 }))
-vi.mock('../components/WorkoutThumb.solid.tsx', async () => ({
-  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).ThumbStub,
+vi.mock('../components/set-video/ActiveSetVideo.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.tsx')).ActiveSetVideoStub,
+}))
+vi.mock('../components/WorkoutThumb.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.tsx')).ThumbStub,
   hasWorkoutMedia: () => true,
 }))
-vi.mock('../components/DurationWheel.solid.tsx', () => ({ durationSheet: mocks.durationSheet }))
+vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: mocks.durationSheet }))
 // api.js reads navigator.userAgent at module scope. This file installs its own DOM inside the
 // tests rather than declaring a vitest environment, so it must not depend on an ambient one.
 vi.mock('../lib/api.ts', () => ({
@@ -161,7 +180,7 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null
+let dom: (Window & typeof globalThis) | null
 let root: TestRoot | null
 let container: HTMLElement | null
 
@@ -177,7 +196,11 @@ function exercise(id: string, sets: boolean[], extra: Partial<TestEntry> = {}): 
   }
 }
 
-function workout(entries: ActiveEntry[], cur: number = 0, overrides: Omit<Partial<AppState>, 'active'> & { active?: Partial<ActiveSession> } = {}): AppState {
+function workout(
+  entries: ActiveEntry[],
+  cur: number = 0,
+  overrides: Omit<Partial<AppState>, 'active'> & { active?: Partial<ActiveSession> } = {},
+): AppState {
   const { active: activeOverrides = {}, ...stateOverrides } = overrides
   return {
     unit: 'kg',
@@ -233,7 +256,11 @@ function drawWorkout() {
   requiredTestValue(root).render(workoutView())
 }
 
-async function mount(entries: ActiveEntry[], cur: number | undefined = 0, overrides: Parameters<typeof workout>[2] = {}) {
+async function mount(
+  entries: ActiveEntry[],
+  cur: number | undefined = 0,
+  overrides: Parameters<typeof workout>[2] = {},
+) {
   mocks.S = workout(entries, cur, overrides)
   installDom()
   await interactAsync(async () => {
@@ -257,23 +284,26 @@ async function toggleSet(index: number) {
   const checkbox = requiredTestValue(container).querySelectorAll<HTMLElement>('[role="checkbox"]')[index]
   expect(checkbox).toBeTruthy()
   await interactAsync(async () => {
-    checkbox.dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    checkbox.dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 }
 
 async function pressNext() {
-  const button = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent.trim() === 'Next')
+  const button = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
+    (button) => button.textContent.trim() === 'Next',
+  )
   expect(button).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 }
 
-const buttonNamed = (name: string) => requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
+const buttonNamed = (name: string) =>
+  requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
 const click = async (element: Element | null | undefined) => {
   expect(element).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(element).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(element).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 }
 
@@ -281,7 +311,7 @@ async function pressProgression(index: number = 0) {
   const button = requiredTestValue(container).querySelectorAll<HTMLElement>('.progline')[index]
   expect(button).toBeTruthy()
   await interactAsync(async () => {
-    button.dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    button.dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
   return button
 }
@@ -291,7 +321,7 @@ async function requestDiscard() {
   const button = requiredTestValue(container).querySelector<HTMLElement>('.whdr-finish')
   expect(button).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
   const { onDiscard } = requiredTestValue(requiredTestValue(vi.mocked(finishWorkoutSheet).mock.calls.at(-1))[0])
   expect(onDiscard).toBeTypeOf('function')
@@ -307,7 +337,7 @@ async function rerender() {
 }
 
 async function addExerciseThroughSheets(
-  ex: { id: string; } = { id: 'added-exercise' },
+  ex: { id: string } = { id: 'added-exercise' },
   cfg: EntryTarget = { mode: 'reps', sets: 1, reps: 5, weight: 0 },
 ) {
   const addButton = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
@@ -315,7 +345,7 @@ async function addExerciseThroughSheets(
   )
   expect(addButton).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(addButton).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(addButton).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 
   const pickerCall = requiredTestValue(mocks.exercisePicker.mock.calls.at(-1))
@@ -378,7 +408,7 @@ it('edits a saved set without running live completion, rest or success feedback'
   expect(requiredTestValue(container).querySelector<HTMLElement>('.progline')).toBeNull()
   const more = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')
   await interactAsync(async () => {
-    requiredTestValue(more).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(more).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
   expect(menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).map((item) => item.label)).not.toContain(
     'Progression settings',
@@ -390,7 +420,7 @@ afterEach(async () => {
 })
 
 // The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 describe('Workout set completion flow', () => {
   it("rests the exercise's warm-up rest between ramp sets, and its working rest after the last ramp set", async () => {
@@ -500,12 +530,20 @@ describe('Workout set completion flow', () => {
         ],
       })
     await mount([lunge({ sideRestSec: 20 })], 0, { active: { workoutView: 'focus' } })
-    await click(requiredTestValue(container).querySelector<HTMLButtonElement>('[data-focus-side="L"] button[aria-label="Complete left side"]'))
+    await click(
+      requiredTestValue(container).querySelector<HTMLButtonElement>(
+        '[data-focus-side="L"] button[aria-label="Complete left side"]',
+      ),
+    )
     expect(mocks.startRest).toHaveBeenLastCalledWith(20, 0, { kind: 'switch', forSet: 0 })
     await unmount()
     mocks.startRest.mockClear()
     await mount([lunge({})], 0, { active: { workoutView: 'focus' } })
-    await click(requiredTestValue(container).querySelector<HTMLButtonElement>('[data-focus-side="L"] button[aria-label="Complete left side"]'))
+    await click(
+      requiredTestValue(container).querySelector<HTMLButtonElement>(
+        '[data-focus-side="L"] button[aria-label="Complete left side"]',
+      ),
+    )
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
@@ -517,19 +555,27 @@ describe('Workout set completion flow', () => {
       ...extra,
       sides: { L: { w: 20, r: 5, done: false }, R: { w: 20, r: 5, done: false } },
     })
-    const lunge = (row: {}|undefined) =>
+    const lunge = (row: {} | undefined) =>
       exercise('split-squat', [false], {
         target: { mode: 'reps', reps: 10, weight: 20, side: true, sideRestSec: 20 },
         sets: [half({ phase: 'warmup', ...row }), half()],
       })
     await mount([lunge({ restSec: 45 })], 0, { active: { workoutView: 'focus' } })
-    await click(requiredTestValue(container).querySelector<HTMLButtonElement>('[data-focus-side="L"] button[aria-label="Complete left side"]'))
+    await click(
+      requiredTestValue(container).querySelector<HTMLButtonElement>(
+        '[data-focus-side="L"] button[aria-label="Complete left side"]',
+      ),
+    )
     expect(mocks.startRest).toHaveBeenLastCalledWith(45, 0, { kind: 'switch', forSet: 0 })
     await unmount()
     mocks.startRest.mockClear()
     // "No timer" on the set: no pause between its sides either
     await mount([lunge({ restSec: 0 })], 0, { active: { workoutView: 'focus' } })
-    await click(requiredTestValue(container).querySelector<HTMLButtonElement>('[data-focus-side="L"] button[aria-label="Complete left side"]'))
+    await click(
+      requiredTestValue(container).querySelector<HTMLButtonElement>(
+        '[data-focus-side="L"] button[aria-label="Complete left side"]',
+      ),
+    )
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
@@ -806,7 +852,9 @@ describe('Workout set completion flow', () => {
 describe('set ticks for screen readers', () => {
   it('names each tick by its set, not just "checkbox"', async () => {
     await mount([exercise('named-ticks', [false, false])])
-    const labels = [...requiredTestValue(container).querySelectorAll<HTMLElement>('[role="checkbox"]')].map((c) => c.getAttribute('aria-label'))
+    const labels = [...requiredTestValue(container).querySelectorAll<HTMLElement>('[role="checkbox"]')].map((c) =>
+      c.getAttribute('aria-label'),
+    )
     expect(labels).toEqual(['Set 1 done', 'Set 2 done'])
   })
 })
@@ -832,7 +880,11 @@ describe('Workout add exercise flow', () => {
 
       await addExerciseThroughSheets({ id: 'inserted' }, { mode: 'time', sets: 1, sec: 30, weight: 0 })
 
-      expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['current', 'inserted', 'pending'])
+      expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+        'current',
+        'inserted',
+        'pending',
+      ])
       expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
 
       await rerender()
@@ -853,8 +905,17 @@ describe('Workout add exercise flow', () => {
 
     await addExerciseThroughSheets({ id: 'inserted' })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['current-a', 'current-b', 'inserted', 'pending'])
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.slice(0, 2).map((entry) => entry.sg)).toEqual(['current-group', 'current-group'])
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+      'current-a',
+      'current-b',
+      'inserted',
+      'pending',
+    ])
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active)
+        .entries.slice(0, 2)
+        .map((entry) => entry.sg),
+    ).toEqual(['current-group', 'current-group'])
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(2)
     // The confirm says where the exercise goes: this workout, not the routine (QA 1.3.9).
     expect(requiredTestValue(mocks.exConfigSheet.mock.calls.at(-1))[7]).toBe('Add to this workout')
@@ -922,7 +983,9 @@ describe('adding an exercise to a block kept out of progression', () => {
     }
     await mount([exercise('row', [false], { rid: 'main' })], 0, { routines, workouts: later, active: past })
     await addExerciseThroughSheets({ id: BENCH }, { mode: 'reps', sets: 1, reps: 5, weight: 40 })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).map((s) => s.w)).toEqual([102.5])
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).map((s) => s.w),
+    ).toEqual([102.5])
   })
 
   it('does not pass on an exercise kept out by hand for today (its ⋯ menu)', async () => {
@@ -948,7 +1011,7 @@ describe('active workout weight controls', () => {
       [...(control?.querySelectorAll<HTMLButtonElement>('button[aria-label]') || [])].find((b) => stepName(b) === label)
     expect(button).toBeTruthy()
     await interactAsync(async () => {
-      requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await rerender()
   }
@@ -983,7 +1046,9 @@ describe('active workout weight controls', () => {
         ],
       }),
     ])
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].edited).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].edited,
+    ).toBeUndefined()
     await press('Increase', '.setrow .stp.r')
     const [warm, work] = requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)
     expect([warm.r, warm.edited]).toEqual([6, true])
@@ -1002,14 +1067,24 @@ describe('active workout weight controls', () => {
       { workoutView },
     )
 
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.sethead')).textContent).toContain('Added (kg)')
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.sethead')).textContent,
+    ).toContain('Added (kg)')
     await press('Increase', '.setrow .stp.w')
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ w: 1, r: 8 })
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      w: 1,
+      r: 8,
+    })
     await press('Decrease', '.setrow .stp.w')
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].w).toBe(0)
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.sethead')).textContent).toContain('Added (kg)')
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.sethead')).textContent,
+    ).toContain('Added (kg)')
     await press('Increase', '.setrow .stp.w')
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ w: 1, r: 8 })
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      w: 1,
+      r: 8,
+    })
   })
 
   it('matches automatic progression rounding for a fractional configured step', async () => {
@@ -1026,7 +1101,9 @@ describe('active workout weight controls', () => {
     await press('Increase', '.setrow .stp.w')
 
     expect(automatic.weight).toBe(61.25) // the quarter kept, one place stored it as 61.3
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].w).toBe(automatic.weight)
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].w).toBe(
+      automatic.weight,
+    )
   })
 
   it('uses the configured reps weight step for drop-set weight controls', async () => {
@@ -1039,7 +1116,11 @@ describe('active workout weight controls', () => {
 
     await press('Increase', '.subrow .stp')
 
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].drops)[0].w).toBe(51)
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].drops,
+      )[0].w,
+    ).toBe(51)
   })
 
   it('keeps timed seconds and optional timed weight on their existing steps', async () => {
@@ -1075,7 +1156,7 @@ describe('a hold a rest displaced', () => {
     const button = requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button.setgo')[index]
     expect(button).toBeTruthy()
     await interactAsync(async () => {
-      button.dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      button.dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await rerender()
   }
@@ -1094,7 +1175,10 @@ describe('a hold a rest displaced', () => {
 
     await handBack(18)
 
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ sec: 18, done: false })
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      sec: 18,
+      done: false,
+    })
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
@@ -1104,7 +1188,11 @@ describe('a hold a rest displaced', () => {
     expect(mocks.startWork.mock.calls[0][0]).toBe(30)
 
     await handBack(3)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ sec: 3, planSec: 30, done: false })
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      sec: 3,
+      planSec: 30,
+      done: false,
+    })
 
     await pressStart(0) // hold it again
     expect(mocks.startWork.mock.calls[1][0]).toBe(30) // the plan, not the 3 s it managed
@@ -1126,14 +1214,18 @@ describe('a hold a rest displaced', () => {
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec).toBe(30)
 
     // The seconds stepper on a timed row is the '.stp.w' one (the first column).
-    const button = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('.setrow .stp.w button')].find((b) => stepName(b) === 'Increase')
+    const button = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('.setrow .stp.w button')].find(
+      (b) => stepName(b) === 'Increase',
+    )
     expect(button).toBeTruthy()
     await interactAsync(async () => {
-      requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await rerender()
 
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec,
+    ).toBeUndefined()
     const typed = requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sec
     await pressStart(0)
     expect(mocks.startWork.mock.calls[1][0]).toBe(typed) // what the field says, not the old plan
@@ -1146,7 +1238,9 @@ describe('a hold a rest displaced', () => {
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec).toBe(30)
 
     await toggleSet(0) // ticked by hand
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec,
+    ).toBeUndefined()
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].done).toBe(true)
   })
 
@@ -1162,8 +1256,13 @@ describe('a hold a rest displaced', () => {
     await toggleSet(0)
     await handBack(18) // what useUI.abandonWork hands back under that tick
 
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ sec: 18, done: true })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec).toBeUndefined()
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      sec: 18,
+      done: true,
+    })
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec,
+    ).toBeUndefined()
   })
 
   it('a hold held to the end still logs and ticks, and keeps no plan behind', async () => {
@@ -1174,8 +1273,13 @@ describe('a hold a rest displaced', () => {
     }) // no abandoned flag: a finish
     await rerender()
 
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ sec: 30, done: true })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec).toBeUndefined()
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      sec: 30,
+      done: true,
+    })
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].planSec,
+    ).toBeUndefined()
   })
 })
 
@@ -1247,23 +1351,25 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
   const setVisibility = async (state: string) => {
     visibility = state
     await interactAsync(async () => {
-      document.dispatchEvent(new (requiredTestValue(dom)).Event('visibilitychange'))
+      document.dispatchEvent(new (requiredTestValue(dom).Event)('visibilitychange'))
     })
   }
   const pagehide = async () => {
     await interactAsync(async () => {
-      window.dispatchEvent(new (requiredTestValue(dom)).Event('pagehide'))
+      window.dispatchEvent(new (requiredTestValue(dom).Event)('pagehide'))
     })
   }
   const pageshow = async (persisted: boolean) => {
     await interactAsync(async () => {
-      window.dispatchEvent(Object.assign(new (requiredTestValue(dom)).Event('pageshow'), { persisted }))
+      window.dispatchEvent(Object.assign(new (requiredTestValue(dom).Event)('pageshow'), { persisted }))
     })
   }
   const heartbeats = () =>
     vi
       .mocked(api)
-      .mock.calls.filter(([path, opts]) => path === '/api/activity' && JSON.parse(String(requiredTestValue(opts).body)).active === true).length
+      .mock.calls.filter(
+        ([path, opts]) => path === '/api/activity' && JSON.parse(String(requiredTestValue(opts).body)).active === true,
+      ).length
   const reasons = () => vi.mocked(beacon).mock.calls.map(([, body]) => (body as { reason: string }).reason)
   const signedInMount = async () => {
     mocks.user = { id: 'u1', name: 'Boris' }
@@ -1410,7 +1516,9 @@ describe('progression guidance', () => {
 
     mocks.exConfigSheet.mock.calls[0][2]({ ...second.target, prog: 'double', repsMin: 6 })
     expect(JSON.stringify(requiredTestValue(requiredTestValue(mocks.S).active).entries[0])).toBe(firstBefore)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].target).prog).toBe('double')
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].target).prog).toBe(
+      'double',
+    )
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(0)
   })
 
@@ -1437,14 +1545,22 @@ describe('progression guidance', () => {
     await pressProgression()
     const save = mocks.exConfigSheet.mock.calls[0][2]
 
-    ;requiredTestValue(requiredTestValue(mocks.S).active).entries.splice(0, 1)
+    requiredTestValue(requiredTestValue(mocks.S).active).entries.splice(0, 1)
     await interactAsync(async () => {
       save({ ...second.target, prog: 'double', repsMin: 6 })
     })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => Reflect.get(requiredTestValue(entry.target), 'marker'))).toEqual(['second', 'third'])
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target).prog).toBeUndefined()
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].target).prog).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) =>
+        Reflect.get(requiredTestValue(entry.target), 'marker'),
+      ),
+    ).toEqual(['second', 'third'])
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target).prog,
+    ).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].target).prog,
+    ).toBeUndefined()
   })
 
   it('does not save through a sheet left open from a replaced workout', async () => {
@@ -1462,14 +1578,20 @@ describe('progression guidance', () => {
       plan,
       target: { mode: 'reps', reps: 10, weight: 100, marker: 'replacement' },
     })
-    requiredTestValue(mocks.S).active = { ...requiredTestValue(mocks.S).active, id: 'replacement-workout', entries: [replacement] }
+    requiredTestValue(mocks.S).active = {
+      ...requiredTestValue(mocks.S).active,
+      id: 'replacement-workout',
+      entries: [replacement],
+    }
 
     await interactAsync(async () => {
       save({ ...original.target, prog: 'double', repsMin: 6 })
     })
 
     expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target).toEqual(replacement.target)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target).prog).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target).prog,
+    ).toBeUndefined()
   })
 
   it('leaves the active entry unchanged when progression settings are cancelled', async () => {
@@ -1520,7 +1642,7 @@ describe('progression guidance', () => {
 
     await interactAsync(async () => {
       save({ ...entry.target, prog: 'double', repsMin: 3 })
-      ;drawWorkout()
+      drawWorkout()
     })
 
     const saved = requiredTestValue(requiredTestValue(mocks.S).active).entries[0]
@@ -1564,8 +1686,13 @@ describe('progression settings rebuild the rows like a session start', () => {
       ],
     },
   ]
-  const plan: Rx = { policy: 'linear', kind: 'up', weight: 42.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
-  const saveTen = async (state: {}|undefined) => {
+  const plan: Rx = {
+    policy: 'linear',
+    kind: 'up',
+    weight: 42.5,
+    why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'],
+  }
+  const saveTen = async (state: {} | undefined) => {
     await mount(
       [exercise('plain-bench', [false, false], { plan, target: { mode: 'reps', sets: 2, reps: 15, weight: 40 } })],
       0,
@@ -1641,7 +1768,10 @@ describe('progression settings rebuild the rows like a session start', () => {
 describe('saving progression settings unchanged', () => {
   const BENCH = '0025' // barbell bench press
   const PUSHUP = '0662' // push-up
-  const rows = (entry: ActiveEntry) => requiredTestValue(entry.sets).filter((s: RowLike|null|undefined) => !isWarmupRow(s)).map((s) => [s.w, s.r])
+  const rows = (entry: ActiveEntry) =>
+    requiredTestValue(entry.sets)
+      .filter((s: RowLike | null | undefined) => !isWarmupRow(s))
+      .map((s) => [s.w, s.r])
   // Start the routine for real, tick every row and log it the way finishing a workout does.
   let day = 1
   const trainOnce = (st: AppState) => {
@@ -1685,12 +1815,14 @@ describe('saving progression settings unchanged', () => {
   // Finish the session in front of you and build the next one from the same routine.
   const next = (st: AppState) => {
     const active = structuredClone(requiredTestValue(requiredTestValue(mocks.S).active))
-    ;requiredTestValue(active).entries.forEach((e) =>
+    requiredTestValue(active).entries.forEach((e) =>
       requiredTestValue(e.sets).forEach((x) => {
         x.done = true
       }),
     )
-    requiredTestValue(st.workouts).push(buildCompletedWorkout({ ...active, d: '2026-09-01', routineIds: ['A'] }, { end: Date.now() }))
+    requiredTestValue(st.workouts).push(
+      buildCompletedWorkout({ ...active, d: '2026-09-01', routineIds: ['A'] }, { end: Date.now() }),
+    )
     return buildCombinedEntries(st, ['A']).entries[0]
   }
 
@@ -1709,7 +1841,9 @@ describe('saving progression settings unchanged', () => {
     expect(after.target).toMatchObject({ weight: 42.5, reps: 8, repsMin: 8 })
     expect(requiredTestValue(container).querySelector<HTMLElement>('.planline')?.textContent).toBe('Plan: 3 × 8–12')
     const following = next(st)
-    expect(requiredTestValue(requiredTestValue(following.plan).why)[0]).not.toBe('Plan changed, so starting from your new target.')
+    expect(requiredTestValue(requiredTestValue(following.plan).why)[0]).not.toBe(
+      'Plan changed, so starting from your new target.',
+    )
     expect(rows(following)).toEqual([
       [42.5, 9],
       [42.5, 9],
@@ -1753,7 +1887,9 @@ describe('saving progression settings unchanged', () => {
       [0, 10],
     ])
     expect(after.planned).toEqual(before.planned)
-    expect(requiredTestValue(container).querySelector<HTMLElement>('.planline')?.textContent).toBe('Plan: 2 × 10 · today 3 × 10')
+    expect(requiredTestValue(container).querySelector<HTMLElement>('.planline')?.textContent).toBe(
+      'Plan: 2 × 10 · today 3 × 10',
+    )
     expect(rows(next(st))).toEqual([
       [0, 11],
       [0, 11],
@@ -1773,7 +1909,9 @@ describe('saving progression settings unchanged', () => {
     })
     const after = requiredTestValue(requiredTestValue(mocks.S).active).entries[0]
     expect(after.planned).toEqual({ sets: 3, reps: 10, repsMin: 8, weight: 40 })
-    expect(requiredTestValue(requiredTestValue(after.plan).why)[0]).toBe('Plan changed, so starting from your new target.')
+    expect(requiredTestValue(requiredTestValue(after.plan).why)[0]).toBe(
+      'Plan changed, so starting from your new target.',
+    )
     expect(rows(after).map((r) => r[0])).toEqual([40, 40, 40])
   })
 })
@@ -1781,7 +1919,7 @@ describe('saving progression settings unchanged', () => {
 describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
   // A rep exercise whose sets can carry an effort rating. `rir` per set is optional — an
   // unrated set simply omits the key, which is what the empty cell has to represent.
-  const effExercise = (rirs: (number|null)[]) => ({
+  const effExercise = (rirs: (number | null)[]) => ({
     id: 'plain-bench',
     target: { mode: 'reps', reps: 5, weight: 60, bodyweight: false },
     sets: rirs.map((rir: number | null) => ({ w: 60, r: 5, done: false, ...(rir == null ? {} : { rir }) })),
@@ -1795,7 +1933,7 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
   const effCells = () =>
     effCellList().map((el) => (el.classList.contains('effcell-stp') ? el.querySelector<HTMLElement>('.val') : el))
 
-  async function mountEffort(rirs: (number|null)[], scale: EffortScale = 'rir') {
+  async function mountEffort(rirs: (number | null)[], scale: EffortScale = 'rir') {
     mocks.S = workout([effExercise(rirs)])
     requiredTestValue(mocks.S).effort = scale
     installDom()
@@ -1863,7 +2001,7 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
   it('opens the picker for the set on tap, passing scale, current value and a writer', async () => {
     await mountEffort([2])
     await interactAsync(async () => {
-      requiredTestValue(effCells()[0]).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(effCells()[0]).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(mocks.effortPickerSheet).toHaveBeenCalledOnce()
     const [scale, value, onPick] = mocks.effortPickerSheet.mock.calls[0]
@@ -1873,16 +2011,20 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
     onPick(1)
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].rir).toBe(1)
     onPick(null)
-    expect('rir' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(false)
+    expect('rir' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(
+      false,
+    )
   })
 
   // The mock store is a plain snapshot with no subscription, so a click updates mocks.S but
   // does not re-render on its own; each step is checked from its own mount rather than chained.
   const clickStep = async (label: string) => {
     await interactAsync(async () => {
-      ;requiredTestValue([...effCellList()[0].querySelectorAll<HTMLButtonElement>('button[aria-label]')]
-        .find((b) => stepName(b) === label))
-        .dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        [...effCellList()[0].querySelectorAll<HTMLButtonElement>('button[aria-label]')].find(
+          (b) => stepName(b) === label,
+        ),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
   }
 
@@ -1909,7 +2051,9 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
     // than sticking at 0 (which reads as "went to failure")
     await mountEffort([0])
     await clickStep('Decrease')
-    expect('rir' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(false)
+    expect('rir' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(
+      false,
+    )
   })
 })
 
@@ -1933,7 +2077,7 @@ describe('superset flow survives an exercise being removed mid-session', () => {
     // Stale marks would be [2, 0, 0] against entries that are now [bench, row].
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(mocks.S).active).entries.splice(0, 1)
-      ;requiredTestValue(requiredTestValue(mocks.S).active).cur = 0
+      requiredTestValue(requiredTestValue(mocks.S).active).cur = 0
       drawWorkout()
     })
     mocks.startRest.mockClear()
@@ -1962,7 +2106,9 @@ describe('superset actionable-set centring', () => {
 
     await rerenderAt(1)
 
-    const rows = requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('[data-exidx="1"]')).querySelectorAll<HTMLElement>('.setrow')
+    const rows = requiredTestValue(
+      requiredTestValue(container).querySelector<HTMLElement>('[data-exidx="1"]'),
+    ).querySelectorAll<HTMLElement>('.setrow')
     expect(mocks.scrollCalls).toEqual([{ node: rows[1], options: { behavior: 'smooth', block: 'center' } }])
   })
 
@@ -1972,7 +2118,9 @@ describe('superset actionable-set centring', () => {
 
     await rerenderAt(1)
 
-    const rows = requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('[data-exidx="1"]')).querySelectorAll<HTMLElement>('.setrow')
+    const rows = requiredTestValue(
+      requiredTestValue(container).querySelector<HTMLElement>('[data-exidx="1"]'),
+    ).querySelectorAll<HTMLElement>('.setrow')
     expect(mocks.scrollCalls).toEqual([{ node: rows[1], options: { behavior: 'smooth', block: 'center' } }])
   })
 
@@ -1998,8 +2146,10 @@ describe('superset actionable-set centring', () => {
 
 describe('active workout whole-unit move controls', () => {
   // These exercise-level buttons are opt-in now (Settings → Workout controls); the menu path is covered below.
-  const mountLegacy = (entries: ActiveEntry[], cur: number|undefined) => mount(entries, cur, { wc: { exerciseButtons: true } })
-  const action = (label: string) => requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+  const mountLegacy = (entries: ActiveEntry[], cur: number | undefined) =>
+    mount(entries, cur, { wc: { exerciseButtons: true } })
+  const action = (label: string) =>
+    requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
 
   it('shows labelled controls and moves the selected standalone exercise one unit', async () => {
     const selected = exercise('duplicate', [false], {
@@ -2015,17 +2165,24 @@ describe('active workout whole-unit move controls', () => {
     expect(action('Move up')?.textContent.trim()).toBe('Move up')
     expect(action('Move down')?.textContent.trim()).toBe('Move down')
     await interactAsync(async () => {
-      requiredTestValue(action('Move up')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(action('Move up')).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => ('occurrenceId' in entry && entry.occurrenceId) || entry.id)).toEqual([
-      'duplicate#1',
-      'duplicate#2',
-      'middle',
-    ])
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries.map(
+        (entry) => ('occurrenceId' in entry && entry.occurrenceId) || entry.id,
+      ),
+    ).toEqual(['duplicate#1', 'duplicate#2', 'middle'])
     expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[1]).toEqual(selected)
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].target).toEqual({ mode: 'reps', reps: 7, weight: 82.5, notes: 'Keep this target' })
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).toEqual([{ w: 77.5, r: 6, done: true, rir: 2 }])
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].target).toEqual({
+      mode: 'reps',
+      reps: 7,
+      weight: 82.5,
+      notes: 'Keep this target',
+    })
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).toEqual([
+      { w: 77.5, r: 6, done: true, rir: 2 },
+    ])
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
     expect(mocks.stopWork).toHaveBeenCalledOnce()
     expect(mocks.stopRest).not.toHaveBeenCalled()
@@ -2036,17 +2193,30 @@ describe('active workout whole-unit move controls', () => {
     const selected = exercise('group-b', [true], { sg: 'pair', occurrenceId: 'group-b#1' })
     const groupMeta = { pair: { kind: 'complex', label: 'Carry pair', cues: 'Stay braced.' } }
     await mountLegacy([exercise('before', [false]), first, selected, exercise('after', [false])], 2)
-    ;Object.assign(requiredTestValue(requiredTestValue(mocks.S).active), { groupMeta })
+    Object.assign(requiredTestValue(requiredTestValue(mocks.S).active), { groupMeta })
 
     await interactAsync(async () => {
-      requiredTestValue(action('Move up')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(action('Move up')).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['group-a', 'group-b', 'before', 'after'])
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+      'group-a',
+      'group-b',
+      'before',
+      'after',
+    ])
     expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.slice(0, 2)).toEqual([first, selected])
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.slice(0, 2).map((entry) => entry.sg)).toEqual(['pair', 'pair'])
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active)
+        .entries.slice(0, 2)
+        .map((entry) => entry.sg),
+    ).toEqual(['pair', 'pair'])
     expect(Reflect.get(requiredTestValue(requiredTestValue(mocks.S).active), 'groupMeta')).toEqual(groupMeta)
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).cur)]).toEqual(selected)
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries[
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).cur)
+      ],
+    ).toEqual(selected)
   })
 
   it('disables both moves while a work timer can still write by index', async () => {
@@ -2059,14 +2229,15 @@ describe('active workout whole-unit move controls', () => {
 })
 
 describe('active exercise swap control', () => {
-  const mountLegacy = (entries: ActiveEntry[], cur: number|undefined) => mount(entries, cur, { wc: { exerciseButtons: true } })
+  const mountLegacy = (entries: ActiveEntry[], cur: number | undefined) =>
+    mount(entries, cur, { wc: { exerciseButtons: true } })
   it('opens the swap flow for the selected duplicate occurrence', async () => {
     await mountLegacy([exercise('bench', [false]), exercise('bench', [false]), exercise('row', [false])], 1)
 
     const swap = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Swap exercise"]')
     expect(swap).toBeTruthy()
     await interactAsync(async () => {
-      requiredTestValue(swap).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(swap).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledOnce()
@@ -2107,7 +2278,9 @@ describe('workout focus view', () => {
     expect(requiredTestValue(container).textContent).toContain('2/3')
     await click(buttonNamed('Skip set'))
     expect(requiredTestValue(container).textContent).toContain('3/3')
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).every((set) => !set.done)).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).every((set) => !set.done),
+    ).toBe(true)
   })
 
   it('locks later Focus sets while keeping them inspectable', async () => {
@@ -2115,7 +2288,11 @@ describe('workout focus view', () => {
 
     await click(buttonNamed('Next set'))
 
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('[data-testid="focus-set"]')).classList.contains('locked')).toBe(true)
+    expect(
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLElement>('[data-testid="focus-set"]'),
+      ).classList.contains('locked'),
+    ).toBe(true)
     expect(requiredTestValue(container).textContent).toContain('Complete set 1 to edit this one.')
     expect(requiredTestValue(buttonNamed('Increase load')).disabled).toBe(true)
     expect(requiredTestValue(buttonNamed('Increase reps')).disabled).toBe(true)
@@ -2173,7 +2350,9 @@ describe('workout focus view', () => {
     await interactAsync(async () => {
       onPick(2)
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ rir: 2 })
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      rir: 2,
+    })
   })
 
   it('locks completed set inputs and mutes their values', async () => {
@@ -2182,10 +2361,16 @@ describe('workout focus view', () => {
     await click(buttonNamed('Complete set'))
     await rerender()
 
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('[data-testid="focus-set"]')).classList.contains('complete')).toBe(true)
+    expect(
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLElement>('[data-testid="focus-set"]'),
+      ).classList.contains('complete'),
+    ).toBe(true)
     expect(requiredTestValue(buttonNamed('Increase load')).disabled).toBe(true)
     expect(requiredTestValue(buttonNamed('Increase reps')).disabled).toBe(true)
-    expect(requiredTestValue(container).querySelectorAll<HTMLInputElement>('[data-testid="focus-set"] .stp input:disabled')).toHaveLength(2)
+    expect(
+      requiredTestValue(container).querySelectorAll<HTMLInputElement>('[data-testid="focus-set"] .stp input:disabled'),
+    ).toHaveLength(2)
     expect(requiredTestValue(buttonNamed('RPE')).disabled).toBe(true)
   })
 
@@ -2212,11 +2397,31 @@ describe('workout focus view', () => {
     )
 
     expect(requiredTestValue(container).querySelectorAll<HTMLElement>('[data-focus-side]').length).toBe(2)
-    await click(requiredTestValue(container).querySelector<HTMLButtonElement>('[data-focus-side="L"] button[aria-label="Increase reps"]'))
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).L.r).toBe(6)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).R.r).toBe(5)
-    await click(requiredTestValue(container).querySelector<HTMLButtonElement>('[data-focus-side="L"] button[aria-label="Complete left side"]'))
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).L.done).toBe(true)
+    await click(
+      requiredTestValue(container).querySelector<HTMLButtonElement>(
+        '[data-focus-side="L"] button[aria-label="Increase reps"]',
+      ),
+    )
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+      ).L.r,
+    ).toBe(6)
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+      ).R.r,
+    ).toBe(5)
+    await click(
+      requiredTestValue(container).querySelector<HTMLButtonElement>(
+        '[data-focus-side="L"] button[aria-label="Complete left side"]',
+      ),
+    )
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+      ).L.done,
+    ).toBe(true)
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].done).toBe(false)
   })
 
@@ -2307,27 +2512,65 @@ describe('workout focus view', () => {
 
     await click(buttonNamed('Set menu'))
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((item) => item.label === 'Add drop set')).onClick)()
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find(
+            (item) => item.label === 'Add drop set',
+          ),
+        ).onClick,
+      )()
     })
     await rerender()
     const left = requiredTestValue(container).querySelector<HTMLElement>('[data-focus-side="L"]')
     expect(requiredTestValue(left).textContent).toContain('Drop 1')
     await click(requiredTestValue(left).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase load"]')[1])
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).L.drops)[0].w).toBe(18.5)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).R.drops)[0].w).toBe(16)
+    expect(
+      requiredTestValue(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+        ).L.drops,
+      )[0].w,
+    ).toBe(18.5)
+    expect(
+      requiredTestValue(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+        ).R.drops,
+      )[0].w,
+    ).toBe(16)
 
     await click(buttonNamed('Set menu'))
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((item) => item.label === 'Add burst')).onClick)()
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find(
+            (item) => item.label === 'Add burst',
+          ),
+        ).onClick,
+      )()
     })
     await rerender()
     const burstLeft = requiredTestValue(container).querySelector<HTMLElement>('[data-focus-side="L"]')
     expect(requiredTestValue(burstLeft).textContent).toContain('Drop 1')
     expect(requiredTestValue(burstLeft).textContent).toContain('Burst 1')
-    const burst = [...requiredTestValue(burstLeft).querySelectorAll<HTMLElement>('.focus-extra')].find((row) => row.textContent.includes('Burst 1'))
+    const burst = [...requiredTestValue(burstLeft).querySelectorAll<HTMLElement>('.focus-extra')].find((row) =>
+      row.textContent.includes('Burst 1'),
+    )
     await click(requiredTestValue(burst).querySelector<HTMLButtonElement>('button[aria-label="Increase reps"]'))
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).L.clusters)[0].r).toBe(4)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).R.clusters)[0].r).toBe(3)
+    expect(
+      requiredTestValue(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+        ).L.clusters,
+      )[0].r,
+    ).toBe(4)
+    expect(
+      requiredTestValue(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+        ).R.clusters,
+      )[0].r,
+    ).toBe(3)
   })
 
   it('shows the existing timer action instead of reps for timed sets', async () => {
@@ -2398,10 +2641,15 @@ describe('workout focus view', () => {
 
     expect(requiredTestValue(container).textContent).toContain('Duration (min)')
     expect(requiredTestValue(container).textContent).toContain('Speed (km/h)')
-    expect(requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase reps"]').length).toBe(0)
+    expect(
+      requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase reps"]').length,
+    ).toBe(0)
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase duration"]'))
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]'))
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ min: 21, speed: 8.5 })
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      min: 21,
+      speed: 8.5,
+    })
   })
 
   it("rates a cardio set in RPE from the focus card's set menu", async () => {
@@ -2416,7 +2664,9 @@ describe('workout focus view', () => {
       { active: { workoutView: 'focus' } },
     )
     await click(buttonNamed('Set menu'))
-    const rate = menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((item) => item.label === 'How hard it felt')
+    const rate = menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find(
+      (item) => item.label === 'How hard it felt',
+    )
     expect(requiredTestValue(rate).sub).toBe('Not rated yet')
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(rate).onClick)()
@@ -2450,21 +2700,43 @@ describe('workout focus view', () => {
 
     expect(requiredTestValue(container).textContent).toContain('Drop 1')
     expect(requiredTestValue(container).textContent).toContain('Burst 1')
-    await click(requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase load"]')[1])
-    await click(requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase reps"]')[2])
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].drops)[0].w).toBe(47.5)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].clusters)[0].r).toBe(4)
+    await click(
+      requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase load"]')[1],
+    )
+    await click(
+      requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label="Increase reps"]')[2],
+    )
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].drops,
+      )[0].w,
+    ).toBe(47.5)
+    expect(
+      requiredTestValue(
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].clusters,
+      )[0].r,
+    ).toBe(4)
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].r).toBe(9)
     await click(buttonNamed('Set menu'))
     const labels = menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).map((item) => item.label)
     expect(labels).toEqual(['Taken to failure', 'Add drop set', 'Add burst', 'Mark as warm-up', 'Delete set'])
     // Taken to failure toggles the mark, and the focus card shows its F.
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((item) => item.label === 'Taken to failure')).onClick)()
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find(
+            (item) => item.label === 'Taken to failure',
+          ),
+        ).onClick,
+      )()
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].failure).toBe(true)
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].failure).toBe(
+      true,
+    )
     await rerender()
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.focus-failure')).textContent).toBe('F')
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.focus-failure')).textContent,
+    ).toBe('F')
   })
 
   it('does not expose a Focus-only set note action', async () => {
@@ -2540,7 +2812,11 @@ describe('workout focus view', () => {
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
     await rerender()
     expect(requiredTestValue(container).textContent).toContain('Exercise 2 of 2')
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.flatMap((entry) => entry.sets).every((set) => !requiredTestValue(set).done)).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active)
+        .entries.flatMap((entry) => entry.sets)
+        .every((set) => !requiredTestValue(set).done),
+    ).toBe(true)
   })
 
   it('clears inspected set pointers when superset completion auto-advances', async () => {
@@ -2612,8 +2888,14 @@ describe('workout focus view', () => {
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 3"]'))
     await click(buttonNamed('More'))
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((item) => item?.label === 'Swap exercise')).onClick)()
-      ;requiredTestValue(requiredTestValue(mocks.S).active).entries[0] = exercise('plain-row', [true, false, false])
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find(
+            (item) => item?.label === 'Swap exercise',
+          ),
+        ).onClick,
+      )()
+      requiredTestValue(requiredTestValue(mocks.S).active).entries[0] = exercise('plain-row', [true, false, false])
     })
     await rerender()
 
@@ -2629,7 +2911,7 @@ describe('workout focus view', () => {
 
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 3"]'))
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Swap exercise"]'))
-    ;requiredTestValue(requiredTestValue(mocks.S).active).entries[0] = exercise('plain-row', [true, false, false])
+    requiredTestValue(requiredTestValue(mocks.S).active).entries[0] = exercise('plain-row', [true, false, false])
     await rerender()
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(0)
@@ -2639,7 +2921,8 @@ describe('workout focus view', () => {
 
 describe('workout list view', () => {
   const units = () => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.wl-unit')]
-  const focusButton = (unit: HTMLElement) => [...unit.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Set current')
+  const focusButton = (unit: HTMLElement) =>
+    [...unit.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Set current')
 
   it('opens at the current exercise instead of the top of the session (#224)', async () => {
     await mount([exercise('plain-bench', [true]), exercise('plain-row', [true]), exercise('plain-curl', [false])], 2, {
@@ -2661,7 +2944,11 @@ describe('workout list view', () => {
     })
     await flushFrame()
     expect(mocks.scrollCalls.length).toBe(1)
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.workout-list')).style.getPropertyValue('--whdr-h')).toBe('143px')
+    expect(
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLElement>('.workout-list'),
+      ).style.getPropertyValue('--whdr-h'),
+    ).toBe('143px')
   })
 
   it('re-anchors on the current exercise when the layout changes between list and compact (QA C1)', async () => {
@@ -2706,7 +2993,9 @@ describe('workout list view', () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, { workoutView: 'list' })
 
     await interactAsync(async () => {
-      requiredTestValue(focusButton(units()[1])).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(focusButton(units()[1])).dispatchEvent(
+        new (requiredTestValue(dom).Event)('click', { bubbles: true }),
+      )
     })
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
 
@@ -2725,7 +3014,9 @@ describe('workout list view', () => {
     })
 
     await interactAsync(async () => {
-      requiredTestValue(focusButton(units()[1])).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(focusButton(units()[1])).dispatchEvent(
+        new (requiredTestValue(dom).Event)('click', { bubbles: true }),
+      )
     })
     // The list was picked from the ⋮ menu on purpose: the tap moves the mark and nothing else.
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
@@ -2742,7 +3033,9 @@ describe('workout list view', () => {
     })
 
     await interactAsync(async () => {
-      requiredTestValue(focusButton(units()[1])).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(focusButton(units()[1])).dispatchEvent(
+        new (requiredTestValue(dom).Event)('click', { bubbles: true }),
+      )
     })
     // Move/Swap/Remove below the list act on the exercise marked Current, so the tap picks their
     // target and jumping away to cards would take the buttons out from under the athlete.
@@ -2814,7 +3107,9 @@ describe('workout list view', () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
 
     expect(requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-list"]')).toBeNull()
-    expect(requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]')).toBeTruthy()
+    expect(
+      requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]'),
+    ).toBeTruthy()
     // Only the current exercise's sets are on screen.
     expect(requiredTestValue(container).querySelectorAll<HTMLElement>('[role="checkbox"]').length).toBe(1)
   })
@@ -2825,7 +3120,9 @@ describe('workout list view', () => {
       workoutView: 'list',
       active: { workoutView: 'cards' },
     })
-    expect(requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]')).toBeTruthy()
+    expect(
+      requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]'),
+    ).toBeTruthy()
     expect(requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-list"]')).toBeNull()
   })
 })
@@ -2840,7 +3137,7 @@ it('shows the progression line on the card a swipe slides in, as the card itself
   await mount([planned('plain-bench'), planned('plain-row')])
   const surface = requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]')
   const pointer = (type: string, x: number) => {
-    const event = new (requiredTestValue(dom)).Event(type, { bubbles: true })
+    const event = new (requiredTestValue(dom).Event)(type, { bubbles: true })
     Object.assign(event, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: 20 })
     return interactAsync(async () => {
       requiredTestValue(surface).dispatchEvent(event)
@@ -2862,7 +3159,7 @@ it('shows the progression line on the card a swipe slides in, as the card itself
 async function swipeToNext() {
   const surface = requiredTestValue(container).querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]')
   const pointer = (type: string, x: number) => {
-    const event = new (requiredTestValue(dom)).Event(type, { bubbles: true })
+    const event = new (requiredTestValue(dom).Event)(type, { bubbles: true })
     Object.assign(event, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: 20 })
     return interactAsync(async () => {
       requiredTestValue(surface).dispatchEvent(event)
@@ -2886,7 +3183,11 @@ async function swipeToNext() {
   await interactAsync(async () => {
     drawWorkout()
   })
-  return { preview, slidIn, landed: markup(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.workout-swipe-card'))) }
+  return {
+    preview,
+    slidIn,
+    landed: markup(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.workout-swipe-card'))),
+  }
 }
 
 // The same for a superset: its card slid in without the header's Unpair button, and the header's
@@ -2912,7 +3213,9 @@ it('slides a lone exercise in with its Make superset buttons, as it lands', asyn
   })
   const { preview, slidIn, landed } = await swipeToNext()
   expect(
-    [...requiredTestValue(preview).querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent).filter((x) => x.startsWith('Make superset')),
+    [...requiredTestValue(preview).querySelectorAll<HTMLButtonElement>('button')]
+      .map((b) => b.textContent)
+      .filter((x) => x.startsWith('Make superset')),
   ).toEqual(['Make superset with previous', 'Make superset with next'])
   expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
   expect(landed).toBe(slidIn)
@@ -3082,14 +3385,14 @@ describe('workout view header menu', () => {
     const btn = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Workout options"]')
     expect(btn).toBeTruthy()
     await interactAsync(async () => {
-      requiredTestValue(btn).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(btn).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     return requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]
   }
   const item = (menu: MenuOptions, label: string) => menuItemsOf(menu).find((it) => it.label === label)
 
   // The header ⋮ now leads with "Add routine"; the layouts moved to a nested "Layout" sheet.
-  const openLayout = async (menu: import("../components/sheets/MenuSheet.solid.tsx").MenuOptions) => {
+  const openLayout = async (menu: import('../components/sheets/MenuSheet.tsx').MenuOptions) => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item(menu, 'Layout')).onClick)()
     })
@@ -3101,11 +3404,15 @@ describe('workout view header menu', () => {
 
     const menu = await openMenu()
     // v1.4.4: four rows on show, the once-in-a-while ones in one More fold.
-    expect(requiredTestValue(menu.sections).map((g) => (g.more ? 'more' : requiredTestValue(g.items).filter((value) => !!value).map((it) => requiredTestValue(it).label)))).toEqual([
-      ['Workout settings'],
-      ['Pause workout', 'Add exercise', 'Add session note', 'Layout'],
-      'more',
-    ])
+    expect(
+      requiredTestValue(menu.sections).map((g) =>
+        g.more
+          ? 'more'
+          : requiredTestValue(g.items)
+              .filter((value) => !!value)
+              .map((it) => requiredTestValue(it).label),
+      ),
+    ).toEqual([['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more'])
     expect(menuItemsOf({ sections: requiredTestValue(menu.sections)[2].more }).map((it) => it.label)).toEqual([
       'Add routine',
       'Rename workout',
@@ -3204,9 +3511,11 @@ describe('workout view header menu', () => {
 describe('collapsing completed workout exercises', () => {
   const units = () => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.wl-unit')]
   const setCurrent = async (index: number) => {
-    const button = [...units()[index].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Set current')
+    const button = [...units()[index].querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent.trim() === 'Set current',
+    )
     await interactAsync(async () => {
-      requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await rerender()
   }
@@ -3238,7 +3547,9 @@ describe('collapsing completed workout exercises', () => {
       await click(summary)
       expect(units()[0].querySelectorAll<HTMLElement>('.setrow').length).toBe(2)
       expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
-      const fold = [...units()[0].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Fold away')
+      const fold = [...units()[0].querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => b.textContent.trim() === 'Fold away',
+      )
       expect(requiredTestValue(fold).getAttribute('aria-expanded')).toBe('true')
       await click(fold)
       expect(units()[0].querySelector<HTMLElement>('.wl-summary')).toBeTruthy()
@@ -3345,7 +3656,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
   ]
   // linkedom has no layout: the header ends at 120 px, the unit with `key` starts at `top`, and
   // every other unit sits above the screen.
-  let realRect: (() => DOMRect)|null = null
+  let realRect: (() => DOMRect) | null = null
   afterEach(() => {
     // happy-dom's element classes are shared by every test: put the real one back
     if (realRect) Element.prototype.getBoundingClientRect = realRect
@@ -3358,7 +3669,8 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     requiredTestValue(dom).scrollTo = vi.fn()
     requiredTestValue(dom).Element.prototype.getBoundingClientRect = function () {
       if (this.classList?.contains('whdr')) return rectFixture({ height: 120 })
-      if (this.classList?.contains('wl-unit') && this.getAttribute('data-unit-key') === key) return rectFixture({ top, height: 400 })
+      if (this.classList?.contains('wl-unit') && this.getAttribute('data-unit-key') === key)
+        return rectFixture({ top, height: 400 })
       return rectFixture({ top: -400, height: 300 })
     }
   }
@@ -3427,7 +3739,11 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     expect(requiredTestValue(container).querySelectorAll<HTMLElement>('.wl-summary').length).toBe(1)
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Workout options"]'))
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((it) => it.label === 'Layout')).onClick)()
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find((it) => it.label === 'Layout'),
+        ).onClick,
+      )()
     })
     const toggleItem = menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]).find(
       (it) => it.label === 'Collapse completed exercises',
@@ -3476,7 +3792,11 @@ describe('exercise chips at the top of the workout (#323)', () => {
     expect(chip(2).getAttribute('aria-label')).toMatch(/^Superset 2: .+ \+ .+ \(Started\)$/)
     expect(chip(3).getAttribute('aria-label')).toMatch(/^Exercise 3: .+ \(Not started yet\)$/)
     expect(chip(2).querySelector<HTMLElement>('[data-icon="link"]')).toBeTruthy()
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('nav.wchips')).getAttribute('aria-label')).toBe('Exercises in this workout')
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('nav.wchips')).getAttribute(
+        'aria-label',
+      ),
+    ).toBe('Exercises in this workout')
     expect(requiredTestValue(container).textContent).not.toContain('Exercise 3 / 3')
   })
 
@@ -3528,7 +3848,11 @@ describe('exercise chips at the top of the workout (#323)', () => {
       expect(mocks.scrollCalls).toHaveLength(1)
       expect(mocks.scrollCalls[0].node.dataset.unitKey).toBe('3')
       expect(mocks.scrollCalls[0].options).toEqual({ block: 'start', behavior: 'smooth' })
-      expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.workout-list')).style.getPropertyValue('--whdr-h')).toBe('150px')
+      expect(
+        requiredTestValue(
+          requiredTestValue(container).querySelector<HTMLElement>('.workout-list'),
+        ).style.getPropertyValue('--whdr-h'),
+      ).toBe('150px')
       expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(0)
     },
   )
@@ -3567,17 +3891,29 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).toBeTruthy()
     for (const label of ['Move up', 'Swap exercise'])
       expect(requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)).toBeNull()
-    expect([...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].some((b) => b.textContent.trim() === 'Remove exercise')).toBe(
-      false,
-    )
-    expect([...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].some((b) => b.textContent.trim() === '+ Drop')).toBe(false)
-    expect([...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].some((b) => b.textContent.trim() === 'Add set')).toBe(true)
+    expect(
+      [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].some(
+        (b) => b.textContent.trim() === 'Remove exercise',
+      ),
+    ).toBe(false)
+    expect(
+      [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].some(
+        (b) => b.textContent.trim() === '+ Drop',
+      ),
+    ).toBe(false)
+    expect(
+      [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].some(
+        (b) => b.textContent.trim() === 'Add set',
+      ),
+    ).toBe(true)
   })
 
   it('routes swap, move, remove, warm-up and details through the More menu of that exercise', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0)
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(mocks.menuSheet).toHaveBeenCalledOnce()
     expect(menuItemsOf(lastMenu()).map((it) => it.label)).toEqual(
@@ -3596,13 +3932,17 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(requiredTestValue(item('Move down')).disabled).toBe(false)
     expect(requiredTestValue(item('Remove exercise')).danger).toBe(true)
 
-    ;requiredTestValue(requiredTestValue(item('Swap exercise')).onClick)()
+    requiredTestValue(requiredTestValue(item('Swap exercise')).onClick)()
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(0)
 
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Add warm-up set')).onClick)()
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).some((s) => s.phase === 'warmup' || s.warmup)).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).some(
+        (s) => s.phase === 'warmup' || s.warmup,
+      ),
+    ).toBe(true)
 
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Remove exercise')).onClick)()
@@ -3617,14 +3957,20 @@ describe('workout controls: the more menu and the set menu', () => {
     })
     await mount([bench], 0, { unit: 'lb' })
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Add warm-up set')).onClick)()
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).map((s) => s.w)).toEqual([45, 55])
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).map((s) => s.w),
+    ).toEqual([45, 55])
     // added by hand, so it is part of your setup (#525)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).map((s) => s.edited)).toEqual([true, undefined])
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets).map((s) => s.edited),
+    ).toEqual([true, undefined])
   })
 
   // Move down on a superset member's More menu moved the whole superset and left the member next
@@ -3639,10 +3985,12 @@ describe('workout controls: the more menu and the set menu', () => {
       ],
       1,
     )
-    const more = requiredTestValue(container).querySelector<HTMLButtonElement>('.ss-ex[data-exidx="2"] button[aria-label^="More, "]')
+    const more = requiredTestValue(container).querySelector<HTMLButtonElement>(
+      '.ss-ex[data-exidx="2"] button[aria-label^="More, "]',
+    )
     expect(more).toBeTruthy()
     await interactAsync(async () => {
-      requiredTestValue(more).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(more).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(requiredTestValue(item('Move up')).disabled).toBe(false)
     expect(requiredTestValue(item('Move down')).disabled).toBe(false)
@@ -3650,9 +3998,22 @@ describe('workout controls: the more menu and the set menu', () => {
       requiredTestValue(requiredTestValue(item('Move down')).onClick)()
     })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['bench', 'pull-up', 'plank', 'leg-raise'])
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.slice(1).map((entry) => entry.sg)).toEqual(['m', 'm', 'm'])
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).cur)].id).toBe('pull-up')
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+      'bench',
+      'pull-up',
+      'plank',
+      'leg-raise',
+    ])
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active)
+        .entries.slice(1)
+        .map((entry) => entry.sg),
+    ).toEqual(['m', 'm', 'm'])
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries[
+        requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).cur)
+      ].id,
+    ).toBe('pull-up')
   })
 
   // A move reorders the entries, and two things the screen keeps by index have to follow their
@@ -3660,10 +4021,11 @@ describe('workout controls: the more menu and the set menu', () => {
   // counted as progress (the mark a tick is compared against to tell new work from a re-check).
   const openMore = async (exIdx: number) => {
     const more =
-      requiredTestValue(container).querySelector<HTMLElement>(`.ss-ex[data-exidx="${exIdx}"] button[aria-label^="More, "]`) ||
-      requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')
+      requiredTestValue(container).querySelector<HTMLElement>(
+        `.ss-ex[data-exidx="${exIdx}"] button[aria-label^="More, "]`,
+      ) || requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')
     await interactAsync(async () => {
-      requiredTestValue(more).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(more).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
   }
   const restFor = (forIdx: number) => ({ left: 60, total: 60, endsAt: Date.now() + 60_000, forIdx })
@@ -3684,9 +4046,18 @@ describe('workout controls: the more menu and the set menu', () => {
       requiredTestValue(requiredTestValue(item('Move down')).onClick)()
     })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['bench', 'pull-up', 'plank', 'leg-raise'])
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+      'bench',
+      'pull-up',
+      'plank',
+      'leg-raise',
+    ])
     expect(requiredTestValue(mocks.timer).forIdx).toBe(3)
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[requiredTestValue(requiredTestValue(mocks.timer).forIdx)].id).toBe('leg-raise')
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries[
+        requiredTestValue(requiredTestValue(mocks.timer).forIdx)
+      ].id,
+    ).toBe('leg-raise')
     expect(requiredTestValue(mocks.timer).endsAt).toBeGreaterThan(Date.now())
     expect(mocks.stopRest).not.toHaveBeenCalled()
   })
@@ -3706,9 +4077,17 @@ describe('workout controls: the more menu and the set menu', () => {
       requiredTestValue(requiredTestValue(item('Move up')).onClick)()
     })
 
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['pull-up', 'leg-raise', 'bench'])
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+      'pull-up',
+      'leg-raise',
+      'bench',
+    ])
     expect(requiredTestValue(mocks.timer).forIdx).toBe(2)
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[requiredTestValue(requiredTestValue(mocks.timer).forIdx)].id).toBe('bench')
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries[
+        requiredTestValue(requiredTestValue(mocks.timer).forIdx)
+      ].id,
+    ).toBe('bench')
   })
 
   it("a member swap keeps each exercise's counted sets with it, so its next tick still counts", async () => {
@@ -3728,14 +4107,21 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Move down')).onClick)()
     })
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual(['bench', 'leg-raise', 'pull-up', 'plank'])
+    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((entry) => entry.id)).toEqual([
+      'bench',
+      'leg-raise',
+      'pull-up',
+      'plank',
+    ])
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
 
     const tick = requiredTestValue(container).querySelector<HTMLElement>('.ss-ex[data-exidx="1"] [role="checkbox"]')
     await interactAsync(async () => {
-      requiredTestValue(tick).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(tick).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).filter((set) => set.done)).toHaveLength(1)
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).filter((set) => set.done),
+    ).toHaveLength(1)
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(2)
   })
 
@@ -3743,11 +4129,13 @@ describe('workout controls: the more menu and the set menu', () => {
     // the screen shows one exercise at a time, so "the tapped exercise" is the current one
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 1)
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     const history = item('History')
     expect(requiredTestValue(history).icon).toBe('history')
-    ;requiredTestValue(requiredTestValue(history).onClick)()
+    requiredTestValue(requiredTestValue(history).onClick)()
     expect(mocks.exerciseHistorySheet).toHaveBeenCalledWith('plain-row')
   })
 
@@ -3807,7 +4195,9 @@ describe('workout controls: the more menu and the set menu', () => {
   it('opens a per-set menu from the set number with drop, burst and remove', async () => {
     await mount([exercise('plain-bench', [false, false])])
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 2"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 2"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(menuItemsOf(lastMenu()).map((it) => it.label)).toEqual([
       'Taken to failure',
@@ -3827,10 +4217,14 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Drop set')).onClick)()
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1].drops?.length).toBe(1)
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1].drops?.length,
+    ).toBe(1)
 
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 2"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 2"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Remove this set')).onClick)()
@@ -3853,7 +4247,9 @@ describe('workout controls: the more menu and the set menu', () => {
     )
     const openSet = async () => {
       await interactAsync(async () => {
-        requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+        requiredTestValue(
+          requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]'),
+        ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
       })
     }
     await openSet()
@@ -3868,8 +4264,13 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       onPick(6)
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({ rpe: 6, done: true })
-    expect('rir' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(false)
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toMatchObject({
+      rpe: 6,
+      done: true,
+    })
+    expect('rir' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(
+      false,
+    )
     await rerender()
     await openSet()
     expect(requiredTestValue(item('How hard it felt')).sub).toBe('RPE 6')
@@ -3880,7 +4281,9 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))[2](null)
     })
-    expect('rpe' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(false)
+    expect('rpe' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]).toBe(
+      false,
+    )
   })
 
   // Q5: the same rating as a chip on the row, so nobody has to know about the set menu.
@@ -3897,7 +4300,7 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(requiredTestValue(chip()).getAttribute('aria-label')).toBe('Rate how hard it felt')
     mocks.effortPickerSheet.mockClear()
     await interactAsync(async () => {
-      requiredTestValue(chip()).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(chip()).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     const [scale, value, onPick, opts] = requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))
     expect([scale, value, opts]).toEqual(['rpe', null, { cardio: true }])
@@ -3933,7 +4336,7 @@ describe('workout controls: the more menu and the set menu', () => {
     const chip = requiredTestValue(container).querySelector<HTMLButtonElement>('.focus-cardio-eff .cardio-eff')
     expect(requiredTestValue(chip).disabled).toBe(false)
     await interactAsync(async () => {
-      requiredTestValue(chip).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(chip).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await interactAsync(async () => {
       requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))[2](8)
@@ -3944,7 +4347,9 @@ describe('workout controls: the more menu and the set menu', () => {
   it('offers no effort row on a lift, where the column already does it', async () => {
     await mount([exercise('plain-bench', [false])])
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(item('How hard it felt')).toBeUndefined()
   })
@@ -3964,9 +4369,9 @@ describe('workout controls: the more menu and the set menu', () => {
     ])
     const openSet = async (label: string) => {
       await interactAsync(async () => {
-        requiredTestValue(requiredTestValue(container)
-          .querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`))
-          .dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+        requiredTestValue(
+          requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`),
+        ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
       })
     }
     await openSet('Set 1')
@@ -4013,13 +4418,17 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Default (2:30)')).onClick)()
     })
-    expect('restSec' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1]).toBe(false)
+    expect(
+      'restSec' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1],
+    ).toBe(false)
   })
 
   it('has no set rest in the editor of a saved workout', async () => {
     await mount([exercise('plain-bench', [true, true])], 0, { active: { editingWorkoutId: 'saved' } })
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(item('Rest after this set')).toBeFalsy()
   })
@@ -4028,9 +4437,9 @@ describe('workout controls: the more menu and the set menu', () => {
     await mount([exercise('plain-bench', [false, false])])
     const openSet = async (label: string) => {
       await interactAsync(async () => {
-        requiredTestValue(requiredTestValue(container)
-          .querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`))
-          .dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+        requiredTestValue(
+          requiredTestValue(container).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`),
+        ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
       })
     }
     await openSet('Set 2')
@@ -4038,17 +4447,25 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Taken to failure')).onClick)()
     })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1].failure).toBe(true)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].failure).toBeUndefined()
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1].failure).toBe(
+      true,
+    )
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].failure,
+    ).toBeUndefined()
     await rerender()
-    const n = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 2, Taken to failure"]')
+    const n = requiredTestValue(container).querySelector<HTMLButtonElement>(
+      'button[aria-label="Set 2, Taken to failure"]',
+    )
     expect(requiredTestValue(requiredTestValue(n).querySelector<HTMLElement>('.failmark')).textContent).toBe('F')
     await openSet('Set 2, Taken to failure')
     expect(requiredTestValue(item('Taken to failure')).on).toBe(true)
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Taken to failure')).onClick)()
     })
-    expect('failure' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1]).toBe(false)
+    expect(
+      'failure' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[1],
+    ).toBe(false)
   })
 
   it('makes a work set a warm-up and back, and keeps one work set', async () => {
@@ -4056,7 +4473,9 @@ describe('workout controls: the more menu and the set menu', () => {
     // a warm-up's number button is "Set 1" too, so rows are picked by position
     const openSet = async (k: number) => {
       await interactAsync(async () => {
-        requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button.n')[k].dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+        requiredTestValue(container)
+          .querySelectorAll<HTMLButtonElement>('button.n')
+          [k].dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
       })
     }
     await openSet(1)
@@ -4065,7 +4484,14 @@ describe('workout controls: the more menu and the set menu', () => {
     })
     const sets = () => requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets
     // moved in front of the work sets, in the shape Add warm-up set gives one
-    expect(requiredTestValue(sets())[0]).toEqual({ w: 60, r: 5, done: false, phase: 'warmup', warmup: true, edited: true })
+    expect(requiredTestValue(sets())[0]).toEqual({
+      w: 60,
+      r: 5,
+      done: false,
+      phase: 'warmup',
+      warmup: true,
+      edited: true,
+    })
     expect(isWarmupRow(requiredTestValue(sets())[1])).toBe(false)
     // the last work set cannot become one too
     await rerender()
@@ -4077,7 +4503,7 @@ describe('workout controls: the more menu and the set menu', () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Count it as a working set')).onClick)()
     })
-    expect(requiredTestValue(sets()).every((x: RowLike|null|undefined) => !isWarmupRow(x))).toBe(true)
+    expect(requiredTestValue(sets()).every((x: RowLike | null | undefined) => !isWarmupRow(x))).toBe(true)
     expect(requiredTestValue(sets())[0]).toEqual({ w: 60, r: 5, done: false })
   })
 
@@ -4094,7 +4520,9 @@ describe('workout controls: the more menu and the set menu', () => {
     ])
     const openSet = async (k: number) => {
       await interactAsync(async () => {
-        requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button.n')[k].dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+        requiredTestValue(container)
+          .querySelectorAll<HTMLButtonElement>('button.n')
+          [k].dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
       })
     }
     await openSet(1)
@@ -4103,21 +4531,29 @@ describe('workout controls: the more menu and the set menu', () => {
     })
     const sets = () => requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets
     expect(isWarmupRow(requiredTestValue(sets())[0])).toBe(true)
-    expect(requiredTestValue(sets())[0].sides).toEqual({ L: { w: 20, r: 4, done: false }, R: { w: 20, r: 6, done: false } })
+    expect(requiredTestValue(sets())[0].sides).toEqual({
+      L: { w: 20, r: 4, done: false },
+      R: { w: 20, r: 6, done: false },
+    })
     await rerender()
     await openSet(0)
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item('Count it as a working set')).onClick)()
     })
-    expect(requiredTestValue(sets()).every((x: RowLike|null|undefined) => !isWarmupRow(x))).toBe(true)
-    expect(requiredTestValue(sets())[0].sides).toEqual({ L: { w: 20, r: 4, done: false }, R: { w: 20, r: 6, done: false } })
+    expect(requiredTestValue(sets()).every((x: RowLike | null | undefined) => !isWarmupRow(x))).toBe(true)
+    expect(requiredTestValue(sets())[0].sides).toEqual({
+      L: { w: 20, r: 4, done: false },
+      R: { w: 20, r: 6, done: false },
+    })
   })
 
   it('brings the legacy button rows back per switch', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, {
       wc: { setShortcuts: true, pairButtons: true, exerciseButtons: true },
     })
-    const labels = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent.trim())
+    const labels = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].map((b) =>
+      b.textContent.trim(),
+    )
     expect(labels).toEqual(
       expect.arrayContaining([
         '+ Drop',
@@ -4147,10 +4583,12 @@ describe('workout controls: the more menu and the set menu', () => {
 describe('effort rating auto-ends the set', () => {
   // Open the effort picker for set `index` and return the onPick callback the cell handed it.
   async function openEffortPicker(index: number = 0) {
-    const cell = requiredTestValue(container).querySelectorAll<HTMLElement>('.setrow .effcell.is-empty, .setrow .effcell-stp .val')[index]
+    const cell = requiredTestValue(container).querySelectorAll<HTMLElement>(
+      '.setrow .effcell.is-empty, .setrow .effcell-stp .val',
+    )[index]
     expect(cell).toBeTruthy()
     await interactAsync(async () => {
-      cell.dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      cell.dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     const call = requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))
     expect(call?.[2]).toEqual(expect.any(Function))
@@ -4200,67 +4638,80 @@ describe('effort rating auto-ends the set', () => {
     await interactAsync(async () => {
       onPick(null)
     }) // clear the number
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].rir).toBeUndefined()
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].rir,
+    ).toBeUndefined()
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].done).toBe(true) // still done
   })
 })
 
 describe('per-side effort completion', () => {
-  it.each<'rir' | 'rpe'>(['rir', 'rpe'])('completes only the rated side for %s and keeps undo explicit', async (scale) => {
-    const side = () => ({ w: 20, r: 8, done: false })
-    await mount(
-      [
-        exercise('plain-bench', [false], {
-          target: { mode: 'reps', side: true, reps: 16, weight: 20, bodyweight: false },
-          sets: [
-            { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
-            { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
-          ],
-        }),
-      ],
-      0,
-      { effort: scale },
-    )
-    const cells = requiredTestValue(container).querySelectorAll<HTMLElement>('.side-rows .effcell.is-empty')
-    await interactAsync(async () => {
-      cells[0].dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
-    })
-    const leftPick = requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))[2]
-    await interactAsync(async () => {
-      leftPick(scale === 'rir' ? 2 : 8)
-    })
-    let set = requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]
-    expect(requiredTestValue(set.sides).L.done).toBe(true)
-    expect(requiredTestValue(set.sides).R.done).toBe(false)
-    expect(set.done).toBe(false)
-    expect(mocks.startRest).not.toHaveBeenCalled()
-    await interactAsync(async () => {
-      leftPick(3)
-      leftPick(null)
-    })
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).L.done).toBe(true)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides).L[scale]).toBeUndefined()
-    await interactAsync(async () => {
-      cells[1].dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
-    })
-    const rightPick = requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))[2]
-    await interactAsync(async () => {
-      rightPick(scale === 'rir' ? 0 : 10)
-    })
-    set = requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]
-    expect(set.done).toBe(true)
-    expect(mocks.startRest).toHaveBeenCalledWith(
-      90,
-      expect.any(Number),
-      expect.objectContaining({ forSet: expect.any(Number) }),
-    )
-    const calls = mocks.startRest.mock.calls.length
-    await interactAsync(async () => {
-      rightPick(1)
-    })
-    expect(requiredTestValue(set.sides).R.done).toBe(true)
-    expect(mocks.startRest).toHaveBeenCalledTimes(calls)
-  })
+  it.each<'rir' | 'rpe'>(['rir', 'rpe'])(
+    'completes only the rated side for %s and keeps undo explicit',
+    async (scale) => {
+      const side = () => ({ w: 20, r: 8, done: false })
+      await mount(
+        [
+          exercise('plain-bench', [false], {
+            target: { mode: 'reps', side: true, reps: 16, weight: 20, bodyweight: false },
+            sets: [
+              { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
+              { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
+            ],
+          }),
+        ],
+        0,
+        { effort: scale },
+      )
+      const cells = requiredTestValue(container).querySelectorAll<HTMLElement>('.side-rows .effcell.is-empty')
+      await interactAsync(async () => {
+        cells[0].dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
+      })
+      const leftPick = requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))[2]
+      await interactAsync(async () => {
+        leftPick(scale === 'rir' ? 2 : 8)
+      })
+      let set = requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]
+      expect(requiredTestValue(set.sides).L.done).toBe(true)
+      expect(requiredTestValue(set.sides).R.done).toBe(false)
+      expect(set.done).toBe(false)
+      expect(mocks.startRest).not.toHaveBeenCalled()
+      await interactAsync(async () => {
+        leftPick(3)
+        leftPick(null)
+      })
+      expect(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+        ).L.done,
+      ).toBe(true)
+      expect(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].sides,
+        ).L[scale],
+      ).toBeUndefined()
+      await interactAsync(async () => {
+        cells[1].dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
+      })
+      const rightPick = requiredTestValue(mocks.effortPickerSheet.mock.calls.at(-1))[2]
+      await interactAsync(async () => {
+        rightPick(scale === 'rir' ? 0 : 10)
+      })
+      set = requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0]
+      expect(set.done).toBe(true)
+      expect(mocks.startRest).toHaveBeenCalledWith(
+        90,
+        expect.any(Number),
+        expect.objectContaining({ forSet: expect.any(Number) }),
+      )
+      const calls = mocks.startRest.mock.calls.length
+      await interactAsync(async () => {
+        rightPick(1)
+      })
+      expect(requiredTestValue(set.sides).R.done).toBe(true)
+      expect(mocks.startRest).toHaveBeenCalledTimes(calls)
+    },
+  )
 })
 
 // QA C9: custom exercises store their target as a muscle-map id ("gluteal"); the tag under the
@@ -4284,7 +4735,9 @@ describe('Workout exercise tags', () => {
     ])
     try {
       await mount([exercise('cqa1', [false])])
-      const tags = [...requiredTestValue(container).querySelectorAll<HTMLElement>('.tag')].map((tag) => tag.textContent.trim())
+      const tags = [...requiredTestValue(container).querySelectorAll<HTMLElement>('.tag')].map((tag) =>
+        tag.textContent.trim(),
+      )
       expect(tags).toContain('Glutes')
       expect(tags).not.toContain('gluteal')
     } finally {
@@ -4315,7 +4768,7 @@ describe('set-row column header', () => {
   })
   // P4 (1.4.5): a row's steppers, fields, effort cell and tick all repeat down the sets, so each
   // says its set, and a warm-up says "Warm-up 1" instead of sharing "Set 1" with the first work set.
-  const namesIn = (root: Element|null) =>
+  const namesIn = (root: Element | null) =>
     [...requiredTestValue(root).querySelectorAll<HTMLInputElement>('button, input, [role="checkbox"]')]
       .filter((el) => !el.closest('[inert], [aria-hidden="true"]'))
       .map(
@@ -4358,7 +4811,9 @@ describe('set-row column header', () => {
     )
     expect(names.some((n) => /^button\|Set 1: Weight \(kg\): Increase$/.test(n))).toBe(true)
     // What is on screen did not change: the empty effort cell still reads "RIR".
-    expect([...requiredTestValue(card).querySelectorAll<HTMLElement>('.effcell.is-empty')].map((b) => b.textContent)).toEqual(['RIR', 'RIR', 'RIR'])
+    expect(
+      [...requiredTestValue(card).querySelectorAll<HTMLElement>('.effcell.is-empty')].map((b) => b.textContent),
+    ).toEqual(['RIR', 'RIR', 'RIR'])
   })
   it('names the swipe actions after their set, and drops and bursts after theirs', async () => {
     await mount([
@@ -4388,9 +4843,9 @@ describe('set-row column header', () => {
       ['Set 2: Copy set', 'Copy set'],
       ['Set 2: Delete', 'Delete'],
     ])
-    const subs = [...requiredTestValue(container).querySelectorAll<HTMLInputElement>('.subrow button, .subrow input')].map((el) =>
-      el.getAttribute('aria-label'),
-    )
+    const subs = [
+      ...requiredTestValue(container).querySelectorAll<HTMLInputElement>('.subrow button, .subrow input'),
+    ].map((el) => el.getAttribute('aria-label'))
     expect(repeated(subs)).toEqual([])
     expect(subs).toEqual(
       expect.arrayContaining([
@@ -4407,7 +4862,9 @@ describe('set-row column header', () => {
     })
     const names = namesIn(container).filter((n) => /Set \d|More|Add set/.test(n))
     expect(repeated(names)).toEqual([])
-    const more = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('.exhd button.iconbtn')].map((b) => b.getAttribute('aria-label'))
+    const more = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('.exhd button.iconbtn')].map(
+      (b) => b.getAttribute('aria-label'),
+    )
     expect(more).toHaveLength(2)
     expect(more.every((n) => /^More, \S/.test(requiredTestValue(n)))).toBe(true)
     expect(names.filter((n) => n.startsWith('input|Set 1: Reps, '))).toEqual([
@@ -4417,7 +4874,11 @@ describe('set-row column header', () => {
     // One exercise on screen (the default cards): the short names, no exercise in them.
     await unmount()
     await mount([exercise('0025', [false, false]), exercise('0027', [false, false])])
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('.exhd button.iconbtn')).getAttribute('aria-label')).toBe('More')
+    expect(
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('.exhd button.iconbtn'),
+      ).getAttribute('aria-label'),
+    ).toBe('More')
     expect(namesIn(container)).toContain('input|Set 1: Reps')
   })
   it('tells the same exercise twice in one session apart by its place', async () => {
@@ -4443,9 +4904,9 @@ describe('set-row column header', () => {
       0,
       { active: { workoutView: 'list' } },
     )
-    const subs = [...requiredTestValue(container).querySelectorAll<HTMLInputElement>('.subrow button, .subrow input')].map((el) =>
-      el.getAttribute('aria-label'),
-    )
+    const subs = [
+      ...requiredTestValue(container).querySelectorAll<HTMLInputElement>('.subrow button, .subrow input'),
+    ].map((el) => el.getAttribute('aria-label'))
     expect(subs).toEqual(
       expect.arrayContaining([
         'Set 1: Drop 1: Reps: Decrease, Barbell Bench Press',
@@ -4546,8 +5007,16 @@ describe('set-row column header', () => {
   // freeze its columns the same way or the labels drift, so it carries the cells' `plain`.
   it('carries `plain` on the header when the steppers are off', async () => {
     await mount([exercise('plain-bench', [false])], 0, { wc: { steppers: false } })
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.sethead')).classList.contains('plain')).toBe(true)
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.setrow .stp.w')).classList.contains('plain')).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.sethead')).classList.contains(
+        'plain',
+      ),
+    ).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.setrow .stp.w')).classList.contains(
+        'plain',
+      ),
+    ).toBe(true)
   })
 })
 
@@ -4571,14 +5040,14 @@ describe('the reference line: last time or best set', () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
     expect(requiredTestValue(line()).textContent).toMatch(/^Last time \(.+\): 55×8$/)
     await interactAsync(async () => {
-      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(requiredTestValue(mocks.S).logRef).toBe('best')
     await rerender()
     // the heaviest set of the exercise from any routine, not just this one
     expect(requiredTestValue(line()).textContent).toMatch(/^Best set \(.+\): 80×5$/)
     await interactAsync(async () => {
-      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(requiredTestValue(mocks.S).logRef).toBe('last')
   })
@@ -4621,7 +5090,7 @@ describe('the reference line: last time or best set', () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: [hold], logRef: 'best' })
     expect(requiredTestValue(line()).textContent).toBe('Best set: nothing logged this way yet')
     await interactAsync(async () => {
-      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     expect(requiredTestValue(mocks.S).logRef).toBe('last')
     await rerender()
@@ -4640,7 +5109,7 @@ describe('the reference line: last time or best set', () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: later, active: past })
     expect(requiredTestValue(line()).textContent).toMatch(/^Last time \(.+\): 60×10$/)
     await interactAsync(async () => {
-      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await rerender()
     expect(requiredTestValue(line()).textContent).toMatch(/^Best set \(.+\): 80×5$/)
@@ -4677,12 +5146,16 @@ describe('the reference line: last time or best set', () => {
   // The text is the reference; the name also says what a tap does, after the text it shows.
   it('names the switch a tap makes', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
-    expect(requiredTestValue(line()).getAttribute('aria-label')).toMatch(/^Last time \(.+\): 55×8\. Show your best set instead$/)
+    expect(requiredTestValue(line()).getAttribute('aria-label')).toMatch(
+      /^Last time \(.+\): 55×8\. Show your best set instead$/,
+    )
     await interactAsync(async () => {
-      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(line()).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     await rerender()
-    expect(requiredTestValue(line()).getAttribute('aria-label')).toMatch(/^Best set \(.+\): 80×5\. Show last time instead$/)
+    expect(requiredTestValue(line()).getAttribute('aria-label')).toMatch(
+      /^Best set \(.+\): 80×5\. Show last time instead$/,
+    )
   })
 })
 
@@ -4691,7 +5164,7 @@ describe('mark all sets done while logging a past workout', () => {
   const openMenu = async () => {
     const btn = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Workout options"]')
     await interactAsync(async () => {
-      requiredTestValue(btn).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(btn).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
     return requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]
   }
@@ -4713,11 +5186,19 @@ describe('mark all sets done while logging a past workout', () => {
     )
     const menu = await openMenu()
     // The one thing to do in a past workout leads the rows on show, ahead of Add exercise.
-    expect(requiredTestValue(requiredTestValue(menu.sections)[1].items).filter((value) => !!value)[0].label).toBe('Mark all sets done')
+    expect(requiredTestValue(requiredTestValue(menu.sections)[1].items).filter((value) => !!value)[0].label).toBe(
+      'Mark all sets done',
+    )
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(menu.sections)[1].items).filter((value) => !!value)[0].onClick?.()
+      requiredTestValue(requiredTestValue(menu.sections)[1].items)
+        .filter((value) => !!value)[0]
+        .onClick?.()
     })
-    expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.every((e) => requiredTestValue(e.sets).every((s) => s.done))).toBe(true)
+    expect(
+      requiredTestValue(requiredTestValue(mocks.S).active).entries.every((e) =>
+        requiredTestValue(e.sets).every((s) => s.done),
+      ),
+    ).toBe(true)
     expect(requiredTestValue(requiredTestValue(mocks.S).active).entries.map((e) => e.topW)).toEqual([60, 70])
     expect(mocks.workoutCompleteSheet).toHaveBeenCalledTimes(1)
   })
@@ -4733,7 +5214,9 @@ describe('Update routine, from the More menu of an exercise', () => {
   const item = (label: string) => menuItemsOf(lastMenu()).find((it) => it.label === label)
   const openMore = async () => {
     await interactAsync(async () => {
-      requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(
+        requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'),
+      ).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
   }
   const routine = (slot: { restSec?: number } = {}) => ({
@@ -4741,7 +5224,15 @@ describe('Update routine, from the More menu of an exercise', () => {
     name: 'Push',
     ex: [{ id: 'plain-bench', sets: 1, mode: 'reps', reps: 5, weight: 60, ...slot }],
   })
-  const ownEntry = (extra: { target?: { mode: string; reps: number; weight: number; restSec: number; note: string; } | { mode: string; reps: number; weight: number; restSec: number; }; note?: string; id?: string } = {}) => exercise('plain-bench', [false], { rid: 'A', ...extra })
+  const ownEntry = (
+    extra: {
+      target?:
+        | { mode: string; reps: number; weight: number; restSec: number; note: string }
+        | { mode: string; reps: number; weight: number; restSec: number }
+      note?: string
+      id?: string
+    } = {},
+  ) => exercise('plain-bench', [false], { rid: 'A', ...extra })
 
   it('is not offered while the routine already says what the session does', async () => {
     await mount([ownEntry()], 0, { routines: [routine()] })
@@ -4789,9 +5280,12 @@ describe('Update routine, from the More menu of an exercise', () => {
     )
     await openMore()
     expect(requiredTestValue(item('Update routine')).sub).toBe('Rest 1:30 → 2:30 · Note')
-    ;requiredTestValue(requiredTestValue(item('Update routine')).onClick)()
+    requiredTestValue(requiredTestValue(item('Update routine')).onClick)()
     requiredTestValue(mocks.confirmSheet.mock.calls[0][0].onConfirm)()
-    expect(requiredTestValue(requiredTestValue(mocks.S).routines)[0].ex[0]).toMatchObject({ restSec: 150, note: 'pause on the chest' })
+    expect(requiredTestValue(requiredTestValue(mocks.S).routines)[0].ex[0]).toMatchObject({
+      restSec: 150,
+      note: 'pause on the chest',
+    })
   })
 
   it('names a slot with no rest of its own as the default, as the wheel does', async () => {
@@ -4814,7 +5308,7 @@ describe('Update routine, from the More menu of an exercise', () => {
     await rerender()
     await openMore()
     expect(requiredTestValue(item('Update routine')).sub).toBe('Warm-up sets 0 → 1')
-    ;requiredTestValue(requiredTestValue(item('Update routine')).onClick)()
+    requiredTestValue(requiredTestValue(item('Update routine')).onClick)()
     const { message } = mocks.confirmSheet.mock.calls[0][0]
     expect(message).toMatch(/Exercise settings/)
     expect(message).toMatch(/note added for today stays with this workout/)
@@ -4827,8 +5321,11 @@ describe('Update routine, from the More menu of an exercise', () => {
       routines: [routine()],
     })
     await openMore()
-    ;requiredTestValue(requiredTestValue(item('Update routine')).onClick)()
-    requiredTestValue(mocks.S).active = { ...requiredTestValue(requiredTestValue(mocks.S).active), id: 'another-workout' }
+    requiredTestValue(requiredTestValue(item('Update routine')).onClick)()
+    requiredTestValue(mocks.S).active = {
+      ...requiredTestValue(requiredTestValue(mocks.S).active),
+      id: 'another-workout',
+    }
     requiredTestValue(mocks.confirmSheet.mock.calls[0][0].onConfirm)()
     expect(requiredTestValue(requiredTestValue(mocks.S).routines)[0].ex[0].restSec).toBeUndefined()
     expect(mocks.toast).not.toHaveBeenCalled()
@@ -4863,12 +5360,13 @@ describe('Update routine, from the More menu of an exercise', () => {
 describe('the workout screen chrome (v1.3.11)', () => {
   const lastMenu = () => requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]
   const item = (label: string) => menuItemsOf(lastMenu()).find((it) => it.label === label)
-  const click = async (el: HTMLElement|null) => {
+  const click = async (el: HTMLElement | null) => {
     await interactAsync(async () => {
-      requiredTestValue(el).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+      requiredTestValue(el).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
     })
   }
-  const openMore = () => click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'))
+  const openMore = () =>
+    click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'))
 
   it('has a labelled Finish pill and a ⌄ that leaves the screen with the session still running', async () => {
     await mount([exercise('plain-bench', [false])])
@@ -4879,7 +5377,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
     vi.mocked(finishWorkoutSheet).mockClear()
     await click(pill)
     expect(finishWorkoutSheet).toHaveBeenCalledOnce()
-    ;requiredTestValue(requiredTestValue(vi.mocked(finishWorkoutSheet).mock.calls[0][0]).onDiscard)()
+    requiredTestValue(requiredTestValue(vi.mocked(finishWorkoutSheet).mock.calls[0][0]).onDiscard)()
     expect(requiredTestValue(mocks.confirmSheet.mock.calls.at(-1))[0].title).toBe('Discard workout?')
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Minimize"]'))
     expect(mocks.nav).toHaveBeenCalledWith('/home')
@@ -4896,7 +5394,9 @@ describe('the workout screen chrome (v1.3.11)', () => {
     await click(pill)
     expect(finishWorkout).toHaveBeenCalledOnce() // the editor saves at once
     expect(finishWorkoutSheet).not.toHaveBeenCalled()
-    expect(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Close editor"]')).toBeTruthy()
+    expect(
+      requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Close editor"]'),
+    ).toBeTruthy()
     expect(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Minimize"]')).toBeNull()
   })
 
@@ -4912,7 +5412,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
   it('adds an exercise from the workout menu the same way as the button under the session', async () => {
     await mount([exercise('plain-bench', [false])])
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Workout options"]'))
-    ;requiredTestValue(requiredTestValue(item('Add exercise')).onClick)()
+    requiredTestValue(requiredTestValue(item('Add exercise')).onClick)()
     expect(mocks.exercisePicker).toHaveBeenCalledOnce()
   })
 
@@ -4923,7 +5423,14 @@ describe('the workout screen chrome (v1.3.11)', () => {
     await openMore()
     const groupsOf = (sections: MenuSection[] | undefined): unknown[] =>
       requiredTestValue(sections).map((g) =>
-        g.more ? ['More', groupsOf(g.more)] : [g.title, requiredTestValue(g.items).filter((value) => !!value).map((it) => requiredTestValue(it).label)],
+        g.more
+          ? ['More', groupsOf(g.more)]
+          : [
+              g.title,
+              requiredTestValue(g.items)
+                .filter((value) => !!value)
+                .map((it) => requiredTestValue(it).label),
+            ],
       )
     expect(groupsOf(lastMenu().sections)).toEqual([
       [undefined, ['Add note', 'Swap exercise', 'Add warm-up set', 'Rest timer', 'History']],
@@ -4959,7 +5466,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
       'History',
     ])
     expect(requiredTestValue(item('Swap to ' + name)).sub).toBe('Planned backup, same sets and reps')
-    ;requiredTestValue(requiredTestValue(item('Swap to ' + name)).onClick)()
+    requiredTestValue(requiredTestValue(item('Swap to ' + name)).onClick)()
     expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047')
   })
 
@@ -4967,7 +5474,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
     await mount([exercise('plain-bench', [false])])
     await openMore()
     expect(requiredTestValue(item('Rest timer')).sub).toBe('Default (1:30)')
-    ;requiredTestValue(requiredTestValue(item('Rest timer')).onClick)()
+    requiredTestValue(requiredTestValue(item('Rest timer')).onClick)()
     const restItems = () => menuItemsOf(lastMenu())
     expect(restItems().map((it) => [it.label, !!it.on])).toEqual([
       ['Default (1:30)', true],
@@ -4985,7 +5492,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
     await rerender()
     await openMore()
     expect(requiredTestValue(item('Rest timer')).sub).toBe('2:15')
-    ;requiredTestValue(requiredTestValue(item('Rest timer')).onClick)()
+    requiredTestValue(requiredTestValue(item('Rest timer')).onClick)()
     requiredTestValue(restItems()[2].onClick)()
     expect(requiredTestValue(mocks.durationSheet.mock.calls.at(-1))[0].value).toBe(135)
     // 0:00 on the wheel is "No timer" now, stored as restOff, never as a 0 that reads as the default.
@@ -4993,15 +5500,20 @@ describe('the workout screen chrome (v1.3.11)', () => {
       requiredTestValue(mocks.durationSheet.mock.calls.at(-1))[0].onDone(0)
     })
     expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target).toMatchObject({ restOff: true })
-    expect('restSec' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target)).toBe(false)
+    expect('restSec' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target)).toBe(
+      false,
+    )
     await rerender()
     await openMore()
     expect(requiredTestValue(item('Rest timer')).sub).toBe('No timer')
-    ;requiredTestValue(requiredTestValue(item('Rest timer')).onClick)()
+    requiredTestValue(requiredTestValue(item('Rest timer')).onClick)()
     await interactAsync(async () => {
       requiredTestValue(restItems()[0].onClick)()
     })
-    expect('restOff' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target) || 'restSec' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target)).toBe(false)
+    expect(
+      'restOff' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target) ||
+        'restSec' in requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].target),
+    ).toBe(false)
   })
 
   it('has no rest item in the editor of a saved workout', async () => {
@@ -5017,7 +5529,9 @@ describe('the workout screen chrome (v1.3.11)', () => {
       requiredTestValue(lastMenu().sections).map((g) =>
         g.more
           ? ['More', menuItemsOf({ sections: g.more }).map((it) => it.label)]
-          : requiredTestValue(g.items).filter((value) => !!value).map((it) => requiredTestValue(it).label),
+          : requiredTestValue(g.items)
+              .filter((value) => !!value)
+              .map((it) => requiredTestValue(it).label),
       ),
     ).toEqual([
       ['Taken to failure', 'Drop set', 'Rest-pause burst', 'Copy this set', 'Film this set', 'Note'],
@@ -5055,7 +5569,16 @@ describe("a set's own form video (v1.4.4)", () => {
   const lastMenuOf = () => requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0]
   const label = (txt: string) => menuItemsOf(lastMenuOf()).find((it) => it.label === txt)
   const HASH = 'ab'.repeat(32)
-  const ref = { kind: 'video' as const, hash: HASH, mime: 'video/mp4' as const, size: 3000000, width: 720, height: 1280, dur: 7.2, at: 1 }
+  const ref = {
+    kind: 'video' as const,
+    hash: HASH,
+    mime: 'video/mp4' as const,
+    size: 3000000,
+    width: 720,
+    height: 1280,
+    dur: 7.2,
+    at: 1,
+  }
   afterEach(() => {
     filmMocks.filmSetSheet.mockClear()
   })
@@ -5066,11 +5589,11 @@ describe("a set's own form video (v1.4.4)", () => {
     const film = label('Film this set')
     expect(requiredTestValue(film).sub).toBe('Check your form later')
     expect(
-      requiredTestValue(requiredTestValue(lastMenuOf()
-        .sections)[0].items).filter((value) => !!value)
+      requiredTestValue(requiredTestValue(lastMenuOf().sections)[0].items)
+        .filter((value) => !!value)
         .map((it) => requiredTestValue(it).label),
     ).toContain('Film this set')
-    ;requiredTestValue(requiredTestValue(film).onClick)()
+    requiredTestValue(requiredTestValue(film).onClick)()
     expect(filmMocks.filmSetSheet).toHaveBeenCalledWith({ entry: 0, set: 1 }, 'Film Set 2')
   })
 
@@ -5079,7 +5602,7 @@ describe("a set's own form video (v1.4.4)", () => {
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]'))
     const film = label('Film a set')
     expect(requiredTestValue(film).sub).toBe('Set 2')
-    ;requiredTestValue(requiredTestValue(film).onClick)()
+    requiredTestValue(requiredTestValue(film).onClick)()
     expect(filmMocks.filmSetSheet).toHaveBeenCalledWith({ entry: 0, set: 1 }, 'Film Set 2')
   })
 
@@ -5091,7 +5614,9 @@ describe("a set's own form video (v1.4.4)", () => {
     expect(badges).toHaveLength(1)
     expect(requiredTestValue(container).querySelector<HTMLElement>('.fv-inline')).toBeNull()
     await click(badges[0])
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.fv-inline')).getAttribute('data-at')).toBe('0:0')
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.fv-inline')).getAttribute('data-at'),
+    ).toBe('0:0')
     await click(requiredTestValue(container).querySelector<HTMLElement>('.fv-badge'))
     expect(requiredTestValue(container).querySelector<HTMLElement>('.fv-inline')).toBeNull()
     await click(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set 1"]'))
@@ -5101,6 +5626,10 @@ describe("a set's own form video (v1.4.4)", () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(watch).onClick)()
     })
-    expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.fv-inline')).getAttribute('data-hash')).toBe(HASH)
+    expect(
+      requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.fv-inline')).getAttribute(
+        'data-hash',
+      ),
+    ).toBe(HASH)
   })
 })

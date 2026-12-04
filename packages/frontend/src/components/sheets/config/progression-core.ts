@@ -1,6 +1,6 @@
 // The progression part of an exercise's settings (issue #17), framework-free: which step a rule needs,
 // where back-off sets are offered, and the draft the config sheet edits. Drawn by
-// ProgressionFields.solid.tsx; the rules themselves are lib/progression.ts. migration-plan.md, B7.
+// ProgressionFields.tsx; the rules themselves are lib/progression.ts. migration-plan.md, B7.
 import { isAssisted } from '../../../lib/exercises.ts'
 import type { SlotCfg } from '../../../lib/history.ts'
 import { policyFor, defaultIncrement, MAX_TRIPLE_SETS } from '../../../lib/progression.ts'

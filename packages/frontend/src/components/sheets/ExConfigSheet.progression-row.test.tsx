@@ -2,22 +2,22 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // A weighted machine exercise: double progression adds the two rep steppers and the
 // Epley deload stepper, four in one row (QA C6).
 const ex = EXDB.find((e) => e.id === '0009')
 const mounted: TestRoot[] = []
 
-function renderConfig(cfg: EntryTarget|null|undefined) {
+function renderConfig(cfg: EntryTarget | null | undefined) {
   exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, vi.fn())
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')

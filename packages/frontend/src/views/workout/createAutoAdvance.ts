@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useAutoAdvance: the next exercise comes up when the rest after it runs out (the
 // rule is auto-advance.ts). Once per rest: whenever the ready rest's end changes, and as it mounts.
 import { createEffect, createMemo, untrack } from 'solid-js'

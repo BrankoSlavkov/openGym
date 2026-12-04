@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, For, Show } from 'solid-js'
 import { readAssign, type AssignResult, type Levels, type Person } from '../trainer-types.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { weekOrder, weekStartOf } from '../../lib/format.ts'
 import { assignOutcome, assignResult, trainerError, weekdayName } from '../../lib/trainer-core.ts'
-import { assignRoutine } from '../../data/trainer.solid.ts'
-import { Section, Row, SelectRow, Button, TextArea } from '../ui.solid.ts'
+import { assignRoutine } from '../../data/trainer.ts'
+import { Section, Row, SelectRow, Button, TextArea } from '../ui.ts'
 
 /** Assign one of my routines to `members` ({ member, levels }[]), optionally onto a weekday. */
 /** A member an assignment goes to, with what they let this trainer do. */

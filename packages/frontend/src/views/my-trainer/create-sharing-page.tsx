@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { createSignal, createEffect, onSettled, onCleanup, untrack } from 'solid-js'
 import {
   readCodePreview,
@@ -15,12 +14,12 @@ import {
   type SharingOverview,
   type UndoItem,
 } from '../../components/trainer-types.ts'
-import { useSearchParam } from '../../router/solid-location.solid.ts'
+import { useSearchParam } from '../../router/location.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { sharingError } from '../../lib/sharing-core.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { Button } from '../../components/ui.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
 import {
   loadSharing,
@@ -32,12 +31,12 @@ import {
   updateGrant,
   disconnectGrant,
   leaveGym,
-} from '../../data/sharing.solid.ts'
-import { answerSharingItem, markSharingSeen, undoTrainerChange } from '../../data/trainer.solid.ts'
-import TrainerMember from '../../components/TrainerMember.solid.tsx'
+} from '../../data/sharing.ts'
+import { answerSharingItem, markSharingSeen, undoTrainerChange } from '../../data/trainer.ts'
+import TrainerMember from '../../components/TrainerMember.tsx'
 import type { ScopeMap } from './model.ts'
-import { ConsentSheet } from './ConsentSheet.solid.tsx'
-import { JoinGymSheet } from './JoinGymSheet.solid.tsx'
+import { ConsentSheet } from './ConsentSheet.tsx'
+import { JoinGymSheet } from './JoinGymSheet.tsx'
 
 export function createSharingPage() {
   const unit = useStore.select((s) => (s.S.unit === 'lb' ? 'lb' : 'kg'))
@@ -143,7 +142,7 @@ export function createSharingPage() {
       .then((p) => {
         if (!active) return
         const detail = readMember(p)
-        return openSolidSheet(
+        return openSheet(
           (close) => (
             <>
               <TrainerMember d={detail} preview />
@@ -163,7 +162,7 @@ export function createSharingPage() {
       .then((raw) => {
         if (!active) return
         const preview = readCodePreview(raw)
-        return openSolidSheet((close) =>
+        return openSheet((close) =>
           preview.kind === 'gym' ? (
             <JoinGymSheet
               code={typed}

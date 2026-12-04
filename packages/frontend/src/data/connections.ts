@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { action, createOptimistic, isPending } from 'solid-js'
 import * as api from '../generated/fetch.ts'
 import type { CalendarSetBody } from '../generated/models/index.ts'
-import { dataAction, dataQuery } from './session.solid.ts'
-import { getSharingExport, getSharingLog } from './sharing.solid.ts'
+import { dataAction, dataQuery } from './session.ts'
+import { getSharingExport, getSharingLog } from './sharing.ts'
 
 export const listTokens = dataQuery('/api/tokens', (signal) => api.tokensList({ signal }))
 export const getCalendar = dataQuery('/api/calendar', (signal) => api.calendarGet({ signal }))

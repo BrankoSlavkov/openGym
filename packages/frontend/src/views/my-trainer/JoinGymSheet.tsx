@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, createMemo, Show } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
 import { sharingError } from '../../lib/sharing-core.ts'
-import { Section, Button } from '../../components/ui.solid.ts'
-import { connectTrainer } from '../../data/sharing.solid.ts'
-import { ScopeRows } from './ScopeRows.solid.tsx'
+import { Section, Button } from '../../components/ui.ts'
+import { connectTrainer } from '../../data/sharing.ts'
+import { ScopeRows } from './ScopeRows.tsx'
 import type { ScopeMap } from './model.ts'
 import type { CodeSheetProps } from './model.ts'
 

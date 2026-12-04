@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Match, Show, Switch } from 'solid-js'
 import * as stylex from '@stylexjs/stylex'
 import type { SharedItem } from '../../generated/models/index.ts'
 import { useStore } from '../../store/useStore.ts'
 import { cardLine, hasCopy, newerThanCopy } from '../../lib/shared-items.ts'
 import { exerciseNameFor } from '../../lib/exercise-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x, statusStyle } from '../Community.styles.ts'
 import { knownExercise, metaOf, payloadOf, statusWords } from './community-model.ts'
-import Preview from './Preview.solid.tsx'
-import Byline from './Byline.solid.tsx'
-import TakeButton from './TakeButton.solid.tsx'
+import Preview from './Preview.tsx'
+import Byline from './Byline.tsx'
+import TakeButton from './TakeButton.tsx'
 
 function tipLine(item: SharedItem) {
   const p = payloadOf(item)

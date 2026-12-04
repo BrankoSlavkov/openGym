@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useProgressHighWater (progress-high-water.ts): the ticks each exercise has had at
 // most, which set-toggle.ts, workout-edits.ts and add-exercise.ts read and write through the box.
 import { createEffect, createMemo, untrack } from 'solid-js'

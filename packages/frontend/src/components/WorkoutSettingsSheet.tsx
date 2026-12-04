@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The settings people touch at the gym, without leaving the workout (v1.3.11, the workout's ⋯ →
 // Workout settings), in Solid (migration-plan.md, E1; the React sheet, WorkoutSettingsSheet.tsx,
 // went in E3b). Every row writes the same S.* field as Settings, so a change here sticks for the next session too; the reads and writes are
@@ -11,8 +10,8 @@ import { vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
 import { closeThenNav } from '../lib/nav.ts'
 import { fmtRest } from '../lib/duration.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { Button, Row, Section, Segmented, Switch } from './ui.solid.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import { Button, Row, Section, Segmented, Switch } from './ui.ts'
 import {
   EFFORT_OPTIONS,
   GIF_OPTIONS,
@@ -121,4 +120,4 @@ export function WorkoutSettings(props: { close: () => void }) {
 }
 
 /** Opens the in-workout settings sheet. */
-export const workoutSettingsSheet = () => openSolidSheet((close) => <WorkoutSettings close={close} />)
+export const workoutSettingsSheet = () => openSheet((close) => <WorkoutSettings close={close} />)

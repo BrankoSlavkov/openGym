@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
-import { SettingsSession } from './SettingsSession.solid.tsx'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { SettingsSession } from './SettingsSession.tsx'
+import { openSheet } from '../shell/open-sheet.ts'
 import { For, Show, createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { todayISO } from '../lib/format.ts'
@@ -8,7 +7,7 @@ import { todayISO } from '../lib/format.ts'
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
 import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.ts'
 import { isOn } from '../lib/modules.ts'
-import { Button, Row, Section, SelectRow, Switch } from './ui.solid.ts'
+import { Button, Row, Section, SelectRow, Switch } from './ui.ts'
 import type { AppState, CheckinReminder as Reminder } from '../lib/domain-types.ts'
 
 // Check-in reminders (lib/checkin-reminder.js): one interval per thing you track, one time of day,
@@ -146,7 +145,7 @@ function CheckinReminder(props: { close: () => void }) {
 }
 
 export const checkinReminderSheet = () =>
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <SettingsSession close={close}>
       <CheckinReminder close={close} />
     </SettingsSession>

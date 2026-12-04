@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The profile picture's editor on the Account page (migration-plan.md, D1; was AvatarSection in
 // Avatar.tsx, lib/avatar.ts): the face, then choose, icons, remove. A photo is picked with a plain
 // file input (the camera or the library on a phone, through the browser's own chooser), framed in a
@@ -9,17 +8,17 @@ import { useUI } from '../../store/useUI.ts'
 import { avatarOf, setAvatarPreset, clearAvatar, AVATAR_PRESETS } from '../../lib/avatar.ts'
 import { streakInfo } from '../../lib/streak.ts'
 import { isOn } from '../../lib/modules.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Avatar.styles.ts'
-import Glyph from '../Glyph.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { Section, Row } from '../ui.solid.ts'
-import { AvatarFace } from './AvatarFace.solid.tsx'
-import { AvatarCropSheet } from './AvatarCropSheet.solid.tsx'
-import { PinnedBadges } from '../ProfileBadges.solid.tsx'
-import { profileBadgesSheet } from '../sheets/solid-sheets-lazy.ts'
+import Glyph from '../Glyph.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import { Section, Row } from '../ui.ts'
+import { AvatarFace } from './AvatarFace.tsx'
+import { AvatarCropSheet } from './AvatarCropSheet.tsx'
+import { PinnedBadges } from '../ProfileBadges.tsx'
+import { profileBadgesSheet } from '../sheets/sheets-lazy.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
 
@@ -36,7 +35,7 @@ export function AvatarSection(props: { name?: string | null; signedIn?: boolean 
     const input = ev.currentTarget
     const f = input.files && input.files[0]
     input.value = ''
-    if (f) openSolidSheet((close) => <AvatarCropSheet file={f} close={close} />)
+    if (f) openSheet((close) => <AvatarCropSheet file={f} close={close} />)
   }
   const remove = () => {
     useStore.getState().update((s) => {
@@ -67,7 +66,7 @@ export function AvatarSection(props: { name?: string | null; signedIn?: boolean 
         iconTint="var(--orange)"
         title="Pick an icon"
         accessory="chevron"
-        onClick={() => openSolidSheet((close) => <AvatarPresetSheet close={close} />)}
+        onClick={() => openSheet((close) => <AvatarPresetSheet close={close} />)}
       />
       {/* Badges pinned beside the picture (lib/levels.js); the same sheet as Stats → Week streak → Level. */}
       <Show when={motivation()}>

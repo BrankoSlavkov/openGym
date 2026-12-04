@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { interact, interactAsync, type TestRoot } from '../test-mount.ts'
 import { useUI } from '../store/useUI.ts'
-import { loadSolidSheets, shareCardSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, shareCardSheet } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
@@ -15,7 +14,7 @@ vi.mock('../lib/share-image.ts', async (importOriginal) => ({
 }))
 
 const mounted: TestRoot[] = []
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [] })
   localStorage.removeItem('og_share_card')

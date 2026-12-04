@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Plan → Routines (migration-plan.md, C7a): every routine, in folders with the starred ones first;
 // behind Edit, a flat list to reorder and delete.
 import { createSignal, For, Show } from 'solid-js'
@@ -6,14 +5,14 @@ import { useStore } from '../../store/useStore.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { createListReorder } from '../../primitives/create-list-reorder.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import EmptyState from '../../components/EmptyState.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
-import { starterPlanSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import EmptyState from '../../components/EmptyState.tsx'
+import { Button } from '../../components/ui.ts'
+import { starterPlanSheet } from '../../components/sheets/sheets-lazy.ts'
 import { styles } from '../Plan.styles.ts'
 import { newRoutine, routineSub } from './plan-model.ts'
 import { deleteRoutineWithUndo } from './plan-undo.ts'
-import RoutineGroups from './RoutineGroups.solid.tsx'
+import RoutineGroups from './RoutineGroups.tsx'
 
 export default function PlanRoutines() {
   const S = useStore.select((s) => s.S)

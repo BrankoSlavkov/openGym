@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // Above an exercise list filtered by the active gym (the Library, the muscle explorer; Solid,
 // migration-plan.md C2): which gym it shows, and a chip that switches to all equipment and back.
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 export default function EquipShowing(props: { name: string; showAll: boolean; onToggle: () => void }) {
   return (

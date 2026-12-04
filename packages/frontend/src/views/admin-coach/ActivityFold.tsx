@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { Show, For } from 'solid-js'
 import * as stylex from '@stylexjs/stylex'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import { failureTitle, rel } from './coach-text.ts'

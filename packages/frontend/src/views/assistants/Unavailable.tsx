@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Use your subscription" where no assistant could reach this openGym (migration-plan.md, C6; was
 // Unavailable in Assistants.tsx): honest about why nothing here can work yet, and what does work
 // right now instead.
@@ -6,8 +5,8 @@ import { useStore } from '../../store/useStore.ts'
 import { nav } from '../../lib/nav.ts'
 import { SELF_HOSTING_DOCS } from '../../lib/assistants.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Row, Section } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Row, Section } from '../../components/ui.ts'
 import { x } from './assistants.styles.ts'
 import { openTab } from './open-tab.ts'
 

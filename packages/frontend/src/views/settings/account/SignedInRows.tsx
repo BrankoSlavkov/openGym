@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account for a signed-in browser (migration-plan.md, D1; was in AccountPage.tsx): the
 // pages one level down, this profile's passkeys and the code for another device, the identity
 // provider, the password, signing out, and the account's id. A change to the passkeys is read back
@@ -12,16 +11,16 @@ import { isOn } from '../../../lib/modules.ts'
 import { showsDashboard } from '../../../lib/trainer-core.ts'
 import { libraryOn } from '../../../lib/shared-library.ts'
 import { passwordOn } from '../../../lib/password-on.ts'
-import type { AccountScope } from '../../../data/account-auth.solid.ts'
-import { Row } from '../../../components/ui.solid.ts'
-import { createPasskeys } from '../../../components/passkeys/create-passkeys.solid.ts'
-import { PasskeysRow, DeviceLinkRow } from '../../../components/passkeys/PasskeysRows.solid.tsx'
-import { PasswordRow } from '../../../components/password/PasswordRow.solid.tsx'
+import type { AccountScope } from '../../../data/account-auth.ts'
+import { Row } from '../../../components/ui.ts'
+import { createPasskeys } from '../../../components/passkeys/create-passkeys.ts'
+import { PasskeysRow, DeviceLinkRow } from '../../../components/passkeys/PasskeysRows.tsx'
+import { PasswordRow } from '../../../components/password/PasswordRow.tsx'
 import { pageVisible } from '../../settings-pages.ts'
-import { AccountIdRow } from './AccountIdRow.solid.tsx'
+import { AccountIdRow } from './AccountIdRow.tsx'
 import { signOutEverywhere, signOutHere } from './account-leave.ts'
 
-const OidcRow = lazy(() => import('../../../components/OidcAccount.solid.tsx'))
+const OidcRow = lazy(() => import('../../../components/OidcAccount.tsx'))
 
 export function SignedInRows(props: { scope: AccountScope; user: StoreUser }) {
   const config = useStore.select((s) => s.config)

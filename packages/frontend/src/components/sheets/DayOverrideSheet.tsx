@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ day override / assign ============================ */
 // One date: what the weekly plan has on it, and what to train instead (a routine, a coach week's
 // session pinned here, rest, or back to the plan); a missed planned day can be logged, and the day's
@@ -7,20 +6,20 @@ import { createMemo, For, Show } from 'solid-js'
 import type { Routine } from '../../lib/domain-types.ts'
 import { fmtDate, todayISO } from '../../lib/format.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
 import { useStore } from '../../store/useStore.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import DayNoteBox from './day-override/DayNoteBox.solid.tsx'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import DayNoteBox from './day-override/DayNoteBox.tsx'
 import { dayOverrideView } from './day-override/day-override-model.ts'
-import LogBox from './day-override/LogBox.solid.tsx'
-import RoutineRow from './day-override/RoutineRow.solid.tsx'
-import { dayNoteSheet } from './DayNoteSheet.solid.tsx'
-import ActivityRow from '../ActivityRow.solid.tsx'
-import RecoveryRow from '../RecoveryRow.solid.tsx'
-import { logPastWorkoutSheet } from './LogPastWorkout.solid.tsx'
-import { activitySheet, recoverySheet } from './solid-sheets-lazy.ts'
+import LogBox from './day-override/LogBox.tsx'
+import RoutineRow from './day-override/RoutineRow.tsx'
+import { dayNoteSheet } from './DayNoteSheet.tsx'
+import ActivityRow from '../ActivityRow.tsx'
+import RecoveryRow from '../RecoveryRow.tsx'
+import { logPastWorkoutSheet } from './LogPastWorkout.tsx'
+import { activitySheet, recoverySheet } from './sheets-lazy.ts'
 import { S, toast, update } from './shared/store.ts'
 
 function DayOverride(props: { iso: string; close: () => void }) {
@@ -134,4 +133,4 @@ function DayOverride(props: { iso: string; close: () => void }) {
   )
 }
 
-export const dayOverrideSheet = (iso: string) => openSolidSheet((close) => <DayOverride iso={iso} close={close} />)
+export const dayOverrideSheet = (iso: string) => openSheet((close) => <DayOverride iso={iso} close={close} />)

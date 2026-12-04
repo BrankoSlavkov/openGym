@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Switch, Match, createMemo } from 'solid-js'
 import type { AdminCoachAuth } from '../../generated/models/index.ts'
 import { sx } from '../../solid/sx.ts'

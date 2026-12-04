@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
-import { linkOidc, unlinkOidc } from '../data/account.solid.ts'
+import { linkOidc, unlinkOidc } from '../data/account.ts'
 import type { OidcLinkBody, OidcUnlinkBody } from '../generated/models/index.ts'
 import { oidcErrorText, startWebSignIn } from '../lib/oidc.ts'
 import { passwordError } from './password/password-core.ts'
-import { ProveOwner } from './password/ProveOwner.solid.tsx'
-import type { OidcRowProps } from './OidcAccount.solid.tsx'
+import { ProveOwner } from './password/ProveOwner.tsx'
+import type { OidcRowProps } from './OidcAccount.tsx'
 
 function oidcError(e: unknown, label: string) {
   const data = e && typeof e === 'object' && 'data' in e ? e.data : null

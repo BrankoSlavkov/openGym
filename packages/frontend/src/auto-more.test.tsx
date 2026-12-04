@@ -6,19 +6,18 @@ import { requiredTestValue } from './test-required.ts'
 // (lib/use-auto-more.ts). The button stays, and without IntersectionObserver it is the way on.
 // happy-dom has no IntersectionObserver, so a fake one stands in and is fired by hand.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.solid.tsx'
-import MuscleExplorerSolid from './components/MuscleExplorer.solid.tsx'
+import { exercisePicker } from './sheets.ts'
+import Library from './views/Library.tsx'
+import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { createComponent } from 'solid-js'
 import { BODYPARTS, EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
-
+beforeAll(() => loadSheets())
 
 const observers: FakeIntersectionObserver[] = []
 class FakeIntersectionObserver extends IntersectionObserverFixture {
@@ -47,7 +46,8 @@ function renderTop() {
   return render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 const rows = (host: HTMLDivElement) => host.querySelectorAll<HTMLElement>('.list > .item').length - 1 // drop "Create your own"
-const showMore = (host: HTMLDivElement) => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show more')
+const showMore = (host: HTMLDivElement) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show more')
 
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
@@ -82,12 +82,12 @@ describe('lists load their next page as you scroll', () => {
   })
 
   it('muscle explorer (Solid): the results of a muscle load on too', () => {
-    const host = render(() => createComponent(MuscleExplorerSolid, { onDetail: vi.fn(), onPlan: vi.fn() }))
+    const host = render(() => createComponent(MuscleExplorer, { onDetail: vi.fn(), onPlan: vi.fn() }))
     // the muscle with the most exercises, so there is a second page to load
-    const chips = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].filter((c) => c.querySelector<HTMLElement>('.dim'))
-    const biggest = chips.reduce((a, b) =>
-      +$(b, '.dim').textContent > +$(a, '.dim').textContent ? b : a,
+    const chips = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].filter((c) =>
+      c.querySelector<HTMLElement>('.dim'),
     )
+    const biggest = chips.reduce((a, b) => (+$(b, '.dim').textContent > +$(a, '.dim').textContent ? b : a))
     void interact(() => biggest.click())
     const before = host.querySelectorAll<HTMLElement>('.list > .item').length
     expect(before).toBe(40)
@@ -100,7 +100,11 @@ describe('lists load their next page as you scroll', () => {
     const count = (bp: string) => EXDB.filter((e) => e.bp === bp).length
     const bp = BODYPARTS.filter((b) => count(b) > 40).sort((a, b) => count(a) - count(b))[0]
     const host = render(() => createComponent(Library, {}))
-    void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.chips .chip')].find((c) => c.textContent === bp)).click())
+    void interact(() =>
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((c) => c.textContent === bp),
+      ).click(),
+    )
     for (let i = 0; i < 10 && showMore(host); i++) comeIntoView()
     expect(rows(host)).toBe(count(bp))
     expect(showMore(host)).toBeUndefined()

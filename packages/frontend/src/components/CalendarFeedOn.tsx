@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
-// The calendar feed sheet while the feed is on (CalendarFeedSheet.solid.tsx; migration-plan.md, D4): the
+// The calendar feed sheet while the feed is on (CalendarFeedSheet.tsx; migration-plan.md, D4): the
 // address, when a calendar last fetched it, copy and open, what it shows, a new link, turn off.
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { webcalUrl } from '../lib/api-tokens-core.ts'
 import { sx } from '../solid/sx.ts'
-import { confirmSheet } from './sheets/ConfirmSheet.solid.tsx'
-import { Button } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { confirmSheet } from './sheets/ConfirmSheet.tsx'
+import { Button } from './ui.ts'
+import Icon from './Icon.tsx'
 import { styles } from './CalendarFeed.styles.ts'
 import type { CalendarFeed } from '../generated/models/index.ts'
 
@@ -18,7 +17,7 @@ const toast = (m: string) => useUI.getState().toast(m)
 export interface CalendarFeedOnProps {
   feed: CalendarFeed
   busy: boolean
-  doneRow: SolidElement
+  doneRow: JSXElement
   renew: () => Promise<void>
   stop: () => Promise<void>
   close: () => void

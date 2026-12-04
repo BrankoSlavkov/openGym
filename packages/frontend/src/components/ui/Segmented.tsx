@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // A segmented choice (Solid; the React one is in ui.tsx): the selected pill slides between cells.
 // `tour`: the app tour's anchor (data-tour). `ariaLabelledby` names the choice by its visible label.
 // `of` names the card it belongs to, so each button says whose it is ("Body weight: 1M", P4).
 import { createMemo, For, Show } from 'solid-js'
 import { nameIn } from '../../lib/a11y-name.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import type { ChoiceValue, PickerProps } from './types.ts'
 
 type SegmentedProps<T extends ChoiceValue> = Omit<PickerProps<T>, 'title' | 'search'> & {

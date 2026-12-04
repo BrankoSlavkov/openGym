@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Plan → Routine from a past workout (#1010): an imported history, or training without routines,
@@ -7,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXDB } from '../lib/exercises.ts'
-import { loadSolidSheets, routineFromWorkoutSheet } from './sheets/solid-sheets-lazy.ts'
+import { loadSheets, routineFromWorkoutSheet } from './sheets/sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
@@ -28,7 +27,7 @@ const workout = (id: string, name: string, d: string) => ({
   ],
 })
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({

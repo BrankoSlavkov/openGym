@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 /* Settings → Connections → Calendar feed (v1.4.5), in Solid (migration-plan.md, D4; was CalendarFeed.tsx):
    your planned sessions, and if you like your finished workouts, as a private address Apple Calendar,
    Google Calendar or Outlook subscribe to. The server makes and keeps the address (api/calendar-feed.ts);
    this sheet turns it on, copies it, changes what it shows, makes a new one, or turns it off. Reads and
-   writes go through src/data/ (connections.solid.ts). */
+   writes go through src/data/ (connections.ts). */
 import { createSignal, Match, onCleanup, Show, Switch as Case } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
-import { getCalendar, setCalendar, stopCalendar } from '../data/connections.solid.ts'
-import { readFresh } from '../data/session.solid.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { Button, Row, Section, Switch } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
-import CalendarFeedOn from './CalendarFeedOn.solid.tsx'
+import { getCalendar, setCalendar, stopCalendar } from '../data/connections.ts'
+import { readFresh } from '../data/session.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import { Button, Row, Section, Switch } from './ui.ts'
+import Icon from './Icon.tsx'
+import CalendarFeedOn from './CalendarFeedOn.tsx'
 import type { CalendarFeed } from '../generated/models/index.ts'
 
 const CALENDAR_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md'
@@ -123,4 +122,4 @@ function CalendarSheet(props: { close: () => void; onChange?: FeedChange }) {
 }
 
 export const calendarFeedSheet = (onChange?: FeedChange) =>
-  openSolidSheet((close) => <CalendarSheet close={close} onChange={onChange} />)
+  openSheet((close) => <CalendarSheet close={close} onChange={onChange} />)

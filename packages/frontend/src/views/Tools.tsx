@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Tools (gm-tools, 1.4.5), in Solid (migration-plan.md, C5; was Tools.tsx): the calculators people
 // open another app for, filled in from what is already logged (lib/calculators.ts holds the formulas
 // and their sources). Nothing typed here is saved except your height, which nothing else in the app
@@ -11,13 +10,13 @@ import { formulaOf } from '../lib/onerm.ts'
 import { lastBW } from '../lib/history.ts'
 import { lengthUnitOf } from '../lib/measurements.ts'
 import { LB_PER_KG, CM_PER_IN } from '../lib/calculators.ts'
-import Icon from '../components/Icon.solid.tsx'
+import Icon from '../components/Icon.tsx'
 import { latestMeasurement, liftOptions, sameLog, type WeightUnit } from './tools/tools-model.ts'
-import PercentCard from './tools/PercentCard.solid.tsx'
-import RpeCard from './tools/RpeCard.solid.tsx'
-import ScoresCard from './tools/ScoresCard.solid.tsx'
-import BodyCard from './tools/BodyCard.solid.tsx'
-import PaceCard from './tools/PaceCard.solid.tsx'
+import PercentCard from './tools/PercentCard.tsx'
+import RpeCard from './tools/RpeCard.tsx'
+import ScoresCard from './tools/ScoresCard.tsx'
+import BodyCard from './tools/BodyCard.tsx'
+import PaceCard from './tools/PaceCard.tsx'
 
 export default function Tools() {
   const raw = useStore.select((s) => s.S)

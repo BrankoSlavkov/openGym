@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The schedule screen of the intake (migration-plan.md, C6; was inline in CoachIntake.tsx). Two
 // questions, two groups: how many (a count), then which (weekdays, optional). Each has its own
 // label, so the row of numbers never reads as dates.

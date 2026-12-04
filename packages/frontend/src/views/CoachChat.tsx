@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The conversation with the Coach, in Solid (migration-plan.md, D6; was CoachChat.tsx).
 //
 // Everything the Coach does happens here: your answers as the opening message, a typing
@@ -15,7 +14,7 @@
 // on this screen.
 //
 // The cards, sheets and helpers of the chat live in ./coach-chat/, one per file; what it asks is
-// components/coach/coach-requests.ts, the poll components/coach/create-coach-status.solid.ts.
+// components/coach/coach-requests.ts, the poll components/coach/create-coach-status.ts.
 import { createEffect, createMemo, For, Match, Show, Switch } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'
@@ -26,22 +25,22 @@ import { createCoachGate } from '../primitives/create-coach-gate.ts'
 import { createProfileView } from '../solid/create-profile-view.ts'
 import { sx } from '../solid/sx.ts'
 import { COACH_FIELDS } from '../components/coach/coach-fields.ts'
-import { createCoachStatus, type CoachStatusView } from '../components/coach/create-coach-status.solid.ts'
-import PerAccount from '../components/coach/PerAccount.solid.tsx'
-import Icon from '../components/Icon.solid.tsx'
-import AdaptProposal from '../components/workout-coach/AdaptProposal.solid.tsx'
+import { createCoachStatus, type CoachStatusView } from '../components/coach/create-coach-status.ts'
+import PerAccount from '../components/coach/PerAccount.tsx'
+import Icon from '../components/Icon.tsx'
+import AdaptProposal from '../components/workout-coach/AdaptProposal.tsx'
 import { styles as cc } from './CoachChat.styles.ts'
-import Bubble from './coach-chat/Bubble.solid.tsx'
-import CoachComposer from './coach-chat/CoachComposer.solid.tsx'
-import { coachMenu } from './coach-chat/CoachMenu.solid.tsx'
-import { createCoachChat, type CoachChatActions } from './coach-chat/create-coach-chat.solid.ts'
-import { createCoachReplies } from './coach-chat/create-coach-replies.solid.ts'
-import DebriefCard from './coach-chat/DebriefCard.solid.tsx'
-import Message from './coach-chat/Message.solid.tsx'
-import PlanCard from './coach-chat/PlanCard.solid.tsx'
+import Bubble from './coach-chat/Bubble.tsx'
+import CoachComposer from './coach-chat/CoachComposer.tsx'
+import { coachMenu } from './coach-chat/CoachMenu.tsx'
+import { createCoachChat, type CoachChatActions } from './coach-chat/create-coach-chat.ts'
+import { createCoachReplies } from './coach-chat/create-coach-replies.ts'
+import DebriefCard from './coach-chat/DebriefCard.tsx'
+import Message from './coach-chat/Message.tsx'
+import PlanCard from './coach-chat/PlanCard.tsx'
 import { proposalOf } from './coach-chat/proposal-data.ts'
-import ReviewCard from './coach-chat/ReviewCard.solid.tsx'
-import Typing from './coach-chat/Typing.solid.tsx'
+import ReviewCard from './coach-chat/ReviewCard.tsx'
+import Typing from './coach-chat/Typing.tsx'
 import { WIDE } from './coach-chat/wide.ts'
 
 /** The chat of whoever is signed in: another account's starts over, draft and all. */

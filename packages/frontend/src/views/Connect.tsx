@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* The consent screen of the MCP connector's sign-in (api/oauth.js, docs/MCP_REMOTE.md), in Solid
    (migration-plan.md, C5; was Connect.tsx): Claude, ChatGPT or another assistant sent the browser
    here. It says who is asking and where the answer goes, lets the person pick what it may see and
@@ -7,15 +6,15 @@ import { createEffect, createSignal, Match, onCleanup, runWithOwner, Show, Switc
 import { revalidate } from '@solidjs/router'
 import * as stylex from '@stylexjs/stylex'
 import type { TokenScopes } from '../generated/models/index.ts'
-import { answerConnector, getConnectorRequest, type ConnectorRequest } from '../data/index.solid.ts'
+import { answerConnector, getConnectorRequest, type ConnectorRequest } from '../data/index.ts'
 import { errText, seesNothing } from '../lib/api-tokens-core.ts'
 import { nav } from '../lib/nav.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { Section, Button } from '../components/ui.solid.ts'
-import type { ScreenProps } from '../shell/solid-views.ts'
-import ScopeSection from './api-tokens/ScopeSection.solid.tsx'
-import EndsRow from './api-tokens/EndsRow.solid.tsx'
+import Icon from '../components/Icon.tsx'
+import { Section, Button } from '../components/ui.ts'
+import type { ScreenProps } from '../shell/views.ts'
+import ScopeSection from './api-tokens/ScopeSection.tsx'
+import EndsRow from './api-tokens/EndsRow.tsx'
 
 // The MCP connector's consent screen (was in coach.css).
 const styles = stylex.create({

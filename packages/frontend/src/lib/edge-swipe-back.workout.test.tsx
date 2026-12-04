@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -7,8 +6,8 @@ import { requiredTestValue } from '../test-required.ts'
 // start in the edge, and a touch that does is the page's, not theirs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createComponent } from 'solid-js'
-import SwipeRow from '../components/SwipeRow.solid.tsx'
-import { Slider } from '../components/ui.solid.ts'
+import SwipeRow from '../components/SwipeRow.tsx'
+import { Slider } from '../components/ui.ts'
 import { installEdgeSwipeBack } from './edge-swipe-back.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -104,7 +103,7 @@ describe('next to the swipes that were there first', () => {
     expect(back.onclick).toHaveBeenCalledTimes(1)
   })
 
-  // The workout cards' case is SwipeCards.solid.test.tsx (migration-plan.md, D9).
+  // The workout cards' case is SwipeCards.test.tsx (migration-plan.md, D9).
 
   it('a slider still follows the finger', async () => {
     const onChange = vi.fn()

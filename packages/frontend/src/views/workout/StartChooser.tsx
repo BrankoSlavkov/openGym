@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ---------- start chooser (no active workout) ---------- */
 // What it offers is start-choice.ts.
 import { For, Show, createMemo } from 'solid-js'
@@ -8,8 +7,8 @@ import { todayISO, exCount, DAYN } from '../../lib/format.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { startFlow } from '../../components/start/start-flow.ts'
 import { startOrPreview } from '../../components/start/start-sheets.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
 import { startChoice } from './start-choice.ts'
 
 export default function StartChooser() {

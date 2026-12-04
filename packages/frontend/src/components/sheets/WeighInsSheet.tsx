@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ weigh-ins ============================ */
 // Every weigh-in, week by week (Discord 'Weight'): each week under its mean and how far that
 // moved from the week before, the numbers behind the curve on the card. The chart plots the
@@ -10,11 +9,11 @@ import { createMemo, For, Show } from 'solid-js'
 import { weeklyWeights } from '../../lib/bodyweight.ts'
 import { weekStartOf } from '../../lib/format.ts'
 import { allReadings, dailyModeOf } from '../../lib/weigh-ins.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { useStore } from '../../store/useStore.ts'
-import Icon from '../Icon.solid.tsx'
-import LineChart from '../LineChart.solid.tsx'
-import WeekGroup from './weigh-ins/WeekGroup.solid.tsx'
+import Icon from '../Icon.tsx'
+import LineChart from '../LineChart.tsx'
+import WeekGroup from './weigh-ins/WeekGroup.tsx'
 
 function WeighIns() {
   const bodyweight = useStore.select((s) => s.S.bodyweight)
@@ -59,4 +58,4 @@ function WeighIns() {
   )
 }
 
-export const weighInsSheet = () => openSolidSheet(() => <WeighIns />)
+export const weighInsSheet = () => openSheet(() => <WeighIns />)

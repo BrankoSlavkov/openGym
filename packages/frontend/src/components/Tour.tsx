@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // The app tour and its tutorials: coach marks on the real screens (lib/tour.ts has the steps and
 // the record). In Solid (migration-plan.md, A6; was Tour.tsx). Its own chunk, loaded by the shell
-// only while the tour or its question is open (App.solid.tsx), so a normal start pays nothing for it.
+// only while the tour or its question is open (App.tsx), so a normal start pays nothing for it.
 //
 // A way to another screen is shown on the real control (a tab, the gear, a back button) and waits
 // for the tap, with "Show me" to do it for you. The workout stops run on a sample session, the
@@ -10,8 +9,8 @@
 import { createMemo, Show, untrack } from 'solid-js'
 import type { Flow } from '../lib/tour.ts'
 import { createTour } from '../primitives/create-tour.ts'
-import TourQuestion from './tour/TourQuestion.solid.tsx'
-import TourRun from './tour/TourRun.solid.tsx'
+import TourQuestion from './tour/TourQuestion.tsx'
+import TourRun from './tour/TourRun.tsx'
 
 export { _setAnchorWait, findAnchor } from './tour/tour-frame.ts'
 export { commitPlan, endPractice, leaveSandbox, startPractice } from './tour/tour-sandbox.ts'

@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 // Your own kit (lib/equipment.ts, #323), in Solid (migration-plan.md B6; was KitChips.tsx): chips for
 // every piece in use, ticked when this profile has it or this exercise needs it, and a field to name
 // a new one. Used by the equipment profile sheet and the custom exercise form.
-import { createMemo, createSignal, For, Show, type Element as SolidElement } from 'solid-js'
+import { createMemo, createSignal, For, Show, type Element as JSXElement } from 'solid-js'
 import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './KitChips.styles.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 export default function KitChips(props: {
   value: string[]
   onChange: (value: string[]) => void
   known?: string[]
-  label?: SolidElement
+  label?: JSXElement
 }) {
   const [draft, setDraft] = createSignal('')
   const on = createMemo(() => new Set(props.value.map((v) => v.toLowerCase())))

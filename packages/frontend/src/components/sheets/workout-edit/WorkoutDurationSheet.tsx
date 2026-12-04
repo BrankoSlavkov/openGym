@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // Correcting how long a saved session ran: mostly the workout nobody ended until they got home
 // (Discord). The start stays, the end follows it; the sets, the order of history and the badges
 // do not depend on the length and are left alone. migration-plan.md, B5; was WorkoutEditSheets.tsx.
 import { createSignal, Show, untrack } from 'solid-js'
 import { durationMinOf, setWorkoutDuration, MAX_DURATION_MIN } from '../../../lib/workout-date.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
-import { openSolidSheet } from '../../../shell/solid-sheet.ts'
-import { Button, Stepper } from '../../ui.solid.ts'
+import { openSheet } from '../../../shell/open-sheet.ts'
+import { Button, Stepper } from '../../ui.ts'
 import { toast, updateGet } from '../shared/store.ts'
-import type { WorkoutEditProps } from './WorkoutDateSheet.solid.tsx'
+import type { WorkoutEditProps } from './WorkoutDateSheet.tsx'
 
 const TOO_SHORT = 'Enter how long it took (at least 1 minute).'
 const TOO_LONG = 'That’s more than a day. Keep it to 24 hours or less.'
@@ -78,4 +77,4 @@ function WorkoutDurationEdit(props: WorkoutEditProps) {
 }
 
 export const workoutDurationSheet = (w: Workout, onDone?: (() => void) | null) =>
-  openSolidSheet((close) => <WorkoutDurationEdit w={w} onDone={onDone} close={close} />)
+  openSheet((close) => <WorkoutDurationEdit w={w} onDone={onDone} close={close} />)

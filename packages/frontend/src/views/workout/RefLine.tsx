@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // "Last time" or the best set, in Solid (block-lines.ts refLine). A tap
 // switches between the two for the whole profile.
 import { For, Show } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { refLine } from './block-lines.ts'
 import type { BlockCtx } from './block-ctx.ts'
 

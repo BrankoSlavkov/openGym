@@ -6,24 +6,24 @@ import { requiredTestValue } from '../../test-required.ts'
 // apply a linear step nobody picked.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { buildSessionEntry, buildPlannedEntry, type PlannedEntry } from '../../lib/session-start.ts'
 import { buildCompletedWorkout } from '../../lib/finish-workout.ts'
 import { freestyleConfig, pickedExerciseConfig } from '../../lib/history.ts'
 import { isWarmupRow, type RowLike } from '../../lib/workout-model.ts'
-import type { ActiveEntry,WorkoutEntry,ExerciseId,SetRow } from '../../lib/domain-types.ts'
+import type { ActiveEntry, WorkoutEntry, ExerciseId, SetRow } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const BENCH = '0025'
 const ex = EXDB.find((e) => e.id === BENCH)
 const mounted: [TestRoot, HTMLDivElement][] = []
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -31,7 +31,10 @@ function render(sheet: SheetEntry|undefined) {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-const open = (cfg: import('../../lib/domain-types.ts').EntryTarget, opts: { backups?: boolean; freestyle?: (false|"add"|"edit")|null }|undefined) => {
+const open = (
+  cfg: import('../../lib/domain-types.ts').EntryTarget,
+  opts: { backups?: boolean; freestyle?: (false | 'add' | 'edit') | null } | undefined,
+) => {
   exConfigSheet(
     requiredTestValue(ex),
     { sets: 2, reps: 8, weight: 60, mode: 'reps', ...cfg },
@@ -86,14 +89,31 @@ describe('the exercise sheet in a freestyle workout', () => {
 })
 
 describe('a freestyle exercise edited mid-session', () => {
-  const work = (e: PlannedEntry) => e.sets.filter((s: RowLike|null|undefined) => !isWarmupRow(s))
-  const state = (): import('../../lib/domain-types.ts').AppState => ({ unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {} })
-  const add = (st: import("../../lib/domain-types.ts").AppState, edit: Partial<{ sets: number; reps: number; weight: number }> = {}) => {
+  const work = (e: PlannedEntry) => e.sets.filter((s: RowLike | null | undefined) => !isWarmupRow(s))
+  const state = (): import('../../lib/domain-types.ts').AppState => ({
+    unit: 'kg',
+    exWeights: {},
+    routines: [],
+    workouts: [],
+    week: {},
+    dayPlan: {},
+  })
+  const add = (
+    st: import('../../lib/domain-types.ts').AppState,
+    edit: Partial<{ sets: number; reps: number; weight: number }> = {},
+  ) => {
     const seed = freestyleConfig(st, { id: BENCH, ...pickedExerciseConfig(BENCH) })
     return { id: BENCH, ...buildSessionEntry(st, BENCH, { ...seed, ...edit }, null, null) }
   }
-  const train = (st: import("../../lib/domain-types.ts").AppState, entry: ActiveEntry&WorkoutEntry&{ id: ExerciseId; sets: SetRow[] }, r: number, w: number) => {
-    const sets = entry.sets.map((s: RowLike|null|undefined) => (isWarmupRow(s) ? { ...s, done: true } : { ...s, r, w, done: true }))
+  const train = (
+    st: import('../../lib/domain-types.ts').AppState,
+    entry: ActiveEntry & WorkoutEntry & { id: ExerciseId; sets: SetRow[] },
+    r: number,
+    w: number,
+  ) => {
+    const sets = entry.sets.map((s: RowLike | null | undefined) =>
+      isWarmupRow(s) ? { ...s, done: true } : { ...s, r, w, done: true },
+    )
     requiredTestValue(st.workouts).push(
       buildCompletedWorkout(
         { id: 'f', d: '2026-09-01', start: 1000, routineIds: [], name: 'Freestyle', entries: [{ ...entry, sets }] },

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A note on one set (lib/set-notes.ts): the set menu's Note, or a tap on the note under the row.
 // Saved on the row, so it goes with the workout when it is finished, and with the set when the
 // set is removed. (migration-plan.md, B1; was SetNoteSheet.tsx.)
@@ -6,8 +5,8 @@ import { createEffect, createSignal, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { setNoteOf, withSetNote, SET_NOTE_MAX } from '../../lib/set-notes.ts'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 
 function SetNote(props: { entryIdx: number; setIdx: number; title?: string; close: () => void }) {
   let noteEl: HTMLTextAreaElement | undefined
@@ -62,4 +61,4 @@ function SetNote(props: { entryIdx: number; setIdx: number; title?: string; clos
 }
 
 export const setNoteSheet = (entryIdx: number, setIdx: number, title?: string) =>
-  openSolidSheet((close) => <SetNote entryIdx={entryIdx} setIdx={setIdx} title={title} close={close} />)
+  openSheet((close) => <SetNote entryIdx={entryIdx} setIdx={setIdx} title={title} close={close} />)

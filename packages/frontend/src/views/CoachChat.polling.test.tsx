@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The chat's poll (components/coach/create-coach-status.solid.ts): how often it asks, that it stops
+// The chat's poll (components/coach/create-coach-status.ts): how often it asks, that it stops
 // with the screen, and that nothing of one account reaches the next (migration-plan.md, D6).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { apiClient } from '../lib/api-client.ts'
 import { useStore } from '../store/useStore.ts'
 import { interact, interactAsync } from '../test-mount.ts'
-import { IDLE_MS, POLL_MS } from '../components/coach/create-coach-status.solid.ts'
+import { IDLE_MS, POLL_MS } from '../components/coach/create-coach-status.ts'
 import * as t from './coach-chat/chat-screen.test-util.ts'
 
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))

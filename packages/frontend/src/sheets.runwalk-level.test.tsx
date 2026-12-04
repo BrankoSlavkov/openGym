@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // The run/walk ladder (lib/circuit.ts): a finished session that earns the next level used to move
 // the routine the moment the run ended, before the workout was saved, so a run that was then
 // discarded still counted. The step is now taken with the save, and the end screen says it.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { useCircuit } from './store/useCircuit.ts'
-import { finishWorkoutNow } from './sheets.tsx'
-import CircuitPlayer from './components/CircuitPlayer.solid.tsx'
+import { finishWorkoutNow } from './sheets.ts'
+import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -163,9 +162,8 @@ function runToTheEnd() {
 }
 const level = () => S().routines[0].ex[0].sgCircuit
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(1_000_000)

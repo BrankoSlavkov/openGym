@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // Under the Solid Focus card: the sets of the exercise as dots, and the chevrons beside them.
 import { For } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
+import type { Focus } from './create-focus.ts'
 
 export default function SetPager(props: { f: Focus }) {
   const f = props.f

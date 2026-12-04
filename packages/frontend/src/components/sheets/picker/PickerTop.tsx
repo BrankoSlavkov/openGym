@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The top of the picker's list view (Solid, migration-plan.md B6): what a swap replaces, the gym the
 // swap's list is filtered for (#674), the search with its live count, and which gym the list shows.
 import { createMemo, Show } from 'solid-js'
 import { exCount, fmtNum } from '../../../lib/format.ts'
 import { exerciseNameFor } from '../../../lib/exercise-name.ts'
 import { createSheetKeyboard } from '../../../primitives/create-sheet-keyboard.ts'
-import Icon from '../../Icon.solid.tsx'
-import ExerciseViewToggle from '../../ExerciseViewToggle.solid.tsx'
-import { SelectRow } from '../../ui.solid.ts'
-import type { Picker } from './create-picker.solid.ts'
+import Icon from '../../Icon.tsx'
+import ExerciseViewToggle from '../../ExerciseViewToggle.tsx'
+import { SelectRow } from '../../ui.ts'
+import type { Picker } from './create-picker.ts'
 
 function GymChoice(props: { p: Picker }) {
   const p = props.p

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /**
  * The round face (migration-plan.md, D1; the Settings root's account card draws it since D4): the
  * photo, else the built-in picture, else the name's first letter, else the person icon. `name` is
@@ -7,9 +6,9 @@
 import { createMemo, createSignal, Match, Switch } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { avatarOf, initialOf } from '../../lib/avatar.ts'
-import Glyph from '../Glyph.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { createMediaUrl } from '../create-media-url.solid.ts'
+import Glyph from '../Glyph.tsx'
+import Icon from '../Icon.tsx'
+import { createMediaUrl } from '../create-media-url.ts'
 
 export function AvatarFace(props: { name?: string | null; class?: string }) {
   const raw = useStore.select((s) => s.S.avatar)

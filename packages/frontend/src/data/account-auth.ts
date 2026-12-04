@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account's requests: the passkeys, the password, the sign-in e-mail and the code for another
 // device (migration-plan.md, D1). None of them goes through the router cache: a proof (a password, a
 // passkey assertion) and a one-time code live only in the request and its answer.
@@ -17,7 +16,7 @@ import type {
   OwnerProof,
   PasskeyList,
 } from '../generated/models/index.ts'
-import { sessionSignal } from './session.solid.ts'
+import { sessionSignal } from './session.ts'
 
 /** What a proved change sends besides its own fields: the passkey, the current password or a fresh provider sign-in. */
 export type OwnerProofBody = { cid?: string; credential?: unknown; current?: string; provider?: true }

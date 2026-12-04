@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One exercise of the picker (Solid, migration-plan.md B6). The name opens the config sheet,
 // stretched over the row; the quick add is its sibling (card dismiss pass).
 import { createMemo, Show } from 'solid-js'
@@ -7,10 +6,10 @@ import { MUSCLE_NAME } from '../../../lib/muscles.ts'
 import { exerciseNameClass, exerciseNameFor } from '../../../lib/exercise-name.ts'
 import { isFav } from '../../../lib/favourites.ts'
 import type { Exercise } from '../../../lib/domain-types.ts'
-import Thumb from '../../Thumb.solid.tsx'
-import Icon from '../../Icon.solid.tsx'
-import NotHereButton from '../../NotHereButton.solid.tsx'
-import type { Picker } from './create-picker.solid.ts'
+import Thumb from '../../Thumb.tsx'
+import Icon from '../../Icon.tsx'
+import NotHereButton from '../../NotHereButton.tsx'
+import type { Picker } from './create-picker.ts'
 
 /** What every row of one picker shares. */
 export interface RowKit {

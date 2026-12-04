@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // A weekday with one routine read "1 routines" (QA copy): the header formatted the count
 // with the plural key only, although both forms have been in every pack for a long time.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Plan from './Plan.solid.tsx'
+import Plan from './Plan.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {
@@ -32,7 +31,7 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: () => {} }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),

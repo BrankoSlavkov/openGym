@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // A set row's number cell, in Solid: a typed number between − and +.
 // The stepping is set-cells.ts bumpCell.
 import { Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { NumberField } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { NumberField } from '../../components/ui.ts'
 import { type NumCol, viewOf, valueOf } from './set-columns.ts'
 import { bumpCell } from './set-cells.ts'
 import type { BlockCtx } from './block-ctx.ts'

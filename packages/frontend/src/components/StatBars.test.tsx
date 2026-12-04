@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid Stats bars (migration-plan.md, D5a): a BarRow (fill, target band, plan tick, value), a
 // StackBar (one 100% bar, its key carrying every figure) and the legend whose swatches are the marks.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { BarRow, ChartLegend, StackBar } from './StatBars.solid.tsx'
+import { BarRow, ChartLegend, StackBar } from './StatBars.tsx'
 import { $, $$ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
 

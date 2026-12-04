@@ -8,9 +8,9 @@ import { createEffect, createMemo, createSignal, onCleanup, runWithOwner, type A
 import { revalidate } from '@solidjs/router'
 import type { ApiToken } from '../../generated/models/index.ts'
 import { useUI } from '../../store/useUI.ts'
-import { listTokens, revokeToken } from '../../data/index.solid.ts'
+import { listTokens, revokeToken } from '../../data/index.ts'
 import { assistantById, connectionOf, type ConnectorToken } from '../../lib/assistants.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 
 const POLL_MS = 5000
 

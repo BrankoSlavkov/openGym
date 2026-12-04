@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Deload weeks on Home (lib/deload-cycle.js): this week's, next week's, and the suggestion.
@@ -8,26 +7,31 @@ import type { AppState } from '../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
-snapshot: () => ({
-    S: state.S,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-}
+  const state = {
+    S: null as import('../lib/domain-types.ts').AppState | null,
+    snapshot: () => ({
+      S: state.S,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+  }
 
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) =>
+    selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../lib/format.ts', async (orig) => ({ ...(await orig<typeof import('../lib/format.ts')>()), todayISO: () => '2026-11-04' }))
-const { DeloadCard } = await import('./DeloadCard.solid.tsx')
+vi.mock('../lib/format.ts', async (orig) => ({
+  ...(await orig<typeof import('../lib/format.ts')>()),
+  todayISO: () => '2026-11-04',
+}))
+const { DeloadCard } = await import('./DeloadCard.tsx')
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
@@ -39,12 +43,14 @@ afterEach(() => {
   void interact(() => root.unmount())
   host.remove()
 })
-const mount = (S: AppState|null) => {
+const mount = (S: AppState | null) => {
   mocks.S = S
   void interact(() => root.render(() => <DeloadCard S={requiredTestValue(S)} />))
 }
 const press = (label: string) =>
-  interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))).click())
+  interact(() =>
+    requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))).click(),
+  )
 
 describe('DeloadCard', () => {
   it('says nothing without a deload or a reason for one', () => {

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createEffect } from 'solid-js'
 
 export const cameraError = (e: unknown): 'denied' | 'unavailable' =>

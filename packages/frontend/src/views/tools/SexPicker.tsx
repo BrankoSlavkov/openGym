@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // Male or female, for the formulas that differ (Tools' scores and Navy body fat).
-import { Segmented } from '../../components/ui.solid.ts'
+import { Segmented } from '../../components/ui.ts'
 import type { Sex } from './tools-model.ts'
 
 const OPTIONS: { value: Sex; label: string }[] = [

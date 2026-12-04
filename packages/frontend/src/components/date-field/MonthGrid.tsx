@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A year's twelve months in the date picker, reached from the title (migration-plan.md, B2; was in
 // DateField.tsx). Months outside the range are disabled.
 import { For } from 'solid-js'

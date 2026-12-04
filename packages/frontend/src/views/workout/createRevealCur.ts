@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useRevealCur (reveal-cur.ts): after a tick finished a unit in the list, the new
 // current one glides up under the header if it sits out of reach. Whenever the marker moves.
 import { createEffect, createMemo, untrack } from 'solid-js'

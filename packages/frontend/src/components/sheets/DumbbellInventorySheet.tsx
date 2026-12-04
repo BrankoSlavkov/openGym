@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The dumbbells you own, for the profile's unit (Settings → Equipment → Dumbbells, issue #376):
 // a list of single bells, kept per unit like the plates (lib/dumbbells.ts). With one, progression,
 // deloads, warm-ups, drops and the stepper of every dumbbell lift land on these; an empty list
@@ -8,16 +7,16 @@
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { fmtPlate } from '../../lib/format.ts'
 import { dumbbellsOf, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights } from '../../lib/dumbbells.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import NumberField from '../ui/NumberField.solid.tsx'
-import Toggle from '../ui/Switch.solid.tsx'
-import { Row } from '../ui/list.solid.tsx'
-import WeightListPaste from './config/WeightListPaste.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import NumberField from '../ui/NumberField.tsx'
+import Toggle from '../ui/Switch.tsx'
+import { Row } from '../ui/list.tsx'
+import WeightListPaste from './config/WeightListPaste.tsx'
 import { typedWeight } from './config/weight-list-core.ts'
-import GymOfList from './shared/GymOfList.solid.tsx'
-import ListUnitSwitch, { createListUnit } from './shared/list-unit.solid.tsx'
+import GymOfList from './shared/GymOfList.tsx'
+import ListUnitSwitch, { createListUnit } from './shared/list-unit.tsx'
 import { update } from './shared/store.ts'
 
 function DumbbellInventorySheet(props: { close: () => void }) {
@@ -124,4 +123,4 @@ function DumbbellInventorySheet(props: { close: () => void }) {
   )
 }
 
-export const dumbbellInventorySheet = () => openSolidSheet((close) => <DumbbellInventorySheet close={close} />)
+export const dumbbellInventorySheet = () => openSheet((close) => <DumbbellInventorySheet close={close} />)

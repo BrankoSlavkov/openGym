@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // Sign in with name (or the profile's sign-in e-mail) and password, or — one tap away — redeem a reset
 // code from the admin, which sets a new password and signs in (#118). In Solid (migration-plan.md, A5;
 // was PasswordSignInSheet in PasswordAuth.tsx). `onPasskey`, when given, offers the passkey instead.
 // The inputs carry the autocomplete names password managers look for, inside a real form.
 import { createSignal, onSettled, Show } from 'solid-js'
 import { webauthnOK, passwordLogin, passwordResetRedeem } from '../../lib/api.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
 import { MIN_PASSWORD, passwordError, signedIn, signInProblem } from './password-core.ts'
 import { codeStyle, errStyle, field } from './password-fields.ts'
 
@@ -159,4 +158,4 @@ export function PasswordSignInSheet(props: { close: () => void; onPasskey?: (() 
 }
 
 export const openPasswordSignIn = (onPasskey?: (() => void) | null) =>
-  openSolidSheet((close) => <PasswordSignInSheet close={close} onPasskey={onPasskey} />)
+  openSheet((close) => <PasswordSignInSheet close={close} onPasskey={onPasskey} />)

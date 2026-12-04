@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Plan → Schedule (migration-plan.md, C7a): how you train, then the weekdays or the loop.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
@@ -7,15 +6,15 @@ import { weekOrder, weekStartOf } from '../../lib/format.ts'
 import { chooseRotation, chooseFixedWeek } from '../../lib/rotation.ts'
 import { routineSources } from '../../lib/session-routines.ts'
 import { sx } from '../../solid/sx.ts'
-import EmptyState from '../../components/EmptyState.solid.tsx'
-import { Button, Row, Section, Segmented } from '../../components/ui.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { routineFromWorkoutSheet, starterPlanSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import EmptyState from '../../components/EmptyState.tsx'
+import { Button, Row, Section, Segmented } from '../../components/ui.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { routineFromWorkoutSheet, starterPlanSheet } from '../../components/sheets/sheets-lazy.ts'
 import type { Routine, ScheduleMode } from '../../lib/domain-types.ts'
 import { styles } from '../Plan.styles.ts'
 import { dayIds, loopModel, newRoutine } from './plan-model.ts'
-import PlanDayRow from './PlanDayRow.solid.tsx'
-import PlanLoop from './PlanLoop.solid.tsx'
+import PlanDayRow from './PlanDayRow.tsx'
+import PlanLoop from './PlanLoop.tsx'
 
 const update: ReturnType<typeof useStore.getState>['update'] = (mut) => useStore.getState().update(mut)
 

@@ -1,18 +1,17 @@
-/** @jsxImportSource @solidjs/web */
 // Exercise progress: one exercise charted over a range, its best and its last sessions. In Solid
-// (migration-plan.md, D5b); what it shows is create-exercise-progress.solid.ts.
+// (migration-plan.md, D5b); what it shows is create-exercise-progress.ts.
 import { createMemo, Show } from 'solid-js'
 import { styles } from '../Stats.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { matchExercise } from '../../lib/exercises.ts'
-import LineChart from '../../components/LineChart.solid.tsx'
-import { ChartLegend } from '../../components/StatBars.solid.tsx'
-import { Segmented, SelectRow } from '../../components/ui.solid.ts'
+import LineChart from '../../components/LineChart.tsx'
+import { ChartLegend } from '../../components/StatBars.tsx'
+import { Segmented, SelectRow } from '../../components/ui.ts'
 import type { ProfileState } from '../../store/useStore.ts'
 import { SET_COLORS, RANGE_OPTIONS } from './shared.ts'
-import { createExerciseProgress } from './create-exercise-progress.solid.ts'
-import ExerciseNotes from './ExerciseNotes.solid.tsx'
-import ExerciseDays from './ExerciseDays.solid.tsx'
+import { createExerciseProgress } from './create-exercise-progress.ts'
+import ExerciseNotes from './ExerciseNotes.tsx'
+import ExerciseDays from './ExerciseDays.tsx'
 
 export default function ExerciseProgressCard(props: { S: ProfileState; effortOn: boolean }) {
   const x = createExerciseProgress(

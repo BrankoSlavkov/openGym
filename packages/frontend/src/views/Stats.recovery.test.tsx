@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Muscles card's views, the Effort card's estimates and the exercise picker, on the real screen,
 // store and sheet host. The body map is a stand-in that writes out the figures it is given.
@@ -15,8 +14,8 @@ import {
 import { fatigueStateOf } from '../lib/recovery-view.ts'
 import type { AppState } from '../lib/domain-types.ts'
 import type { LevelRule } from '../lib/muscles.ts'
-import Modals from '../components/Modals.solid.tsx'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import Modals from '../components/Modals.tsx'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { typeInto } from '../components/sheets/top-sheet.test-util.ts'
 import { useUI } from '../store/useUI.ts'
 import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -37,7 +36,7 @@ vi.mock('../lib/recovery.ts', async (importOriginal) => {
   return { ...actual, resolveSetRir: vi.fn(actual.resolveSetRir) }
 })
 
-vi.mock('../components/BodyMap.solid.tsx', () => import('./stats-map-stub.test-util.solid.tsx'))
+vi.mock('../components/BodyMap.tsx', () => import('./stats-map-stub.test-util.tsx'))
 
 let root: TestRoot | null
 let sheetRoot: TestRoot | null = null
@@ -255,7 +254,7 @@ const expectPressed = (button: HTMLButtonElement | undefined) =>
   expect(button?.getAttribute('aria-pressed')).toBe('true')
 
 // The sheets load on first use; loaded ahead, they open in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(BASE_NOW)

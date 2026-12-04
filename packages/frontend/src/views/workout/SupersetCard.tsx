@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // A superset's card (the List, Cards and the swipe's preview): its heading with Unpair, and each
 // member's block, compact. `slots` binds the members' elements for the superset scroll; the
 // preview, which nothing scrolls to, has none.
 import { For, Show, onCleanup, untrack } from 'solid-js'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Workout.styles.ts'
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 import type { BlockCallbacks } from '../workout-block-types.ts'
-import ExerciseBlock from './ExerciseBlock.solid.tsx'
+import ExerciseBlock from './ExerciseBlock.tsx'
 import type { EntrySlots } from './entry-slots.ts'
 
 export interface SupersetCardProps {

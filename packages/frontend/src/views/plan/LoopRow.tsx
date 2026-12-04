@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // One place in Plan's loop: a routine or a rest day, its state in the running round, and in Edit its
 // minus and drag handle. The loop's swipe is remove-only (v1.3.11): a routine is in the loop once,
 // so there is nothing to copy. The row the reorder measures is the swipe's outer element.
 // migration-plan.md, C7a.
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exCount, fmtDate } from '../../lib/format.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
@@ -12,11 +11,11 @@ import { REST } from '../../lib/rotation.ts'
 import type { QueueItem } from '../../lib/queue.ts'
 import type { createListReorder } from '../../primitives/create-list-reorder.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import SwipeRow from '../../components/SwipeRow.solid.tsx'
+import Icon from '../../components/Icon.tsx'
+import SwipeRow from '../../components/SwipeRow.tsx'
 import { styles } from '../Plan.styles.ts'
 import { loopItemAt, type LoopModel } from './plan-model.ts'
-import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
+import MiniBodyMap from '../../components/MiniBodyMap.tsx'
 
 const stateWord = (item: QueueItem) =>
   item.state === 'pinned' ? fmtDate(item.on, true) : { done: 'Done', next: 'Up next', later: 'Later' }[item.state]
@@ -46,7 +45,7 @@ export default function LoopRow(props: {
     const rt = r()
     return rt ? exCount(rt.ex.length) : ''
   }
-  const row = (reorderRow: boolean): SolidElement => (
+  const row = (reorderRow: boolean): JSXElement => (
     <div
       data-reorder-row={reorderRow ? '' : undefined}
       style={reorderRow ? props.reorder.rowStyle(props.i) : undefined}

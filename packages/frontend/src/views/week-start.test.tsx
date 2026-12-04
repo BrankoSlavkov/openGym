@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // The setting is only worth anything if the screens actually follow it: the toggle has to
 // write the field, and the Plan list has to draw the week in that order.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import PlanPage from './settings/PlanPage.solid.tsx'
-import Plan from './Plan.solid.tsx'
+import PlanPage from './settings/PlanPage.tsx'
+import Plan from './Plan.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {
@@ -59,7 +58,7 @@ vi.mock('../lib/push.ts', () => ({
   sendTestPush: vi.fn(),
 }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),

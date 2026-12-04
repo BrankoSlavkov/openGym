@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
 import { composerHeight, MIN_HEIGHT } from './chat-input-core.ts'
-import ChatInput from './ChatInput.solid.tsx'
+import ChatInput from './ChatInput.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 import { typeInto } from './sheets/top-sheet.test-util.ts'

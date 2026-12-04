@@ -1,4 +1,4 @@
-// Fork: the "Auto" button on a timed exercise's card (components/AutoRunButton.solid.tsx).
+// Fork: the "Auto" button on a timed exercise's card (components/AutoRunButton.tsx).
 //
 // One tap turns on the auto-hold chain (lib/auto-holds.js) for the rest of this workout, without
 // touching the profile's setting: you start the first hold, and when it ends its pause starts,
@@ -21,7 +21,10 @@ export function autoRunOn(S?: AppState | null | undefined): boolean {
 }
 
 /** Whether any exercise of the unit set a rest of its own (between sets, or into the next exercise). */
-export function unitOwnRest(entries: readonly (ActiveEntry | null | undefined)[] | null | undefined, unit: unknown): boolean {
+export function unitOwnRest(
+  entries: readonly (ActiveEntry | null | undefined)[] | null | undefined,
+  unit: unknown,
+): boolean {
   return (Array.isArray(unit) ? unit : []).some((idx: number) => {
     const tg = entries?.[idx]?.target
     if (!tg) return false
@@ -37,7 +40,11 @@ export function unitOwnRest(entries: readonly (ActiveEntry | null | undefined)[]
  */
 export function autoRunRestSec(
   S?: AppState | null | undefined,
-  { unit, ownSetRest = null, next = null }: { unit?: readonly number[] | null; ownSetRest?: number | null; next?: unknown } = {},
+  {
+    unit,
+    ownSetRest = null,
+    next = null,
+  }: { unit?: readonly number[] | null; ownSetRest?: number | null; next?: unknown } = {},
 ): number | null {
   if (!autoRunOn(S) || !next || ownSetRest != null) return null
   if (unitOwnRest(S?.active?.entries, unit)) return null

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ---------------------------------- the plan ---------------------------------- */
 // A proposed plan: paged through by routine, imported (with or without its week) or discarded.
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
@@ -10,16 +9,16 @@ import { scheduleModeOf } from '../../lib/rotation.ts'
 import { appendChat, applyCreatedPlan, recordDismissal } from '../../lib/coach.ts'
 import { requestErrorText } from '../../lib/request-error.ts'
 import { resolvePending } from '../../components/coach/coach-requests.ts'
-import { coachConfirm } from '../../components/coach/coach-sheet.solid.tsx'
-import { Button, Switch } from '../../components/ui.solid.ts'
+import { coachConfirm } from '../../components/coach/coach-sheet.tsx'
+import { Button, Switch } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { strOf } from './proposal-data.ts'
-import RoutineBlock from './RoutineBlock.solid.tsx'
-import RoutineTabs from './RoutineTabs.solid.tsx'
+import RoutineBlock from './RoutineBlock.tsx'
+import RoutineTabs from './RoutineTabs.tsx'
 import type { CardProps } from './types.ts'
-import WeekStrip from './WeekStrip.solid.tsx'
+import WeekStrip from './WeekStrip.tsx'
 import { WIDE } from './wide.ts'
 
 export default function PlanCard(props: CardProps) {

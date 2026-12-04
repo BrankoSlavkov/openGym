@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One saved set video in a sheet of its own, with Remove, in Solid (migration-plan.md, E1; was
 // SavedVideo in SetVideo.tsx). Opened from "Your form videos" and from a workout's photos and videos.
 import { createMemo } from 'solid-js'
@@ -7,8 +6,8 @@ import { exOr } from '../../lib/exercises.ts'
 import { fmtDate, exerciseNameText } from '../../lib/format.ts'
 import { removeSavedSetVideo, type FormVideo, type WorkoutSetVideo } from '../../lib/set-videos.ts'
 import type { Workout } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import FormVideoPlayer from './FormVideoPlayer.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import FormVideoPlayer from './FormVideoPlayer.tsx'
 import { itemLabel, savedItem } from './set-video-core.ts'
 
 function SavedVideo(props: { it: FormVideo; exId: string | undefined; close: () => void }) {
@@ -36,7 +35,7 @@ function SavedVideo(props: { it: FormVideo; exId: string | undefined; close: () 
 
 /** One saved set video in a sheet of its own. */
 export const openSavedVideo = (it: FormVideo, exId: string | undefined) =>
-  openSolidSheet((close) => <SavedVideo it={it} exId={exId} close={close} />)
+  openSheet((close) => <SavedVideo it={it} exId={exId} close={close} />)
 
 /** Opens the set video `v` (workoutSetVideos) of the saved workout `w`, from its photos and videos. */
 export function openWorkoutSetVideo(w: Workout, v: WorkoutSetVideo) {

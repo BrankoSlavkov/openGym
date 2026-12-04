@@ -7,7 +7,7 @@ import { requiredTestValue } from '../../../test-required.ts'
 import { useStore, DEF } from '../../../store/useStore.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { interact, type TestRoot } from '../../../test-mount.ts'
-import { barWeightSheet } from '../BarWeightSheet.solid.tsx'
+import { barWeightSheet } from '../BarWeightSheet.tsx'
 import { mountTopSheet, unmountAll } from '../top-sheet.test-util.ts'
 
 const FLY = '0596' // lever seated fly

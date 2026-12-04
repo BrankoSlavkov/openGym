@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, onSettled } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { mediaStore } from '../../lib/media-store.ts'

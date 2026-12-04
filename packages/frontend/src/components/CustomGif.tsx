@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { StoredMediaProps } from './custom-media-core.ts'
-import { createMediaUrl } from './create-media-url.solid.ts'
-import Tile from './StoredMediaTile.solid.tsx'
+import { createMediaUrl } from './create-media-url.ts'
+import Tile from './StoredMediaTile.tsx'
 import { gifFrame, mediaHint } from './custom-media-core.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import type { MediaFail } from './media-core.ts'
 
 export function CustomGif(props: StoredMediaProps<JSX.Element>) {

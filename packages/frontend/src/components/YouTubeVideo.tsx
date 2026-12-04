@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { styles } from './YouTubeVideo.styles.ts'
 import { linkCardClass, openYouTube, youTubeEmbed } from './custom-media-core.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 // Mount the privacy-enhanced player only after a tap. YouTube requires an origin referrer (Error 153).
 export default function YouTubeVideo(props: { videoId: string; compact?: boolean; mini?: boolean }) {

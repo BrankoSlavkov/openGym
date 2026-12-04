@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* A code for another device (migration-plan.md, D1; was DeviceLinkSheet in Passkeys.tsx): after the
    same proof, the code itself and a way to copy the link that carries it. The other device either
    opens the link or types the code on its sign-in screen. When it expires the sheet says so, lets go
@@ -8,12 +7,12 @@ import { createEffect, createSignal, Match, Switch } from 'solid-js'
 import type { CreateDeviceLink200 } from '../../generated/models/index.ts'
 import { copyText } from '../../lib/clipboard.ts'
 import { deviceLinkUrl } from '../../lib/device-link.ts'
-import { createDeviceLink, type AccountScope } from '../../data/account-auth.solid.ts'
-import Button from '../Button.solid.tsx'
-import { ProveOwner } from '../password/ProveOwner.solid.tsx'
+import { createDeviceLink, type AccountScope } from '../../data/account-auth.ts'
+import Button from '../Button.tsx'
+import { ProveOwner } from '../password/ProveOwner.tsx'
 import { toast } from '../password/password-core.ts'
 import { LINK_MINUTES, passkeyError } from './passkeys-core.ts'
-import { createPasskeys } from './create-passkeys.solid.ts'
+import { createPasskeys } from './create-passkeys.ts'
 
 export function DeviceLinkSheet(props: { scope: AccountScope; close: () => void }) {
   const passkeys = createPasskeys(props.scope, () => true)

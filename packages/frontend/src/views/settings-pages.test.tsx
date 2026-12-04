@@ -97,7 +97,7 @@ vi.mock('../lib/push.ts', () => ({
   syncPushSubscription: vi.fn(() => Promise.resolve(mocks.pushOn)),
 }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => true }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),
@@ -105,7 +105,7 @@ vi.mock('../sheets.tsx', () => ({
   menuSheet: vi.fn(),
 }))
 
-import SettingsScreen from './settings/SettingsScreen.solid.tsx'
+import SettingsScreen from './settings/SettingsScreen.tsx'
 import { setNav } from '../lib/nav.ts'
 import { FLOWS } from '../lib/tour.ts'
 import { useUI } from '../store/useUI.ts'
@@ -117,9 +117,9 @@ Reflect.set(globalThis, '__APP_VERSION__', 'test')
 // Preload the lazy Solid pages used by this integration test (the others load on demand).
 beforeAll(async () => {
   await Promise.all([
-    import('./settings/AlertsPage.solid.tsx'),
-    import('./settings/DataPage.solid.tsx'),
-    import('./settings/RestSection.solid.tsx'),
+    import('./settings/AlertsPage.tsx'),
+    import('./settings/DataPage.tsx'),
+    import('./settings/RestSection.tsx'),
   ])
 })
 
@@ -252,7 +252,9 @@ describe('the pages', () => {
         .textContent,
     ).toMatch(/^The screen stays on/)
     expect(requiredTestValue(rowTitled('Exercise animations')).querySelector<HTMLElement>('.lrow-s')).toBeNull()
-    expect([...host.querySelectorAll<HTMLElement>('.sect-f')].some((f) => /screen stays on/.test(f.textContent))).toBe(false)
+    expect([...host.querySelectorAll<HTMLElement>('.sect-f')].some((f) => /screen stays on/.test(f.textContent))).toBe(
+      false,
+    )
     await mountPage('advanced')
     expect(titles()).toEqual([
       'Default progression',
@@ -274,7 +276,10 @@ describe('the pages', () => {
 
   it('Default progression shows linear on an older profile and writes S.progDefault', async () => {
     await mountPage('advanced')
-    expect(requiredTestValue(requiredTestValue(rowTitled('Default progression')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Linear progression')
+    expect(
+      requiredTestValue(requiredTestValue(rowTitled('Default progression')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('Linear progression')
     void interact(() => requiredTestValue(rowTitled('Default progression')).click())
     const h = document.createElement('div')
     document.body.appendChild(h)
@@ -303,7 +308,13 @@ describe('the pages', () => {
 
   it('the Fine-tuning switches write S.wc as the old Workout controls sheet did', async () => {
     await mountPage('advanced')
-    void interact(() => requiredTestValue(requiredTestValue(rowTitled('Superset buttons in the exercise header')).querySelector<HTMLElement>('[role="switch"]')).click())
+    void interact(() =>
+      requiredTestValue(
+        requiredTestValue(rowTitled('Superset buttons in the exercise header')).querySelector<HTMLElement>(
+          '[role="switch"]',
+        ),
+      ).click(),
+    )
     expect(requiredTestValue(requiredTestValue(mocks.S).wc).pairButtons).toBe(true)
     // the chip row at the top of a workout (#323) is on by default; its switch turns it off
     const chips = requiredTestValue(rowTitled('Exercise chips at the top')).querySelector<HTMLElement>(
@@ -379,7 +390,9 @@ describe('the rest wheels', () => {
   }
   it('Rest timer opens the wheel and stores any value as seconds in restSec', async () => {
     await mountPage('workout')
-    expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:30')
+    expect(
+      requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent,
+    ).toBe('1:30')
     void interact(() => requiredTestValue(rowTitled('Rest timer')).click())
     const { h, r } = doneIn(requiredTestValue(mocks.sheets.at(-1)))
     expect(requiredTestValue(h.querySelector<HTMLElement>('h3')).textContent).toBe('Rest timer')
@@ -392,20 +405,26 @@ describe('the rest wheels', () => {
       sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
     })
     interact(() => {
-      ;requiredTestValue([...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue(
+        [...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done'),
+      ).click()
     })
     expect(requiredTestValue(mocks.S).restSec).toBe(101)
     interact(() => r.unmount())
     h.remove()
     interact(() => root.render(null))
     await mountPage('workout')
-    expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:41')
+    expect(
+      requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent,
+    ).toBe('1:41')
   })
 
   it('0:00 is the timer off', async () => {
     requiredTestValue(mocks.S).restSec = 0
     await mountPage('workout')
-    expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Off')
+    expect(
+      requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent,
+    ).toBe('Off')
   })
 
   it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', async () => {
@@ -418,7 +437,9 @@ describe('the rest wheels', () => {
       sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
     })
     interact(() => {
-      ;requiredTestValue([...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue(
+        [...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done'),
+      ).click()
     })
     expect(requiredTestValue(mocks.S).restPauseSec).toBe(5)
     interact(() => r.unmount())

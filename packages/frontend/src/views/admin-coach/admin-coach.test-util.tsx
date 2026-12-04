@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { typeInto } from '../../components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from '../../test-required.ts'
 //
@@ -14,7 +13,7 @@ import { requiredTestValue } from '../../test-required.ts'
 // cannot be undone come first: the master switch, "Remove" (disconnect) and the caps.
 //
 import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
-import AdminCoach from '../AdminCoach.solid.tsx'
+import AdminCoach from '../AdminCoach.tsx'
 vi.mock('../../store/useStore.ts', () => ({
   useStore: {
     getState: () => ({ refreshConfig: () => Promise.resolve() }),
@@ -33,7 +32,7 @@ type CoachStatus = import('../../generated/models/index.ts').AdminCoach
 const fixture = vi.hoisted(() => ({
   calls: [] as ApiCall[],
   routes: {} as Record<string, unknown>,
-  sheets: [] as ((close: () => void) => SolidElement)[],
+  sheets: [] as ((close: () => void) => JSXElement)[],
   toast: vi.fn<(...args: unknown[]) => void>(),
 }))
 

@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 import { isOn } from '../../lib/modules.ts'
 import { Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { effortOf } from '../../lib/history.ts'
 import { newExLine } from '../../components/new-ex-defaults-line.ts'
-import { newExDefaultsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.solid.ts'
-import { effortHelpSheet } from './EffortHelpSheet.solid.tsx'
+import { newExDefaultsSheet } from '../../components/sheets/sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.ts'
+import { effortHelpSheet } from './EffortHelpSheet.tsx'
 
 // Settings → Workout → Logging: what each set shows and records, and how the session is laid out.
 export default function WorkoutLogging() {

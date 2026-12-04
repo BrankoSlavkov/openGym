@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A routine's folder (Q11): the editor's row says which, and its sheet takes a typed name, a
 // chip for a folder already in use (Archive always there), or No folder.
@@ -7,7 +6,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { RoutineFolderRow } from './RoutineFolder.solid.tsx'
+import { RoutineFolderRow } from './RoutineFolder.tsx'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 

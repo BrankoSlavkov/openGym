@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import { For } from 'solid-js'
 import type { AdminUserRow } from '../../generated/models/index.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm, pill } from '../Admin.styles.ts'
 import { dur } from './admin-format.ts'

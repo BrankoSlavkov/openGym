@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Stats charts cardio at its top speed per workout — in mph for a profile that reads mph
 // (Discord "miles per hour"), from the km/h the sets are stored in.

@@ -2,14 +2,14 @@ import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './top-sheet.test-util.ts'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXDB, EXIDX } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 // An exercise's own rest: the default, "No timer" (Discord lajawi; a 0:00 used to mean the
 // default, so there was no way to say none) or a time of its own, as for the warm-ups. The wheel
@@ -17,7 +17,7 @@ beforeAll(() => loadSolidSheets())
 const ex = EXDB.find((e) => e.id === '0009')
 const mounted: [TestRoot, HTMLDivElement][] = []
 
-function render(sheet: SheetEntry|undefined) {
+function render(sheet: SheetEntry | undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -26,11 +26,19 @@ function render(sheet: SheetEntry|undefined) {
   return host
 }
 const restRow = (host: HTMLDivElement) =>
-  [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Rest for this exercise')
-const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
+  [...host.querySelectorAll<HTMLElement>('.lrow')].find(
+    (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Rest for this exercise',
+  )
+const save = (host: HTMLDivElement) =>
+  requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click()
 const pick = (menu: HTMLDivElement, label: string) =>
-  interact(() => requiredTestValue([...menu.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes(label))).click())
-const done = (wheel: HTMLDivElement) => interact(() => requiredTestValue([...wheel.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click())
+  interact(() =>
+    requiredTestValue(
+      [...menu.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes(label)),
+    ).click(),
+  )
+const done = (wheel: HTMLDivElement) =>
+  interact(() => requiredTestValue([...wheel.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click())
 
 describe('exercise settings: rest for this exercise', () => {
   beforeEach(() => {
@@ -51,7 +59,9 @@ describe('exercise settings: rest for this exercise', () => {
     const onSave = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', restSec: 0 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Default (2:00)')
+    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe(
+      'Default (2:00)',
+    )
     expect(host.textContent).toContain('No timer means no countdown')
     expect(host.textContent).not.toMatch(/0:00 means/)
     void interact(() => save(host))
@@ -66,7 +76,9 @@ describe('exercise settings: rest for this exercise', () => {
     const host = render(useUI.getState().sheets.at(-1))
     void interact(() => requiredTestValue(restRow(host)).click())
     void pick(render(useUI.getState().sheets.at(-1)), 'No timer')
-    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe(
+      'No timer',
+    )
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0]).toMatchObject({ restOff: true })
     expect('restSec' in onSave.mock.calls[0][0]).toBe(false)
@@ -74,7 +86,9 @@ describe('exercise settings: rest for this exercise', () => {
     const again = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', restOff: true }, again)
     const host2 = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(restRow(host2)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    expect(requiredTestValue(requiredTestValue(restRow(host2)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe(
+      'No timer',
+    )
     void interact(() => requiredTestValue(restRow(host2)).click())
     void pick(render(useUI.getState().sheets.at(-1)), 'Default (2:00)')
     void interact(() => save(host2))
@@ -86,7 +100,9 @@ describe('exercise settings: rest for this exercise', () => {
     const bike = EXIDX['2138']
     exConfigSheet(bike, { sets: 1, min: 20, speed: 8, restOff: true }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe(
+      'No timer',
+    )
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0].restOff).toBe(true)
   })
@@ -101,7 +117,9 @@ describe('exercise settings: rest for this exercise', () => {
     expect(requiredTestValue(wheel.querySelector<HTMLElement>('h3')).textContent).toBe('Rest for this exercise')
     expect(requiredTestValue(wheel.querySelector<HTMLElement>('.dw-read')).textContent).toBe('2:00')
     void done(wheel)
-    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('2:00')
+    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe(
+      '2:00',
+    )
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0].restSec).toBe(120)
   })
@@ -110,7 +128,9 @@ describe('exercise settings: rest for this exercise', () => {
     const onSave = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', restSec: 75 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:15')
+    expect(requiredTestValue(requiredTestValue(restRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe(
+      '1:15',
+    )
     void interact(() => requiredTestValue(restRow(host)).click())
     void pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
     const wheel = render(useUI.getState().sheets.at(-1))
@@ -121,20 +141,34 @@ describe('exercise settings: rest for this exercise', () => {
   })
 
   it('the warm-ups’ wheel opens on their rest that applies: the profile’s, else the work sets’ (#735)', () => {
-    exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 }, vi.fn())
+    exConfigSheet(
+      requiredTestValue(ex),
+      { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 },
+      vi.fn(),
+    )
     let host = render(useUI.getState().sheets.at(-1))
     const warmRow = (h: HTMLDivElement) =>
-      [...h.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Rest between warm-ups')
+      [...h.querySelectorAll<HTMLElement>('.lrow')].find(
+        (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Rest between warm-ups',
+      )
     void interact(() => requiredTestValue(warmRow(host)).click())
     void pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    expect(requiredTestValue(render(useUI.getState().sheets.at(-1)).querySelector<HTMLElement>('.dw-read')).textContent).toBe('1:15')
+    expect(
+      requiredTestValue(render(useUI.getState().sheets.at(-1)).querySelector<HTMLElement>('.dw-read')).textContent,
+    ).toBe('1:15')
 
     useStore.setState((s) => ({ S: { ...s.S, warmupRestSec: 40 } }))
-    exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 }, vi.fn())
+    exConfigSheet(
+      requiredTestValue(ex),
+      { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 },
+      vi.fn(),
+    )
     host = render(useUI.getState().sheets.at(-1))
     void interact(() => requiredTestValue(warmRow(host)).click())
     void pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    expect(requiredTestValue(render(useUI.getState().sheets.at(-1)).querySelector<HTMLElement>('.dw-read')).textContent).toBe('40s')
+    expect(
+      requiredTestValue(render(useUI.getState().sheets.at(-1)).querySelector<HTMLElement>('.dw-read')).textContent,
+    ).toBe('40s')
     useStore.setState((s) => {
       const { warmupRestSec, ...rest } = s.S
       return { S: rest }
@@ -159,14 +193,19 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     })
   })
   const row = (host: HTMLDivElement, title: string) =>
-    [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
+    [...host.querySelectorAll<HTMLElement>('.lrow')].find(
+      (r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title,
+    )
   const lastMenuItems = () => useUI.getState().sheets.at(-1)
 
   it('untouched, nothing new is written; a per-side row only shows for a per-side exercise', () => {
     const onSave = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Like the work sets')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('Like the work sets')
     expect(row(host, 'Rest between sides')).toBeUndefined()
     void interact(() => save(host))
     const out = onSave.mock.calls[0][0]
@@ -178,13 +217,19 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     const onSave = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2 }, onSave)
     let host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Default (30s)')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('Default (30s)')
     void interact(() => save(host))
     expect('warmupRestOff' in onSave.mock.calls[0][0] || 'warmupRestSec' in onSave.mock.calls[0][0]).toBe(false)
     useStore.setState((s) => ({ S: { ...s.S, warmupRestSec: 0 } }))
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2 }, vi.fn())
     host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Default (No timer)')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('Default (No timer)')
     useStore.setState((s) => {
       const { warmupRestSec, ...rest } = s.S
       return { S: rest }
@@ -199,15 +244,24 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
       onSave,
     )
     let host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('45s')
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('20s')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('45s')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('20s')
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0]).toMatchObject({ warmupRestSec: 45, sideRestSec: 20, side: true })
 
     const again = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupRestOff: true }, again)
     host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('No timer')
     void interact(() => save(host))
     expect(again.mock.calls[0][0].warmupRestOff).toBe(true)
     expect('warmupRestSec' in again.mock.calls[0][0]).toBe(false)
@@ -219,12 +273,23 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     const host = render(useUI.getState().sheets.at(-1))
     void interact(() => requiredTestValue(row(host, 'Rest between warm-ups')).click())
     const menu = render(lastMenuItems())
-    void interact(() => requiredTestValue([...menu.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('No timer'))).click())
+    void interact(() =>
+      requiredTestValue(
+        [...menu.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('No timer')),
+      ).click(),
+    )
     void interact(() => requiredTestValue(row(host, 'Rest between warm-ups')).click())
     const menu2 = render(lastMenuItems())
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('No timer')
     void interact(() =>
-      requiredTestValue([...menu2.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('Like the work sets'))).click(),
+      requiredTestValue(
+        [...menu2.querySelectorAll<HTMLElement>('.menu-item')].find((b) =>
+          b.textContent.includes('Like the work sets'),
+        ),
+      ).click(),
     )
     void interact(() => save(host))
     const out = onSave.mock.calls[0][0]
@@ -235,19 +300,36 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     const onSave = vi.fn()
     exConfigSheet(requiredTestValue(ex), { sets: 3, sec: 30, weight: 0, mode: 'time', side: true, restSec: 60 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Default (10s)')
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('Default (10s)')
     void interact(() => requiredTestValue(row(host, 'Rest between sides')).click())
     const menu = render(lastMenuItems())
-    void interact(() => requiredTestValue([...menu.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('No timer'))).click())
-    expect(requiredTestValue(requiredTestValue(row(host, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    void interact(() =>
+      requiredTestValue(
+        [...menu.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('No timer')),
+      ).click(),
+    )
+    expect(
+      requiredTestValue(requiredTestValue(row(host, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('No timer')
     void interact(() => save(host))
     expect(onSave.mock.calls[0][0]).toMatchObject({ mode: 'time', side: true, sideRestOff: true, restSec: 60 })
     expect('sideRestSec' in onSave.mock.calls[0][0]).toBe(false)
 
     const reps = vi.fn()
-    exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', side: true, sideRestOff: true }, reps)
+    exConfigSheet(
+      requiredTestValue(ex),
+      { sets: 3, reps: 10, weight: 40, mode: 'reps', side: true, sideRestOff: true },
+      reps,
+    )
     const host2 = render(useUI.getState().sheets.at(-1))
-    expect(requiredTestValue(requiredTestValue(row(host2, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
+    expect(
+      requiredTestValue(requiredTestValue(row(host2, 'Rest between sides')).querySelector<HTMLElement>('.lrow-v'))
+        .textContent,
+    ).toBe('No timer')
     void interact(() => save(host2))
     expect('sideRestOff' in reps.mock.calls[0][0]).toBe(false)
   })

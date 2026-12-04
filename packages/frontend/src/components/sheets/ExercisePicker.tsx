@@ -1,25 +1,24 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ exercise picker (Solid) ============================ */
-// migration-plan.md B6 (was ExercisePicker.tsx). The state and the lists are picker/create-picker.solid.ts;
+// migration-plan.md B6 (was ExercisePicker.tsx). The state and the lists are picker/create-picker.ts;
 // the rows are kept across keystrokes by a keyed <For>.
 import { createSignal, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exerciseNameText } from '../../lib/format.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../Icon.solid.tsx'
-import Button from '../Button.solid.tsx'
-import MuscleExplorer from '../MuscleExplorer.solid.tsx'
-import GymHiddenLine from '../GymHiddenLine.solid.tsx'
+import Icon from '../Icon.tsx'
+import Button from '../Button.tsx'
+import MuscleExplorer from '../MuscleExplorer.tsx'
+import GymHiddenLine from '../GymHiddenLine.tsx'
 import { createAutoMore } from '../../primitives/create-auto-more.ts'
-import { customExSheet } from './CustomExSheet.solid.tsx'
-import { createPicker } from './picker/create-picker.solid.ts'
-import type { RowKit } from './picker/PickRow.solid.tsx'
-import PickRow from './picker/PickRow.solid.tsx'
-import PickerTop from './picker/PickerTop.solid.tsx'
-import PickerChips from './picker/PickerChips.solid.tsx'
-import PickerLeads from './picker/PickerLeads.solid.tsx'
+import { customExSheet } from './CustomExSheet.tsx'
+import { createPicker } from './picker/create-picker.ts'
+import type { RowKit } from './picker/PickRow.tsx'
+import PickRow from './picker/PickRow.tsx'
+import PickerTop from './picker/PickerTop.tsx'
+import PickerChips from './picker/PickerChips.tsx'
+import PickerLeads from './picker/PickerLeads.tsx'
 
 /** Gets the picked exercise; `quick` is the row's own + (commit with the defaults). */
 export type PickExercise = (ex: Exercise, quick?: boolean) => void
@@ -137,4 +136,4 @@ function ExercisePicker(props: { onPick: PickExercise; opts: ExercisePickerOptio
 // choice that filters only this list (#674).
 // `backups`: the slot's planned substitutes (lib/routine-backups.ts), listed first in a swap.
 export const exercisePicker = (onPick: PickExercise, opts: ExercisePickerOptions = {}) =>
-  openSolidSheet((close) => <ExercisePicker onPick={onPick} opts={opts} close={close} />)
+  openSheet((close) => <ExercisePicker onPick={onPick} opts={opts} close={close} />)

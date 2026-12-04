@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show, createMemo, createSignal } from 'solid-js'
 // Settings → Sound: the sounds of one's own (lib/user-sounds.js), below the built-in ones in the
 // sound sheet. Add one from a file (lib/sound-ingest.js trims and checks it and writes the WAV
@@ -23,10 +22,10 @@ import {
   type OwnSound,
   type SoundSlot,
 } from '../lib/user-sounds.ts'
-import { Section, Row, Button } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { Section, Row, Button } from './ui.ts'
+import Icon from './Icon.tsx'
 import { soundErrorText } from './sound-error-copy.ts'
-import { sameSession } from '../data/session.solid.ts'
+import { sameSession } from '../data/session.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
 

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from './StreakCalendar.styles.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './StreakCalendar.styles.ts'
@@ -6,10 +5,10 @@ import { createMemo, createSignal, For, Match, Show, Switch, untrack } from 'sol
 import { useStore } from '../store/useStore.ts'
 import { fmtDate } from '../lib/format.ts'
 import { explainWeek, explainMissedDay, freezeLine, ruleNote } from '../lib/streak-explain.ts'
-import { streakRuleSheet } from './sheets/solid-sheets-lazy.ts'
-import { StreakFlame, Freezes, FreezeGlyph } from './Streak.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button } from './ui.solid.ts'
+import { streakRuleSheet } from './sheets/sheets-lazy.ts'
+import { StreakFlame, Freezes, FreezeGlyph } from './Streak.tsx'
+import Icon from './Icon.tsx'
+import { Button } from './ui.ts'
 import type { StreakInfo, WeekLog } from '../../../api/coach/core/streak.ts'
 import type { StreakRuleId } from '../lib/domain-types.ts'
 
@@ -21,7 +20,7 @@ const MARK_LABELS: Record<string, string> = {
   open: 'Still open',
 }
 
-/* The streak, explained where you look at it: the month calendar (sheets.tsx Calendar) puts a
+/* The streak, explained where you look at it: the month calendar (sheets.ts Calendar) puts a
    mark at the end of every week (flame, freeze, missed, still open), washes a frozen week in the
    freeze's colour, and says in one line why a tapped week counted the way it did. Above it, what
    the number counts and the freezes, and the first time, four lines on how it all works.

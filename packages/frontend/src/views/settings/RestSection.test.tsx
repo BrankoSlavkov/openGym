@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
@@ -6,8 +5,8 @@ import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { sheetNode } from '../../components/sheets/top-sheet.test-util.ts'
-import RestSection from './RestSection.solid.tsx'
-import Modals from '../../components/Modals.solid.tsx'
+import RestSection from './RestSection.tsx'
+import Modals from '../../components/Modals.tsx'
 
 let host: HTMLDivElement, root: TestRoot
 beforeEach(() => {

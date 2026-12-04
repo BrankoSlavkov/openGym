@@ -1,18 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  mocks,
-  status,
-  mount,
-  tap,
-  btn,
-  sent,
-  blurWith,
-  pick,
-  host,
-} from './admin-coach/admin-coach.test-util.solid.tsx'
+import { mocks, status, mount, tap, btn, sent, blurWith, pick, host } from './admin-coach/admin-coach.test-util.tsx'
 
 describe('AdminCoach — endpoint', () => {
   it('a changed base URL is written on blur; an unchanged one writes nothing', async () => {

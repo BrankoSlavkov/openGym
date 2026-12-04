@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The cardio card in Solid (migration-plan.md, D5a): the first goal big, the others as small rows, and
 // the sheet that adds, changes, moves and removes the goals.
@@ -8,8 +7,8 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import CardioWeekCard from './CardioWeek.solid.tsx'
-import { cardioGoalsSheet, loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import CardioWeekCard from './CardioWeek.tsx'
+import { cardioGoalsSheet, loadSheets } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
@@ -41,7 +40,7 @@ const openSheet = () => {
   return mountTopSheet(mounted)
 }
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => useUI.setState({ sheets: [] }))
 afterEach(() => {
   unmountAll(mounted)

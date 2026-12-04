@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid Focus view over time: the sets looked at, holds that end later, answers that come after
 // the card has moved on, and what makes it walk the history again.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import * as history from '../lib/history.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type HoldOwner } from '../store/useUI.ts'
@@ -33,7 +32,7 @@ vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 vi.mock('../lib/history.ts', { spy: true })
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 afterEach(cleanUp)
 
 const PLANK = '0463'

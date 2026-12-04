@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid activity heatmap (migration-plan.md, D5a): the metric switch, day taps, week start,
 // what a day counts, and given counts.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Heatmap, { type HeatmapProps } from './Heatmap.solid.tsx'
+import Heatmap, { type HeatmapProps } from './Heatmap.tsx'
 import type { AppState } from '../lib/domain-types.ts'
 import { isoOf } from '../lib/format.ts'
 import { workoutDay } from '../lib/history.ts'

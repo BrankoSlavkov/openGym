@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 // The record marks of lib/set-records.ts in the workout, in Solid (migration-plan.md, E1; the React
 // ones, SetRecord.tsx, went in E3b). A record is said in words, not only
 // with the trophy, so each kind reads as the claim it is. The words are set-record-core.ts.
 import { createMemo, Show } from 'solid-js'
 import { recordHintText, type RecordHint } from '../lib/set-records.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 import { recordKindsText } from './set-record-core.ts'
 
-export { default as RecordBadge } from './RecordBadge.solid.tsx'
+export { default as RecordBadge } from './RecordBadge.tsx'
 
 /** Under a set row: the trophy and what kind of record the set just set. */
 export function RecordMark(props: { kinds?: readonly string[] | null; assisted?: boolean }) {

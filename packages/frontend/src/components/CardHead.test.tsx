@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The card header in Solid: the icon square or a bare glyph, the eyebrow and subtitle only when
 // given, and `open` making the text the card's one primary button, named by the title and described
 // by the eyebrow and subtitle, with the trailing control beside it, never inside it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import CardHead from './CardHead.solid.tsx'
+import CardHead from './CardHead.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLDivElement, root: TestRoot

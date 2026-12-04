@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Draws its children afresh for each account: what one typed, asked or was waiting for is dropped
 // when another signs in.
 import { For, type Component } from 'solid-js'

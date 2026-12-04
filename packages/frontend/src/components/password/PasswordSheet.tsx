@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account → Password: set, change or remove it (migration-plan.md, D1; was PasswordSheet in
 // PasswordAuth.tsx). A first password is confirmed with a passkey; a change with the current
 // password, or the passkey when it was forgotten. Saving signs every other device out.
 import { createSignal, Show } from 'solid-js'
 import { webauthnOK, passkeyAssertion } from '../../lib/api.ts'
-import { removePassword, savePassword, type OwnerProofBody } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { ProveOwner } from './ProveOwner.solid.tsx'
+import { removePassword, savePassword, type OwnerProofBody } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import Button from '../Button.tsx'
+import { ProveOwner } from './ProveOwner.tsx'
 import { MIN_PASSWORD, dismissed, length, passwordError, toast } from './password-core.ts'
 import { errStyle } from './password-fields.ts'
-import type { AccountStatusSheetProps } from './PasswordRow.solid.tsx'
+import type { AccountStatusSheetProps } from './PasswordRow.tsx'
 
 export function PasswordSheet(props: AccountStatusSheetProps) {
   const [current, setCurrent] = createSignal('')

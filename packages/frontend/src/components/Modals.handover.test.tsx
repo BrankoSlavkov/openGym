@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Rating a set closes the effort picker AND ticks it in one tap, so the superset card's own "bring
 // the partner's row into view" is asked for in the same update as the restore, and the re-assert
 // overwrote it a few ms later, every time. Anything scrolling for its own reasons waits for the
 // restores (afterScrollRestore, modals/scroll-restore.ts), and then has the last word.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.solid.tsx'
+import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.tsx'
 import {
   holdFrames,
   mountHost,

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { mountTopSheet, typeInto } from '../components/sheets/top-sheet.test-util.ts'
 import { useUI } from '../store/useUI.ts'
@@ -7,9 +6,9 @@ import { requiredTestValue } from '../test-required.ts'
 // shared, assigning to several at once, the gym lead's view, and nobody else getting in.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 import { today, lv, trainerAnswers } from './trainer/trainer.test-util.ts'
-import TrainerPage from './Trainer.solid.tsx'
+import TrainerPage from './Trainer.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import type { GetConfig200 } from '../generated/models/index.ts'
 
@@ -45,7 +44,7 @@ vi.mock('../lib/nav.ts', () => ({
   nav: (to: string, opts?: { replace: boolean }) => mocks.navs.push(opts?.replace ? 'redirect:' + to : to),
 }))
 const mounted: TestRoot[] = []
-function render(el: SolidView) {
+function render(el: TestView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

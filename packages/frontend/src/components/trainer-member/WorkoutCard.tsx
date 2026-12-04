@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from '../TrainerMember.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerMember.styles.ts'
@@ -6,8 +5,8 @@ import { createSignal, createMemo, For, Show } from 'solid-js'
 import type { MemberDetail, ProjectedEntry, ProjectedWorkout, TrainerComment } from '../trainer-types.ts'
 import { fmtDate, fmtNum } from '../../lib/format.ts'
 import { exName } from '../../lib/trainer-core.ts'
-import { Button } from '../ui.solid.ts'
-import Icon from '../Icon.solid.tsx'
+import { Button } from '../ui.ts'
+import Icon from '../Icon.tsx'
 import type { WorkoutHandler } from './types.ts'
 
 function bestSet(e: ProjectedEntry) {

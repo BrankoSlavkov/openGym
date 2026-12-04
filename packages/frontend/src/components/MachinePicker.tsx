@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // "Which machines does your gym have?" (#923): the machine cards of an equipment profile, in Solid
 // (migration-plan.md, B3). The rules
 // live in lib/machine-kinds.ts; this is only how they are shown.
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { MACHINE_GROUPS, MACHINE_KINDS, KIND_IDS, KIND_COUNT, searchKinds } from '../lib/machine-kinds.ts'
 import type { MachineKind } from '../lib/machine-kinds.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { componentStyles, styles } from './MachinePicker.styles.ts'
-import Icon from './Icon.solid.tsx'
-import Button from './Button.solid.tsx'
-import { SearchField } from './ui/fields.solid.tsx'
+import Icon from './Icon.tsx'
+import Button from './Button.tsx'
+import { SearchField } from './ui/fields.tsx'
 
 export interface MachinePickerOptions {
   gymName?: string
@@ -143,6 +142,6 @@ function MachinePicker(props: MachinePickerOptions & { close: () => void }) {
 
 /** Opens the machine cards. `onDone(kinds)` gets the ticked kind ids (none ticked = no machines). */
 export const machinePickerSheet = (opts: MachinePickerOptions) =>
-  openSolidSheet((close) => (
+  openSheet((close) => (
     <MachinePicker gymName={opts.gymName} initial={opts.initial} onDone={opts.onDone} close={close} />
   ))

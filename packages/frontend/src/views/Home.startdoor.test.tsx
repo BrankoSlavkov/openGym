@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture, legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -9,14 +8,14 @@ import { requiredTestValue } from '../test-required.ts'
 // on the weigh-in sheet, does not exist with the weigh-in switched off. Home carries that door.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import { startFlow } from '../sheets.tsx'
+import { startFlow } from '../sheets.ts'
 import { startPickerSheet } from '../components/start/start-sheets.ts'
-import Home from './Home.solid.tsx'
+import Home from './Home.tsx'
 import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const nav = vi.fn()
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
   goalSheet: vi.fn(),

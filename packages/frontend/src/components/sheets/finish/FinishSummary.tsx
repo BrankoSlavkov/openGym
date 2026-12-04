@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The summary after Finish: the numbers, the records, the way out right under them, then the body
 // map, what is next, the routine offer and the photo corner. Locked: only its buttons leave it.
 // migration-plan.md, B5; was FinishSummary.tsx. The media corner is a React island.
@@ -13,18 +12,18 @@ import { loadOfWorkouts } from '../../../lib/muscles.ts'
 import type { sessionPrs } from '../../../lib/finish-workout.ts'
 import { isOn } from '../../../lib/modules.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
-import { openSolidSheet } from '../../../shell/solid-sheet.ts'
+import { openSheet } from '../../../shell/open-sheet.ts'
 import * as stylex from '@stylexjs/stylex'
 import { componentStyles } from '../../../sheets.styles.ts'
-import CircuitResults from '../../CircuitResults.solid.tsx'
-import Icon from '../../Icon.solid.tsx'
-import { Button } from '../../ui.solid.ts'
-import BodyMap from '../../BodyMap.solid.tsx'
-import WorkoutMediaSection from '../../workout-media/WorkoutMediaSection.solid.tsx'
-import { shareWorkoutSheet } from '../solid-sheets-lazy.ts'
+import CircuitResults from '../../CircuitResults.tsx'
+import Icon from '../../Icon.tsx'
+import { Button } from '../../ui.ts'
+import BodyMap from '../../BodyMap.tsx'
+import WorkoutMediaSection from '../../workout-media/WorkoutMediaSection.tsx'
+import { shareWorkoutSheet } from '../sheets-lazy.ts'
 import { S } from '../shared/store.ts'
-import KeepInRoutine, { type RoutineAddition } from './KeepInRoutine.solid.tsx'
-import { CardioDone, LastAndNext } from './LastAndNext.solid.tsx'
+import KeepInRoutine, { type RoutineAddition } from './KeepInRoutine.tsx'
+import { CardioDone, LastAndNext } from './LastAndNext.tsx'
 
 export interface FinishSummaryOptions {
   w: Workout
@@ -114,7 +113,7 @@ function FinishSummary(props: FinishSummaryOptions & { close: () => void }) {
         <Button variant="primary" onClick={leave}>
           Nice!
         </Button>
-        {/* The workout as a picture for a Story or a chat (components/ShareWorkout.solid.tsx), the same
+        {/* The workout as a picture for a Story or a chat (components/ShareWorkout.tsx), the same
           card History's Share as image makes. */}
         <Show when={isOn(st(), 'motivation')}>
           <Button
@@ -146,4 +145,4 @@ function FinishSummary(props: FinishSummaryOptions & { close: () => void }) {
 }
 
 export const finishSummarySheet = (opts: FinishSummaryOptions) =>
-  openSolidSheet((close) => <FinishSummary {...opts} close={close} />, { kind: 'center', locked: true, wide: true })
+  openSheet((close) => <FinishSummary {...opts} close={close} />, { kind: 'center', locked: true, wide: true })

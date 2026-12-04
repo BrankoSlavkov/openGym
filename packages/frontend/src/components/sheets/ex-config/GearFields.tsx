@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // The exercise config sheet's gear (migration-plan.md, B7): what a dumbbell weight means for this
 // slot (cfg.dbLoad), and the per-exercise settings that write straight to the profile: the weight
 // unit, the gym split, plate loading and the weight stack.
 import { Show } from 'solid-js'
 import { canHaveStack, dbLoadFor, isBellEx } from '../../../lib/dumbbells.ts'
 import type { DbLoadMode } from '../../../lib/domain-types.ts'
-import BarWeightEditor from '../config/BarWeightEditor.solid.tsx'
-import DbLoadPicker from '../config/DbLoadPicker.solid.tsx'
-import ExUnitRow from '../config/ExUnitRow.solid.tsx'
-import GymSplitRow from '../config/GymSplitRow.solid.tsx'
-import StackEditor from '../config/StackEditor.solid.tsx'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import BarWeightEditor from '../config/BarWeightEditor.tsx'
+import DbLoadPicker from '../config/DbLoadPicker.tsx'
+import ExUnitRow from '../config/ExUnitRow.tsx'
+import GymSplitRow from '../config/GymSplitRow.tsx'
+import StackEditor from '../config/StackEditor.tsx'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 export default function GearFields(props: { m: ExConfigModel }) {
   const m = props.m

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import * as api from '../generated/fetch.ts'
 import { apiBlob } from '../lib/api.ts'
 import { todayISO } from '../lib/format.ts'
-import { dataAction, dataKey, dataQuery, readFresh, sessionSignal } from './session.solid.ts'
+import { dataAction, dataKey, dataQuery, readFresh, sessionSignal } from './session.ts'
 
 export const getTrainerOverview = dataQuery('/api/trainer/overview', (signal) => api.trainerOverview({ signal }))
 export const getTrainerMembers = dataQuery('/api/trainer/members', (signal, today: string) =>

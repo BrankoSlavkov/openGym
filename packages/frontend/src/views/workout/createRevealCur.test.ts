@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createSignal, flush } from 'solid-js'
 import { box } from './box.ts'
-import { createRevealCur } from './createRevealCur.solid.ts'
+import { createRevealCur } from './createRevealCur.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 
 let unmount = () => {}

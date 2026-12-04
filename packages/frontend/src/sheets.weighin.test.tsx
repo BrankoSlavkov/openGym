@@ -3,10 +3,10 @@ import { requiredTestValue } from './test-required.ts'
 import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { loadSolidSheets, startFlow } from './sheets.tsx'
+import { loadSheets, startFlow } from './sheets.ts'
 
 // The weigh-in sheet is Solid (B2), loaded on first use; loaded ahead, it opens in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 import { interact } from './test-mount.ts'
 
 // Start opens the quick weigh-in unless Settings → During a workout → "Weigh in before

@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { RestSoundSheet } from './settings/RestSoundSheet.solid.tsx'
-import { RestKindSheet } from './settings/RestKindSheet.solid.tsx'
+import { RestSoundSheet } from './settings/RestSoundSheet.tsx'
+import { RestKindSheet } from './settings/RestKindSheet.tsx'
 import { useStore } from '../store/useStore.ts'
 import { chime, unlock } from '../lib/sound.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

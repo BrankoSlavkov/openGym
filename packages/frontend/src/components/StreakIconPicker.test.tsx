@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { requiredTestValue } from '../test-required.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 import { buttonIn, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { StreakIconPicker } from './StreakIconPicker.solid.tsx'
+import { StreakIconPicker } from './StreakIconPicker.tsx'
 
 const mounted: TestRoot[] = []
-function mount(view: SolidView) {
+function mount(view: TestView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)

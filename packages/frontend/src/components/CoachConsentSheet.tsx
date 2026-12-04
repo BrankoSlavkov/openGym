@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // The question the Coach asks once per AI provider, right before your training would first go
-// there (data/coach.solid.ts ensureCoachConsent), in Solid (migration-plan.md,
+// there (data/coach.ts ensureCoachConsent), in Solid (migration-plan.md,
 // C6; was CoachConsentSheet.tsx). The lines it lists are coach-consent-core.ts; the list in the
-// Coach settings that takes the yes back is AiConsentSection.solid.tsx.
+// Coach settings that takes the yes back is AiConsentSection.tsx.
 import { For } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 import type { ConsentTarget } from '../lib/coach-consent.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { ob } from '../coach.styles.ts'
-import Icon from './Icon.solid.tsx'
-import Button from './Button.solid.tsx'
+import Icon from './Icon.tsx'
+import Button from './Button.tsx'
 import { sharedLines } from './coach-consent-core.ts'
 
 /** Resolves true for "Allow", false for "Not now" and for a sheet closed any other way. */
@@ -24,7 +23,7 @@ export function askAiConsent(target: ConsentTarget) {
       unsub?.()
       resolve(v)
     }
-    const { id, close } = openSolidSheet(() => (
+    const { id, close } = openSheet(() => (
       <ConsentSheet
         target={target}
         onAnswer={(v) => {

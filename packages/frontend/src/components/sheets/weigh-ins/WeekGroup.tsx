@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One week in the weigh-ins sheet: its mean and how far that moved from the week before, then its
 // weigh-ins. A day with several (#859) lists them all with their times, under the day's value
 // (migration-plan.md, B2; was in WeighInsSheet.tsx).
@@ -9,8 +8,8 @@ import { fmtDate, fmtNum } from '../../../lib/format.ts'
 import type { weeklyWeights } from '../../../lib/bodyweight.ts'
 import { readingsOf } from '../../../lib/weigh-ins.ts'
 import { useStore } from '../../../store/useStore.ts'
-import Icon from '../../Icon.solid.tsx'
-import WeighInRow from '../WeighInRow.solid.tsx'
+import Icon from '../../Icon.tsx'
+import WeighInRow from '../WeighInRow.tsx'
 
 type Week = ReturnType<typeof weeklyWeights>[number]
 

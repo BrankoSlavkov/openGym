@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The Overview part of Stats: the headline numbers, the streak, the year of activity and the last
 // workouts. In Solid (migration-plan.md, D5b).
 import { createMemo, For, Show } from 'solid-js'
@@ -8,18 +7,18 @@ import { isOn } from '../../lib/modules.ts'
 import { nav } from '../../lib/nav.ts'
 import { streakInfo } from '../../lib/streak.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
-import CardioWeekCard from '../../components/CardioWeek.solid.tsx'
-import DailyFormCard from '../../components/DailyFormCard.solid.tsx'
-import Heatmap from '../../components/Heatmap.solid.tsx'
-import WorkoutRow from '../../components/sheets/WorkoutRow.solid.tsx'
-import { calendarSheet, dayOverrideSheet, workoutDetailSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { Button } from '../../components/ui.solid.ts'
+import CardioWeekCard from '../../components/CardioWeek.tsx'
+import DailyFormCard from '../../components/DailyFormCard.tsx'
+import Heatmap from '../../components/Heatmap.tsx'
+import WorkoutRow from '../../components/sheets/WorkoutRow.tsx'
+import { calendarSheet, dayOverrideSheet, workoutDetailSheet } from '../../components/sheets/sheets-lazy.ts'
+import { Button } from '../../components/ui.ts'
 import type { ProfileState } from '../../store/useStore.ts'
-import { ChallengesStatsCard } from '../../components/Challenges.solid.tsx'
-import { StreakCard } from '../../components/StreakCard.solid.tsx'
+import { ChallengesStatsCard } from '../../components/Challenges.tsx'
+import { StreakCard } from '../../components/StreakCard.tsx'
 import { RECENT_ROWS } from './shared.ts'
 import { STATS_FIELDS } from './stats-fields.ts'
-import StatsTiles from './StatsTiles.solid.tsx'
+import StatsTiles from './StatsTiles.tsx'
 
 const openStreakHelp = () => calendarSheet(undefined, { help: true })
 

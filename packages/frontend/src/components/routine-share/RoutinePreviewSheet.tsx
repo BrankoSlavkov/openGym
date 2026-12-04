@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A friend's routine link that came in (components/routine-share/routine-links.ts): a preview with
 // "Add to my routines", which puts it next to the ones already there. In Solid, in the lazy sheet
 // chunk (migration-plan.md, C7a; was in RoutineShare.tsx).
@@ -11,9 +10,9 @@ import { exLine } from '../../lib/history.ts'
 import { speedUnitOf } from '../../lib/speed.ts'
 import { nav } from '../../lib/nav.ts'
 import { importRoutineLink, type readRoutineBundle } from '../../lib/routine-link.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../Icon.solid.tsx'
-import { Button } from '../ui.solid.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../Icon.tsx'
+import { Button } from '../ui.ts'
 
 export type ParsedRoutineLink = ReturnType<typeof readRoutineBundle>
 
@@ -87,4 +86,4 @@ function RoutinePreview(props: { parsed: ParsedRoutineLink; close: () => void })
 
 /** The preview of a friend's routine from a link (routine-links.ts openRoutinePayload). */
 export const routinePreviewSheet = (parsed: ParsedRoutineLink) =>
-  openSolidSheet((close) => <RoutinePreview parsed={parsed} close={close} />)
+  openSheet((close) => <RoutinePreview parsed={parsed} close={close} />)

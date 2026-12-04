@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { Show, For } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { setAdminTrainer } from '../../data/admin.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { setAdminTrainer } from '../../data/admin.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm, pill } from '../Admin.styles.ts'
 import type { Close, TrainerRolesInfo } from './types.ts'

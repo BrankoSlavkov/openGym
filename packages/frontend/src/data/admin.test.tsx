@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { api } from '../lib/api.ts'
 import { apiClient } from '../lib/api-client.ts'
-import { getAdminUser, disableAdminUser, getAdminUsers } from './admin.solid.ts'
-import { listAdminShared } from './community.solid.ts'
-import { readFresh } from './session.solid.ts'
+import { getAdminUser, disableAdminUser, getAdminUsers } from './admin.ts'
+import { listAdminShared } from './community.ts'
+import { readFresh } from './session.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))

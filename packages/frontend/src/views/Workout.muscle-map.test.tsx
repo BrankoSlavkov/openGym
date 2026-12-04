@@ -1,10 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { createComponent } from 'solid-js'
-import { SessionMuscles } from '../components/SessionMusclesSheet.solid.tsx'
+import { SessionMuscles } from '../components/SessionMusclesSheet.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
@@ -16,9 +16,9 @@ import { interact, mountRoot, type TestRoot, type Container, type Renderable } f
 
 // The body drawing is stood in for: the props it is handed are kept (Solid's, so `levels` reads
 // what it is handed now).
-type MapProps = Parameters<typeof import('../components/BodyMap.solid.tsx').default>[0]
+type MapProps = Parameters<typeof import('../components/BodyMap.tsx').default>[0]
 const maps = vi.hoisted(() => [] as MapProps[])
-vi.mock('../components/BodyMap.solid.tsx', () => ({
+vi.mock('../components/BodyMap.tsx', () => ({
   default: (props: MapProps) => {
     maps.push(props)
     const el = document.createElement('div')
@@ -42,10 +42,17 @@ const top = (id: string) => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => 
 const CHEST = top(BENCH)
 const QUADS = top(SQUAT)
 const row = (done = false) => ({ w: 20, r: 8, done })
-const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[]) => ({ id, target: { sets: sets.length, reps: 8 }, sets })
+const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[]) => ({
+  id,
+  target: { sets: sets.length, reps: 8 },
+  sets,
+})
 
 let root: TestRoot, container: HTMLElementTagNameMap['div']
-function setActive(entries: import('../lib/domain-types.ts').ActiveEntry[], { wc, workoutView }: Pick<import('../lib/domain-types.ts').AppState, 'wc' | 'workoutView'> = {}) {
+function setActive(
+  entries: import('../lib/domain-types.ts').ActiveEntry[],
+  { wc, workoutView }: Pick<import('../lib/domain-types.ts').AppState, 'wc' | 'workoutView'> = {},
+) {
   const S = JSON.parse(JSON.stringify(DEF))
   if (wc) S.wc = { ...S.wc, ...wc }
   S.hints = { swipeSets: true }
@@ -81,7 +88,7 @@ afterEach(() => {
 })
 
 // The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 describe('Workout muscle map (#670)', () => {
   for (const view of ['cards', 'list', 'compact', 'focus'] as const) {
@@ -152,7 +159,8 @@ describe('Session muscles sheet (#670)', () => {
     expect(rows()[0].dataset.muscleSession).toBe(CHEST)
     const w = musclesOf(EXIDX[BENCH])[CHEST]
     const r = (v: number) => String(Math.round(v))
-    const value = (m: string) => requiredTestValue(container.querySelector<HTMLElement>(`[data-muscle-session="${m}"] .v`)).textContent
+    const value = (m: string) =>
+      requiredTestValue(container.querySelector<HTMLElement>(`[data-muscle-session="${m}"] .v`)).textContent
     expect(value(CHEST)).toBe(`${r(w)}/${r(w * 3)}`)
     expect(value(QUADS)).toMatch(/^0\//)
     edit((s) => {
@@ -168,9 +176,11 @@ describe('Session muscles sheet (#670)', () => {
     const shoulder = requiredTestValue(Object.entries(musclesOf(EXIDX[BENCH])).find(([, v]) => v > 0 && v < 0.5))[0]
     setActive([entry(BENCH, [row(true), row(), row()])])
     render(() => createComponent(SessionMuscles, { close: () => {} }))
-    const value = (m: string) => requiredTestValue(container.querySelector<HTMLElement>(`[data-muscle-session="${m}"] .v`)).textContent
+    const value = (m: string) =>
+      requiredTestValue(container.querySelector<HTMLElement>(`[data-muscle-session="${m}"] .v`)).textContent
     expect(value(shoulder)).toBe('<1/1')
-    for (const el of container.querySelectorAll<HTMLElement>('[data-muscle-session] .v')) expect(el.textContent).not.toMatch(/\./)
+    for (const el of container.querySelectorAll<HTMLElement>('[data-muscle-session] .v'))
+      expect(el.textContent).not.toMatch(/\./)
     edit((s) => {
       requiredTestValue(s.active).entries[0].sets = [row()]
     })

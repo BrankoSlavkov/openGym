@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact } from '../test-mount.ts'
 import { button, buttons, mount, mountSheet, unmountAll, type CaughtSheet } from './login/login.test-util.tsx'
-import Login from './Login.solid.tsx'
+import Login from './Login.tsx'
 import { loadDeviceLinkRedeem } from '../components/passkeys/device-link-redeem.ts'
 
 /* The sign-in screen's way in for a device whose person already has a profile elsewhere (#95):

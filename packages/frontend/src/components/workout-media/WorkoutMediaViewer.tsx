@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The full-screen viewer a logged workout's photos and videos open in, in Solid (migration-plan.md,
 // E1; was WorkoutMediaViewer in WorkoutMedia.tsx): one at a time from the local store (MediaView),
 // a Remove that asks once more, and the arrows and Tab kept inside (workout-media-core.ts viewerKey).
@@ -6,10 +5,10 @@ import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from
 import { useStore } from '../../store/useStore.ts'
 import { workoutMediaOf } from '../../lib/media-refs.ts'
 import type { Workout } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { MediaView } from '../MediaView.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { MediaView } from '../MediaView.tsx'
 import { recordOf, removePicked, viewerKey } from './workout-media-core.ts'
 
 function WorkoutMediaViewer(props: { w: Workout; index?: number; close: () => void }) {
@@ -105,4 +104,4 @@ function WorkoutMediaViewer(props: { w: Workout; index?: number; close: () => vo
 
 /** Opens the full-screen viewer on the `index`-th photo or video of the saved workout `w`. */
 export const openWorkoutMediaViewer = (w: Workout, index = 0) =>
-  openSolidSheet((close) => <WorkoutMediaViewer w={w} index={index} close={close} />, { kind: 'viewer' })
+  openSheet((close) => <WorkoutMediaViewer w={w} index={index} close={close} />, { kind: 'viewer' })

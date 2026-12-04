@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The Library's Filters sheet (P7), in Solid (migration-plan.md C2): the kind of exercise and the
 // equipment, as wrapping chips. Every tap filters the list behind it at once; Done only closes.
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../../components/Button.solid.tsx'
-import type { FilterChoice } from './create-library.solid.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../../components/Button.tsx'
+import type { FilterChoice } from './create-library.ts'
 
 interface LibraryFiltersProps {
   close: () => void
@@ -92,5 +91,5 @@ function LibraryFilters(props: LibraryFiltersProps) {
 
 /** Opens the Filters sheet on the current choice; `onChange` gets every tap. */
 export function libraryFiltersSheet(opts: Omit<LibraryFiltersProps, 'close'>) {
-  return openSolidSheet((close) => <LibraryFilters {...opts} close={close} />)
+  return openSheet((close) => <LibraryFilters {...opts} close={close} />)
 }

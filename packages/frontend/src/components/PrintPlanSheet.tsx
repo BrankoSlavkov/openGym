@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The step before the plan goes to paper (#817), in Solid (migration-plan.md, C7b; was
 // PrintPlanSheet.tsx and sheets/print-plan.tsx): what is printed, and whether each exercise gets its
 // picture. Opened from the Plan menu (the whole week) and from a routine's editor (that one routine,
@@ -14,8 +13,8 @@ import { createSignal, onCleanup } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { printPlan } from '../lib/plan-share.ts'
 import { readPrintPictures, writePrintPictures } from '../lib/print-pictures.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { Button, Row, Switch } from './ui.solid.ts'
+import { openSheet } from '../shell/open-sheet.ts'
+import { Button, Row, Switch } from './ui.ts'
 
 function PrintPlanSheet(props: { routineId?: string; name?: string; close: () => void }) {
   const [pictures, setPictures] = createSignal(readPrintPictures())
@@ -80,5 +79,5 @@ function PrintPlanSheet(props: { routineId?: string; name?: string; close: () =>
 }
 
 export const printPlanSheet = ({ routineId, name }: { routineId?: string; name?: string } = {}) =>
-  openSolidSheet((close) => <PrintPlanSheet routineId={routineId} name={name} close={close} />)
+  openSheet((close) => <PrintPlanSheet routineId={routineId} name={name} close={close} />)
 export const printWholePlan = () => printPlanSheet()

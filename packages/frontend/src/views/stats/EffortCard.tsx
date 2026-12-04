@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // How hard the training was: the half of the picture a volume chart cannot show. Everything
 // is computed in RIR (lib/effort.ts) and converted to whichever scale this profile reads.
 // Every number carries how much of the training it speaks for: rating is optional and off by
@@ -20,9 +19,9 @@ import {
   HARD_RIR,
 } from '../../lib/effort.ts'
 import { anchorsByWorkout, resolveSetRir } from '../../lib/recovery.ts'
-import LineChart, { type ChartPoint } from '../../components/LineChart.solid.tsx'
-import { StackBar, type StackPart } from '../../components/StatBars.solid.tsx'
-import { Segmented } from '../../components/ui.solid.ts'
+import LineChart, { type ChartPoint } from '../../components/LineChart.tsx'
+import { StackBar, type StackPart } from '../../components/StatBars.tsx'
+import { Segmented } from '../../components/ui.ts'
 import type { SetRow, Workout, WorkoutEntry } from '../../lib/domain-types.ts'
 import type { ProfileState } from '../../store/useStore.ts'
 import { profileBodyweightKg } from './shared.ts'

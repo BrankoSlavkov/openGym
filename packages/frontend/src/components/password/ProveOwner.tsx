@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* "Confirm it is you" (migration-plan.md, D1; was ProveOwner in PasswordAuth.tsx): what the server
    asks before anything that adds or takes away a way in (proveOwner in api/server.js): a passkey this
    profile already has, or its current password where that counts. `passkey`: the profile has one.
@@ -17,8 +16,8 @@ import { useStore } from '../../store/useStore.ts'
 import { webauthnOK, passkeyAssertion } from '../../lib/api.ts'
 import { errorInfo } from '../../lib/error-info.ts'
 import { oidcOn, oidcLabel, startWebSignIn } from '../../lib/oidc.ts'
-import { accountScope, type AccountScope, type OwnerProofBody } from '../../data/account-auth.solid.ts'
-import Button from '../Button.solid.tsx'
+import { accountScope, type AccountScope, type OwnerProofBody } from '../../data/account-auth.ts'
+import Button from '../Button.tsx'
 import { dismissed, passwordError } from './password-core.ts'
 import { errStyle } from './password-fields.ts'
 

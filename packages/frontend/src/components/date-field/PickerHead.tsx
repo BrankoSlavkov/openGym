@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The date picker's header: the arrows and the title that switches between the day grid and the
 // month grid (migration-plan.md, B2; was `head` in DateField.tsx). The title is read out on change.
 import { componentStyles } from '../DateField.styles.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 export interface PickerHeadProps {
   prevLabel: string

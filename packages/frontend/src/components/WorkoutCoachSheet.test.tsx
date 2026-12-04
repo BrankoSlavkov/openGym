@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // "Ask the Coach" on an exercise mid-workout: the question goes out with the exercise and the
 // reason, and the answer comes back as cards that change only this workout when applied.
@@ -10,10 +9,10 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 import * as t from '../views/coach-chat/chat-screen.test-util.ts'
-import { IDLE_MS, POLL_MS } from './coach/create-coach-status.solid.ts'
-import { loadWorkoutCoachSheet, workoutCoachSheet } from './sheets/solid-sheets-lazy.ts'
+import { IDLE_MS, POLL_MS } from './coach/create-coach-status.ts'
+import { loadWorkoutCoachSheet, workoutCoachSheet } from './sheets/sheets-lazy.ts'
 import { mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
-import AdaptProposal from './workout-coach/AdaptProposal.solid.tsx'
+import AdaptProposal from './workout-coach/AdaptProposal.tsx'
 
 vi.mock('../lib/api-client.ts', () => ({ apiClient: vi.fn() }))
 

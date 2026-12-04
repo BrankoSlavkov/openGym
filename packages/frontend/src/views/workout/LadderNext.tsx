@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The next rung of a skill ladder, in Solid: what it is, and Swap in
 // routine, which puts it in this exercise's slot from the next session on (today stays as it is).
 import { createMemo, createSignal, Show } from 'solid-js'
@@ -7,8 +6,8 @@ import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { exerciseNameText } from '../../lib/format.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Button } from '../../components/ui.ts'
 import { replaceSlotExercise } from '../../lib/routines.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles, componentStyles } from '../Workout.styles.ts'

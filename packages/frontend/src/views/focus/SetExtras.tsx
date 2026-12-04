@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The drops and bursts of the set on screen, or of one of its sides, in the Solid Focus view. Rows
 // are kept by position, so a field keeps its focus while it is typed in.
 import { createMemo, For } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
+import type { Focus } from './create-focus.ts'
 import { burstRows, dropRows } from './focus-sets.ts'
-import LoadStepper from './LoadStepper.solid.tsx'
-import RepsStepper from './RepsStepper.solid.tsx'
+import LoadStepper from './LoadStepper.tsx'
+import RepsStepper from './RepsStepper.tsx'
 
 export default function SetExtras(props: {
   f: Focus

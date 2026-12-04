@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { StoredMediaProps } from './custom-media-core.ts'
-import { createMediaUrl } from './create-media-url.solid.ts'
-import Tile from './StoredMediaTile.solid.tsx'
+import { createMediaUrl } from './create-media-url.ts'
+import Tile from './StoredMediaTile.tsx'
 
 export function CustomImage(props: StoredMediaProps<JSX.Element>) {
   const main = createMediaUrl(() => props.m)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Fork-only: the Home body-weight card's summary (latest weigh-in, change since the one before, its
 // date, and the N-day average), so another screen can show the same numbers as Home. In Solid
 // (migration-plan.md, C1; was BodyWeightNow.tsx, which had no callers left). The average line for a
@@ -9,7 +8,7 @@ import { lastBW } from '../lib/history.ts'
 import { recentAverage } from '../lib/bodyweight.ts'
 import { bwDeltaTone } from '../lib/bw-summary.ts'
 import type { BodyweightDay } from '../lib/domain-types.ts'
-import Icon from './Icon.solid.tsx'
+import Icon from './Icon.tsx'
 
 type BodyweightState = { bodyweight: BodyweightDay[]; unit: string; targetW?: number | null }
 

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import { CATEGORY_IDS } from '../../lib/sharing-scopes.ts'
 import { levelsFor } from '../../lib/sharing-core.ts'
-import { Row, SelectRow } from '../../components/ui.solid.ts'
+import { Row, SelectRow } from '../../components/ui.ts'
 import { categoryLabel, levelLabel } from '../../lib/sharing-labels.ts'
 import type { ScopeMap } from './model.ts'
 

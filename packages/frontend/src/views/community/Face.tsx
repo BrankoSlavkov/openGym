@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
 import { initialOf } from '../../lib/avatar.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
-import { createSharedFile } from './create-shared-file.solid.ts'
+import { createSharedFile } from './create-shared-file.ts'
 
 const TINTS = [
   'var(--blue)',

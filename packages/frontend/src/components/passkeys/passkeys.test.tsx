@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // More than one passkey on a profile, and the one-time code that adds one on another device (#95), in
 // Solid (were Passkeys.test.tsx, migration-plan.md, D1). The API and the prompts are stand-ins; what
@@ -6,7 +5,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { accountScope } from '../../data/account-auth.solid.ts'
+import { accountScope } from '../../data/account-auth.ts'
 import type { PasskeyList } from '../../generated/models/index.ts'
 import {
   alertText,
@@ -28,10 +27,10 @@ import {
   type Proof,
 } from '../account/account.test-util.tsx'
 import { passkeyError, type PasskeyState } from './passkeys-core.ts'
-import { PasskeysRow } from './PasskeysRows.solid.tsx'
-import { PasskeysSheet } from './PasskeysSheet.solid.tsx'
-import { DeviceLinkSheet } from './DeviceLinkSheet.solid.tsx'
-import { DeviceLinkRedeemSheet } from './DeviceLinkRedeemSheet.solid.tsx'
+import { PasskeysRow } from './PasskeysRows.tsx'
+import { PasskeysSheet } from './PasskeysSheet.tsx'
+import { DeviceLinkSheet } from './DeviceLinkSheet.tsx'
+import { DeviceLinkRedeemSheet } from './DeviceLinkRedeemSheet.tsx'
 import { loadDeviceLinkRedeem, openDeviceLinkRedeem } from './device-link-redeem.ts'
 
 const mocks = vi.hoisted(() => ({
@@ -40,7 +39,7 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('../../lib/api.ts', async (orig) => (await import('../account/account-net.test-util.ts')).apiMock(await orig()))
 vi.mock('../../lib/clipboard.ts', () => ({ copyText: (t: string) => mocks.copyText(t) }))
-vi.mock('../sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   askAddDeviceData: mocks.askAddDeviceData,
 }))

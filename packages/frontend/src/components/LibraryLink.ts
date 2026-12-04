@@ -1,6 +1,6 @@
 // A routines-library plan opened from a URL or QR code uses the same preview as a plan file. A plain
 // module on the Solid confirm sheet (migration-plan.md, C2; was LibraryLink.tsx); the plan preview is
-// the Solid import sheet (PlanImport.solid.tsx, B8), from the lazy chunk.
+// the Solid import sheet (PlanImport.tsx, B8), from the lazy chunk.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import {
@@ -10,7 +10,7 @@ import {
   type LibraryFetchOptions,
   type LibraryRoutineLink,
 } from '../lib/library-link.ts'
-import { planImportSheet } from './sheets/solid-sheets-lazy.ts'
+import { planImportSheet } from './sheets/sheets-lazy.ts'
 
 const ui = () => useUI.getState()
 
@@ -73,7 +73,7 @@ export async function openLibraryLink(
   } catch (e) {
     const code = e && typeof e === 'object' && 'code' in e ? e.code : null
     // Loaded when needed: the Solid sheet brings its icons, which the first load goes without.
-    const { confirmSheet } = await import('./sheets/ConfirmSheet.solid.tsx')
+    const { confirmSheet } = await import('./sheets/ConfirmSheet.tsx')
     confirmSheet({
       title: 'Couldn’t fetch that routine',
       message: (code === 'missing' || code === 'bad-file' ? ERRORS[code] : ERRORS.offline)(),

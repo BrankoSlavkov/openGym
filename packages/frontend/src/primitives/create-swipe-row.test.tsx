@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // createSwipeRow: a set row swiped toward the start deletes, toward the end copies; a short swipe
 // leaves it open on its button (lib/swipe-row-core.ts; the thresholds are use-swipe-row.test.ts).

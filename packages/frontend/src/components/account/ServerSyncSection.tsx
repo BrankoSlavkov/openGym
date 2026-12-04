@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → "Server & sync", for a signed-in browser (migration-plan.md, D1; was ServerSyncSection in
 // ServerSync.tsx): which server, which account, how things stand, since when, what is still waiting,
 // and "Sync now". The words are connection-core.ts, shared with the banner.
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { fmtAgo, changeCount } from '../../lib/format.ts'
-import { Section, Row } from '../ui.solid.ts'
-import { createOnline } from '../create-connection.solid.ts'
+import { Section, Row } from '../ui.ts'
+import { createOnline } from '../create-connection.ts'
 import { canSignIn, connectionView, hostOf, pwOn, syncNowWithToast, TINT } from '../connection-core.ts'
 import { signInAgain } from './server-leave.ts'
-import { KeptChangesRows } from './KeptChangesRows.solid.tsx'
+import { KeptChangesRows } from './KeptChangesRows.tsx'
 
 export function ServerSyncSection() {
   const user = useStore.select((s) => s.user)

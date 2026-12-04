@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import type {
   AdminAudit200,
   AdminInvites200,
@@ -9,7 +8,7 @@ import type {
 } from '../generated/models/index.ts'
 import { api } from '../lib/api.ts'
 import type { GymsAnswer, UserDetailAnswer } from '../views/admin/types.ts'
-import { dataAction, dataQuery, sessionSignal } from './session.solid.ts'
+import { dataAction, dataQuery, sessionSignal } from './session.ts'
 
 export const getAdminUsers = dataQuery('/api/admin/users', (signal) =>
   api<AdminUsers200 | null>('/api/admin/users', { signal }),

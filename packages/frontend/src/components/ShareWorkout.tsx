@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // "Share" on the finish summary and "Share as image" in a past workout's options (#453, redone in
 // 1.4.5 after Sharan's post on Discord): the card drawn live on a canvas, four templates, your own
 // photo behind the numbers (dragged and pinched into place), a switch per element and three sizes.
@@ -19,12 +18,12 @@ import { todayISO } from '../lib/format.ts'
 import { toPng, currentAccent, isRtl, shareImage, saveImage } from '../lib/share-image.ts'
 import { viewAspect, CARD_FONT, type CardMeasure } from '../lib/workout-card.ts'
 import { layoutShareCard, drawShareCard, shownElements, SHARE_FORMATS, zoomTo } from '../lib/share-card.ts'
-import { Button, Segmented } from './ui.solid.ts'
-import Icon from './Icon.solid.tsx'
+import { Button, Segmented } from './ui.ts'
+import Icon from './Icon.tsx'
 import type { Workout } from '../lib/domain-types.ts'
 import type { BodyGeometry } from '../lib/body-geometry.ts'
-import { ShareWorkoutPhotos } from './ShareWorkoutPhotos.solid.tsx'
-import { ShareWorkoutOptions } from './ShareWorkoutOptions.solid.tsx'
+import { ShareWorkoutPhotos } from './ShareWorkoutPhotos.tsx'
+import { ShareWorkoutOptions } from './ShareWorkoutOptions.tsx'
 import { createPhotoGestures } from './share-photo-gestures.ts'
 import {
   readSharePref,

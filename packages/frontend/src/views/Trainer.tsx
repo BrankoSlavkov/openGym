@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createEffect, Show } from 'solid-js'
-import type { ScreenProps } from '../shell/solid-views.ts'
-import { useSearchParam } from '../router/solid-location.solid.ts'
+import type { ScreenProps } from '../shell/views.ts'
+import { useSearchParam } from '../router/location.ts'
 import { nav } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { trainerRoles, showsDashboard } from '../lib/trainer-core.ts'
-import { Dashboard } from './trainer/Dashboard.solid.tsx'
+import { Dashboard } from './trainer/Dashboard.tsx'
 
 export default function TrainerPage(props: ScreenProps) {
   const config = useStore.select((s) => s.config)

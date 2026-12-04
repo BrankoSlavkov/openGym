@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-/* The app tour's overlay (Solid, Tour.solid.tsx): the first-run question and the resume question,
+/* The app tour's overlay (Solid, Tour.tsx): the first-run question and the resume question,
    the stops in order, Back / Next / Skip, a tap on the highlighted element, Escape and the focus
    trap, reduced motion, the practice workout that is never saved, the ways between screens that
    wait for the real tap, the spotlight that follows its element, and the tutorials (a plan built in
@@ -11,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
 import { nav, setNav } from '../lib/nav.ts'
 import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
-import { useAppLocation } from '../router/solid-location.solid.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { useAppLocation } from '../router/location.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 
 vi.mock('./start/start-flow.ts', async (orig) => {
   const { useStore } = await import('../store/useStore.ts')
@@ -46,7 +45,7 @@ import {
   SAMPLE_ROUTINE_ID,
   SAMPLE_WORKOUT_ID,
 } from '../lib/tour.ts'
-import Tour, { _setAnchorWait } from './Tour.solid.tsx'
+import Tour, { _setAnchorWait } from './Tour.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -198,7 +197,7 @@ function Screens(props: { skip?: string[] }) {
         </button>
       </Show>
       <Show when={here().pathname === '/library'}>
-        <button data-tour="lib-new" onClick={() => openSolidSheet(() => <ExForm />)}>
+        <button data-tour="lib-new" onClick={() => openSheet(() => <ExForm />)}>
           create
         </button>
       </Show>
@@ -206,7 +205,7 @@ function Screens(props: { skip?: string[] }) {
         {(rt) => (
           <>
             <input data-tour="routine-name" aria-label="Routine name" />
-            <button data-tour="routine-add" onClick={() => openSolidSheet(() => <div>picker</div>)}>
+            <button data-tour="routine-add" onClick={() => openSheet(() => <div>picker</div>)}>
               add exercise
             </button>
             <button data-tour="routine-back" onClick={() => nav('/plan')}>

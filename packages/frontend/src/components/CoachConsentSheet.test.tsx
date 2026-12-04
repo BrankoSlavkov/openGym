@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The data-sharing question and its list, in Solid (migration-plan.md, C6). The sheet names the
 // provider, says what goes there and which way, and every way of leaving it settles the question:
@@ -12,8 +11,8 @@ import { useStore } from '../store/useStore.ts'
 import type { AppState } from '../lib/domain-types.ts'
 import { consentTarget, allowAi, hasAiConsent, _resetAiConsent } from '../lib/coach-consent.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
-import { askAiConsent } from './CoachConsentSheet.solid.tsx'
-import AiConsentSection from './AiConsentSection.solid.tsx'
+import { askAiConsent } from './CoachConsentSheet.tsx'
+import AiConsentSection from './AiConsentSection.tsx'
 
 const toast = vi.fn()
 const mounted: TestRoot[] = []

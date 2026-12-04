@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // What the calendar's dots mean; the day-note, recovery and sport entries only in a month that has
 // one (migration-plan.md, B2; was in CalendarSheet.tsx).
 import { Show } from 'solid-js'

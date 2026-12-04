@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Account when the account changes under it (migration-plan.md, D1): a reply that arrives
 // late is never drawn or acted on for the new account, and no action reaches the wrong one. Each case
@@ -7,7 +6,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { accountScope } from '../../data/account-auth.solid.ts'
+import { accountScope } from '../../data/account-auth.ts'
 import {
   click,
   mount,
@@ -20,11 +19,11 @@ import {
   unmountAll,
   type Proof,
 } from '../../components/account/account.test-util.tsx'
-import { ProveOwner } from '../../components/password/ProveOwner.solid.tsx'
-import { DeviceLinkSheet } from '../../components/passkeys/DeviceLinkSheet.solid.tsx'
-import { PasskeysSheet } from '../../components/passkeys/PasskeysSheet.solid.tsx'
+import { ProveOwner } from '../../components/password/ProveOwner.tsx'
+import { DeviceLinkSheet } from '../../components/passkeys/DeviceLinkSheet.tsx'
+import { PasskeysSheet } from '../../components/passkeys/PasskeysSheet.tsx'
 import { loadPasswordSheets } from '../../components/password/password-sheets-lazy.ts'
-import AccountPage from './AccountPage.solid.tsx'
+import AccountPage from './AccountPage.tsx'
 
 vi.mock('../../lib/api.ts', async (orig) =>
   (await import('../../components/account/account-net.test-util.ts')).apiMock(await orig()),

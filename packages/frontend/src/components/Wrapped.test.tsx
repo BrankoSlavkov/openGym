@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Your year in openGym (Solid): the Home card's season, the Stats row, and the stories themselves.
 import { requiredTestValue } from '../test-required.ts'
@@ -7,14 +6,14 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI, openWrapped } from '../lib/wrapped-ui.ts'
 import { NOW_KEY } from '../lib/wrapped.ts'
-import WrappedHomeCard from './WrappedHomeCard.solid.tsx'
-import Wrapped from './Wrapped.solid.tsx'
-import WrappedLayer from './WrappedLayer.solid.tsx'
-import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import WrappedHomeCard from './WrappedHomeCard.tsx'
+import Wrapped from './Wrapped.tsx'
+import WrappedLayer from './WrappedLayer.tsx'
+import { loadSheets } from './sheets/sheets-lazy.ts'
 import { setNav } from '../lib/nav.ts'
 import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 
 const clone = (
   v: Pick<
@@ -126,14 +125,14 @@ function seed(over = {}) {
   useStore.setState({ S: st, user: null })
 }
 const S = () => useStore.getState().S
-const render = (view: SolidView) => interact(() => root.render(view))
+const render = (view: TestView) => interact(() => root.render(view))
 const button = (text: string) =>
   [...host.querySelectorAll('button')].find(
     (b) => b.textContent.trim() === text || b.getAttribute('aria-label') === text,
   )
 
 // The share sheet is in the lazy Solid sheets chunk: loaded once, it opens in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   localStorage.clear()
   useUI.setState({ sheets: [] })

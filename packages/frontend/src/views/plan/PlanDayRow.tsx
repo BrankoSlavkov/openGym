@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One weekday on Plan's Schedule: what is on it at a glance, and a tap to change it (dayAssignSheet
 // picks one routine, several for a combined day, or a rest day). migration-plan.md, C7a.
 import { Show } from 'solid-js'
@@ -7,10 +6,10 @@ import { DAYN, DAYS, exCount, routineCount } from '../../lib/format.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
 import { tappable } from '../../solid/tappable.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { dayAssignSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import { dayAssignSheet } from '../../components/sheets/sheets-lazy.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
+import MiniBodyMap from '../../components/MiniBodyMap.tsx'
 
 export default function PlanDayRow(props: { day: number; routines: Routine[]; today: boolean }) {
   const body = useStore.select((s) => s.S.body)

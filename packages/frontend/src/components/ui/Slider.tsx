@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The slider (Solid; the React one is in ui.tsx). Pointer-driven so the fill, track and thumb are
 // all ours: no ::-webkit-* pseudo-elements, so it looks the same everywhere and takes the accent.
 // The arithmetic (RTL, the grab distance, steps) is shared in ui-core.ts.

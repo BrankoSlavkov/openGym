@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 // The Muscles card's Fatigue view: how recently each muscle was trained, and when it is ready again.
 import { createMemo, For, Show } from 'solid-js'
 import { componentStyles, styles } from '../Stats.styles.ts'
 import { sx } from '../../solid/sx.ts'
-import BodyMap from '../../components/BodyMap.solid.tsx'
+import BodyMap from '../../components/BodyMap.tsx'
 import { activityStimuli } from '../../lib/activities.ts'
 import { MUSCLE_NAME } from '../../lib/muscles.ts'
 import { fatigueOf } from '../../lib/recovery.ts'
@@ -17,7 +16,7 @@ import {
 import type { ProfileState } from '../../store/useStore.ts'
 import { FATIGUE_LEVELS, fatigueLabel } from './muscles.ts'
 import { profileBodyweightKg } from './shared.ts'
-import type { MusclePicks } from './create-muscle-picks.solid.ts'
+import type { MusclePicks } from './create-muscle-picks.ts'
 
 function FatigueLegend() {
   return (

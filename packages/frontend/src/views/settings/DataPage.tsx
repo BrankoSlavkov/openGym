@@ -1,19 +1,18 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { nav } from '../../lib/nav.ts'
 import { DEMO } from '../../lib/demo.ts'
 import { referencedFiles } from '../../lib/media-refs.ts'
-import { WebDavRow } from '../../components/WebDavBackup.solid.tsx'
-import { reportSheet, csvExportSheet, deleteWorkoutsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { Section, Row } from '../../components/ui.solid.ts'
-import { MediaRow } from './MediaRow.solid.tsx'
+import { WebDavRow } from '../../components/WebDavBackup.tsx'
+import { reportSheet, csvExportSheet, deleteWorkoutsSheet } from '../../components/sheets/sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { Section, Row } from '../../components/ui.ts'
+import { MediaRow } from './MediaRow.tsx'
 import { doExport, doExportZip } from './backup-actions.ts'
 import { doImport, clearMediaAfterReset } from './data-actions.ts'
-import { forgetCoachData } from '../../data/settings.solid.ts'
-import { sameSession } from '../../data/session.solid.ts'
+import { forgetCoachData } from '../../data/settings.ts'
+import { sameSession } from '../../data/session.ts'
 
 // Settings → Data & backup.
 export default function DataPage() {

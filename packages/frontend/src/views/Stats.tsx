@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // Stats, in Solid (migration-plan.md, D5b): one page in four parts (redesign 1.4.5, P5), each with
 // its own heading, and a sticky index that jumps to them and follows the scroll. Every card is
 // where a scroll finds it. /stats?section=lifts (and body, effort) opens on that part. The cards
 // are in ./stats/; each reads the profile through a view of its own fields (stats-fields.ts), so an
 // edit elsewhere does not walk the history again.
-import { createMemo, onSettled, Show, type Element as SolidElement } from 'solid-js'
+import { createMemo, onSettled, Show, type Element as JSXElement } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { entryTimes } from '../lib/exercise-time.ts'
 import { hasEffort, hasEstimableEffort } from '../lib/effort.ts'
@@ -13,23 +12,23 @@ import { loadOfWeeklyPlan } from '../lib/muscles.ts'
 import { nav } from '../lib/nav.ts'
 import { createProfileView } from '../solid/create-profile-view.ts'
 import { sx } from '../solid/sx.ts'
-import Icon from '../components/Icon.solid.tsx'
-import { StrengthLevelsCard } from '../components/StrengthLevel.solid.tsx'
-import type { ScreenProps } from '../shell/solid-views.ts'
+import Icon from '../components/Icon.tsx'
+import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
+import type { ScreenProps } from '../shell/views.ts'
 import { styles } from './Stats.styles.ts'
 import { createCountedProfile } from './stats/create-counted-profile.ts'
-import { reportSheet } from '../components/sheets/solid-sheets-lazy.ts'
+import { reportSheet } from '../components/sheets/sheets-lazy.ts'
 import { STATS_FIELDS } from './stats/stats-fields.ts'
-import EffortCard from './stats/EffortCard.solid.tsx'
-import ExerciseProgressCard from './stats/ExerciseProgressCard.solid.tsx'
-import ExerciseTimeCard from './stats/ExerciseTimeCard.solid.tsx'
-import MusclesCard from './stats/MusclesCard.solid.tsx'
-import StatsIndex from './stats/StatsIndex.solid.tsx'
-import StatsLinks from './stats/StatsLinks.solid.tsx'
-import StatsOverview from './stats/StatsOverview.solid.tsx'
+import EffortCard from './stats/EffortCard.tsx'
+import ExerciseProgressCard from './stats/ExerciseProgressCard.tsx'
+import ExerciseTimeCard from './stats/ExerciseTimeCard.tsx'
+import MusclesCard from './stats/MusclesCard.tsx'
+import StatsIndex from './stats/StatsIndex.tsx'
+import StatsLinks from './stats/StatsLinks.tsx'
+import StatsOverview from './stats/StatsOverview.tsx'
 
 /** A part of the page under its heading. */
-function Part(props: { id: string; title: string; children: SolidElement }) {
+function Part(props: { id: string; title: string; children: JSXElement }) {
   return (
     <section
       class="stats-sect"

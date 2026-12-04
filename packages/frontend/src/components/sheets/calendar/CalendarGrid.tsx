@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The training calendar's grid: weekday heads, the month's cells (calendar-model.ts) and, with the
 // streak shown, a mark closing each week's row (migration-plan.md, B2; was in CalendarSheet.tsx).
 // The cells are keyed by their place, so a profile change updates them in place.
 import { For, Match, Show, Switch as Choice } from 'solid-js'
 import { DAYS, fmtDate, weekOrder } from '../../../lib/format.ts'
-import { WeekMark } from '../../StreakCalendar.solid.tsx'
+import { WeekMark } from '../../StreakCalendar.tsx'
 import type { Cell, DayCell } from './calendar-model.ts'
 
 export interface CalendarGridProps {

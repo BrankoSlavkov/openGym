@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Favourites (issue #6): the Library floats starred exercises to the top of the current
@@ -6,7 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
 // Solid (migration-plan.md, C2), drawn with the real store.
 import appCss from 'virtual:opengym-selector-css'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import Library from './Library.solid.tsx'
+import Library from './Library.tsx'
 import { EXDB } from '../lib/exercises.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'

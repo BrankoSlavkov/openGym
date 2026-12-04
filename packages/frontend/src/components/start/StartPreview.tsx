@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ---------- the preview (#976) ---------- */
 // What the session will put on screen, built the way Start builds it (lib/session-merge.ts), so
 // the weights shown are the ones you will get: each exercise with its work sets, and the warm-ups
@@ -13,11 +12,11 @@ import { buildCombinedEntries, deriveSessionName } from '../../lib/session-merge
 import { exOr } from '../../lib/exercises.ts'
 import { speedUnitOf } from '../../lib/speed.ts'
 import type { SpeedUnit, WorkoutEntry } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Button from '../Button.solid.tsx'
-import MiniBodyMap from '../MiniBodyMap.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Button from '../Button.tsx'
+import MiniBodyMap from '../MiniBodyMap.tsx'
 import { startFlow } from './start-flow.ts'
-import { startPickerSheet } from './StartPicker.solid.tsx'
+import { startPickerSheet } from './StartPicker.tsx'
 
 function setsLine(entry: WorkoutEntry, speedUnit: SpeedUnit) {
   const sets = entry.sets || []
@@ -95,4 +94,4 @@ function Preview(props: { ids: readonly string[]; close: () => void }) {
 }
 
 export const previewSheet = (ids?: string | readonly string[] | null) =>
-  openSolidSheet((close) => <Preview ids={typeof ids === 'string' ? (ids ? [ids] : []) : (ids ?? [])} close={close} />)
+  openSheet((close) => <Preview ids={typeof ids === 'string' ? (ids ? [ids] : []) : (ids ?? [])} close={close} />)

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerSheets.styles.ts'
 import { createSignal, createMemo, For } from 'solid-js'
@@ -6,8 +5,8 @@ import { readOps, type ProjectedSet, type ProjectedSide, type ProjectedWorkout }
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate } from '../../lib/format.ts'
 import { trainerError, exName } from '../../lib/trainer-core.ts'
-import { sendTrainerOps } from '../../data/trainer.solid.ts'
-import { Button, TextField, NumberField } from '../ui.solid.ts'
+import { sendTrainerOps } from '../../data/trainer.ts'
+import { Button, TextField, NumberField } from '../ui.ts'
 import { sentToast } from './model.ts'
 import { landsLine } from './model.ts'
 import type { LogSheetProps } from './model.ts'

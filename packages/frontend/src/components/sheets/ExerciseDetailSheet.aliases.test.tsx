@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Other names of a built-in exercise on its detail sheet (#624, #903).
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vite-plus/test'
@@ -8,10 +7,10 @@ import { CATALOGUE, registerCustom } from '../../lib/exercises.ts'
 import { registerExerciseAliases } from '../../lib/exercise-aliases.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { exerciseDetailSheet, loadSolidSheets } from './solid-sheets-lazy.ts'
+import { exerciseDetailSheet, loadSheets } from './sheets-lazy.ts'
 import { mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 const mounted: TestRoot[] = []
 let host: HTMLElement
 beforeEach(() => {

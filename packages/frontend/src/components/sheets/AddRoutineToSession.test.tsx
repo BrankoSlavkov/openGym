@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The workout header ⋮ → Add routine: picking one appends its entries (with their rid), extends
 // routineIds and re-derives the name (a custom one stays); one already in the session or with no
@@ -8,7 +7,7 @@ import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { addRoutineToSessionSheet } from './AddRoutineToSession.solid.tsx'
+import { addRoutineToSessionSheet } from './AddRoutineToSession.tsx'
 import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const clone = (v: ProfileState): ProfileState => JSON.parse(JSON.stringify(v))

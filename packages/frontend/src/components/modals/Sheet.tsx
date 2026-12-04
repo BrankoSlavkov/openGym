@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
-// One bottom sheet, centred dialog or full-screen viewer of the sheet host (Modals.solid.tsx), with
+// One bottom sheet, centred dialog or full-screen viewer of the sheet host (Modals.tsx), with
 // swipe-to-dismiss (sheet-drag.ts).
-import { onSettled, untrack, type Element as SolidElement } from 'solid-js'
+import { onSettled, untrack, type Element as JSXElement } from 'solid-js'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { canTakeFocusBack } from '../../lib/focus-trap.ts'
 import { createSheetDrag } from './sheet-drag.ts'
@@ -13,7 +12,7 @@ export default function Sheet(props: { entry: SheetEntry }) {
   let box: HTMLDivElement | undefined
 
   // The content, made once: a lock() from inside it gives the entry a new object, not a new sheet.
-  const content = untrack((): SolidElement => props.entry.view(close))
+  const content = untrack((): JSXElement => props.entry.view(close))
 
   // A sheet is a dialog (1.4.5 QA): it says so, takes its heading as its name, and takes the focus
   // when it opens, so Tab and a screen reader start inside it. The focus goes to the sheet itself,

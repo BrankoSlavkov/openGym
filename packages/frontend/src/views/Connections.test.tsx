@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Connections (Solid): the calendar feed row with its state, the API tokens row, and the
 // MCP row, which opens the docs where the server hands out no tokens.
@@ -15,13 +14,13 @@ vi.mock('../lib/api.ts', () => ({
   appBase: () => '/',
   remoteAuth: () => null,
 }))
-vi.mock('../components/CalendarFeedSheet.solid.tsx', () => ({
+vi.mock('../components/CalendarFeedSheet.tsx', () => ({
   calendarFeedSheet: (onChange: (feed: { on: boolean }) => void) => {
     mocks.feedSheet = onChange
   },
 }))
 
-const { default: ConnectionsPage } = await import('./Connections.solid.tsx')
+const { default: ConnectionsPage } = await import('./Connections.tsx')
 const { useStore } = await import('../store/useStore.ts')
 const { setNav } = await import('../lib/nav.ts')
 

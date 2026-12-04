@@ -7,7 +7,7 @@ import { modeOf } from '../../lib/history.ts'
 import { fmtNum } from '../../lib/format.ts'
 import { dropsOf, isSideSet } from '../../lib/workout-model.ts'
 
-// Plate loading for one exercise block (ExerciseBlock.solid.tsx): the stack each row and drop takes.
+// Plate loading for one exercise block (ExerciseBlock.tsx): the stack each row and drop takes.
 export function blockPlates({
   S,
   entry,

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../MyTrainer.styles.ts'
-import { createMemo, For, Show, Switch as SolidSwitch, Match } from 'solid-js'
+import { createMemo, For, Show, Switch, Match } from 'solid-js'
 import { type InboxItem } from '../../components/trainer-types.ts'
 import { fmtDate } from '../../lib/format.ts'
-import { Button } from '../../components/ui.solid.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import { Button } from '../../components/ui.ts'
+import Icon from '../../components/Icon.tsx'
 import { changeLines } from '../../lib/trainer-core.ts'
 import { noticeText } from '../../lib/trainer-notice-text.ts'
 
@@ -16,7 +15,7 @@ export function InboxCard(props: { item: InboxItem; unit: string; onAnswer: (ite
   const who = createMemo(() => props.item.from?.name || 'A former trainer')
   const when = createMemo(() => fmtDate(new Date(props.item.at).toISOString().slice(0, 10)))
   return (
-    <SolidSwitch>
+    <Switch>
       <Match when={props.item.kind === 'suggest'}>
         <div class="tr-card tr-inbox">
           <div class="tr-inbox-h">
@@ -96,6 +95,6 @@ export function InboxCard(props: { item: InboxItem; unit: string; onAnswer: (ite
           )}
         </div>
       </Match>
-    </SolidSwitch>
+    </Switch>
   )
 }

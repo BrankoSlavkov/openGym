@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal, flush } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { createAutoAdvance } from './createAutoAdvance.solid.ts'
+import { createAutoAdvance } from './createAutoAdvance.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 import { entry, live, startSession, timedEntry, update } from './workout-hooks.test-util.ts'
 

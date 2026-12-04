@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { bwSheet } from './BwSheet.solid.tsx'
+import { bwSheet } from './BwSheet.tsx'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 
@@ -16,8 +15,10 @@ import { mountAnySheet } from './top-sheet.test-util.ts'
 // typed weight does not.
 const mounted: TestRoot[] = []
 
-function type(el: Element|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+function type(el: Element | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
 
@@ -101,7 +102,7 @@ describe('weight read-out is a typable field', () => {
     expect(toast).toHaveBeenCalledWith('That looks too heavy. Keep it at 700 kg or less.')
   })
 
-  // The goal sheet refuses the same: components/sheets/GoalSheet.solid.test.tsx.
+  // The goal sheet refuses the same: components/sheets/GoalSheet.test.tsx.
 
   it('still refuses to save an empty field', () => {
     const { input, button } = renderBw()

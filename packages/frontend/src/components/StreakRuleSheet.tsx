@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, Show, untrack } from 'solid-js'
 import { fmtDate } from '../lib/format.ts'
 import { fromNowOn, ruleLabel } from '../lib/streak-explain.ts'
 import { currentRule, setStreakRule, streakRuleOf } from '../lib/streak-rule.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import Icon from './Icon.solid.tsx'
-import { RuleOptions } from './StreakRuleOptions.solid.tsx'
-import { Button } from './ui.solid.ts'
+import Icon from './Icon.tsx'
+import { RuleOptions } from './StreakRuleOptions.tsx'
+import { Button } from './ui.ts'
 
 /** Settings: the rule picker with Save, and what saving it means, said before it is saved. */
 export function StreakRuleSheet(props: { close: () => void }) {
@@ -56,4 +55,4 @@ export function StreakRuleSheet(props: { close: () => void }) {
     </div>
   )
 }
-export const openStreakRuleSheet = () => openSolidSheet((close) => <StreakRuleSheet close={close} />)
+export const openStreakRuleSheet = () => openSheet((close) => <StreakRuleSheet close={close} />)

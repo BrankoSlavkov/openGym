@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Home's body-weight card (migration-plan.md, C1): the latest weigh-in and its change, the recent
 // average, the 30-day change, the chart of the last 30 with its average line, the weekly rate, the
 // goal and every weigh-in. One trailing action, Log; the goal lives at the foot of the card (P2).
@@ -8,12 +7,12 @@ import { fmtNum, fmtDate } from '../../lib/format.ts'
 import { lastBW } from '../../lib/history.ts'
 import { weighInAt, recentAverage, rollingAverage } from '../../lib/bodyweight.ts'
 import { bwAvgOverlay, bwDeltaTone } from '../../lib/bw-summary.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
-import CardHead from '../../components/CardHead.solid.tsx'
-import LineChart from '../../components/LineChart.solid.tsx'
-import WeightRate from '../../components/WeightRate.solid.tsx'
-import { bwSheet, goalSheet, weighInsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
+import CardHead from '../../components/CardHead.tsx'
+import LineChart from '../../components/LineChart.tsx'
+import WeightRate from '../../components/WeightRate.tsx'
+import { bwSheet, goalSheet, weighInsSheet } from '../../components/sheets/sheets-lazy.ts'
 
 export default function WeightCard() {
   const S = useStore.select((s) => s.S)

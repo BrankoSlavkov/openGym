@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import UnitsPage from './settings/UnitsPage.solid.tsx'
+import UnitsPage from './settings/UnitsPage.tsx'
 import { setSettingsProfile } from './settings/profile-fixture.test-util.ts'
 import { useStore } from '../store/useStore.ts'
 import { buttonIn } from '../components/sheets/top-sheet.test-util.ts'

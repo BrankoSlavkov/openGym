@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The small shell parts in Solid (migration-plan.md, A3): the timer's theme blink, the logo, and a
 // paused session's clock.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import TimerFlash from './TimerFlash.solid.tsx'
-import BrandLogo, { BrandMark } from './BrandLogo.solid.tsx'
-import Elapsed from './Elapsed.solid.tsx'
+import TimerFlash from './TimerFlash.tsx'
+import BrandLogo, { BrandMark } from './BrandLogo.tsx'
+import Elapsed from './Elapsed.tsx'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -84,9 +83,9 @@ describe('Elapsed', () => {
 })
 
 describe('the shell bar’s icons', () => {
-  it('are the very drawings Icon.solid.tsx uses under the same names', async () => {
-    const { SHELL_ICONS } = await import('./shell-icon.solid.tsx')
-    const { LUCIDE_ICONS } = await import('./icon-lucide.solid.ts')
+  it('are the very drawings Icon.tsx uses under the same names', async () => {
+    const { SHELL_ICONS } = await import('./shell-icon.tsx')
+    const { LUCIDE_ICONS } = await import('./icon-lucide.ts')
     for (const [name, icon] of Object.entries(SHELL_ICONS)) expect(LUCIDE_ICONS[name], name).toBe(icon)
   })
 })

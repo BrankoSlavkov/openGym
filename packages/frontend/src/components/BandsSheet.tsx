@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The resistance band editor (Settings → Equipment → Resistance bands; lib/bands.ts): your bands,
 // lightest first. Order is what "a heavier band" means to progression. (migration-plan.md, B3; was
 // BandsSheet in Bands.tsx, which went in E3b.)
@@ -18,13 +17,13 @@ import {
   BAND_LEVEL_MAX,
   MAX_BANDS,
 } from '../lib/bands.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './Bands.styles.ts'
-import Button from './Button.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import NumberField from './ui/NumberField.solid.tsx'
-import { TextField } from './ui/fields.solid.tsx'
+import Button from './Button.tsx'
+import Icon from './Icon.tsx'
+import NumberField from './ui/NumberField.tsx'
+import { TextField } from './ui/fields.tsx'
 import { update } from './sheets/shared/store.ts'
 
 const KG_PER_LB = 0.45359237
@@ -208,4 +207,4 @@ function BandsSheet(props: { close: () => void }) {
   )
 }
 
-export const bandsSheet = () => openSolidSheet((close) => <BandsSheet close={close} />)
+export const bandsSheet = () => openSheet((close) => <BandsSheet close={close} />)

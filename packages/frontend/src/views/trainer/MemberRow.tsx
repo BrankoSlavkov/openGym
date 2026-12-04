@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from '../Trainer.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Trainer.styles.ts'
 import { createMemo, onCleanup, For, Show } from 'solid-js'
 import { type TrainerMemberRow, type WeekCount } from '../../components/trainer-types.ts'
-import { Check } from '../../components/ui.solid.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Avatar } from '../../components/trainer-member/Avatar.solid.tsx'
-import { FlagPill } from '../../components/trainer-member/FlagPill.solid.tsx'
+import { Check } from '../../components/ui.ts'
+import Icon from '../../components/Icon.tsx'
+import { Avatar } from '../../components/trainer-member/Avatar.tsx'
+import { FlagPill } from '../../components/trainer-member/FlagPill.tsx'
 import type { Openable } from './model.ts'
 import { metaLine } from './model.ts'
 

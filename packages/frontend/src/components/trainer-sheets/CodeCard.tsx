@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../TrainerSheets.styles.ts'
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate } from '../../lib/format.ts'
-import { Button } from '../ui.solid.ts'
+import { Button } from '../ui.ts'
 
 async function copyText(s: string, toast: (msg: string) => void) {
   try {

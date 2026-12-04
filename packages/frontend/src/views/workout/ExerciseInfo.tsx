@@ -1,20 +1,19 @@
-/** @jsxImportSource @solidjs/web */
 // What the full layouts show between an exercise's name and its sets, in Solid (ExerciseInfo.tsx is
 // the React one; what it says is exercise-info-core.ts): tags, notes, the plan, last time and the
 // progression line. The compact view leaves all of it out.
 import { createMemo, Show } from 'solid-js'
-import AutoRunRow from '../../components/AutoRunButton.solid.tsx'
+import AutoRunRow from '../../components/AutoRunButton.tsx'
 import { EXIDX } from '../../lib/exercises.ts'
 import { isPerSide } from '../../lib/history.ts'
 import { fmtWeight, fmtDate } from '../../lib/format.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { whyText } from '../../lib/progression-copy.ts'
-import TempoTag from '../../components/TempoTag.solid.tsx'
-import { tempoGuideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import TempoTag from '../../components/TempoTag.tsx'
+import { tempoGuideSheet } from '../../components/sheets/sheets-lazy.ts'
 import { exerciseInfo, tempoGuideOf } from './exercise-info-core.ts'
-import RefLine from './RefLine.solid.tsx'
-import PlanLine from './PlanLine.solid.tsx'
-import LadderNext from './LadderNext.solid.tsx'
+import RefLine from './RefLine.tsx'
+import PlanLine from './PlanLine.tsx'
+import LadderNext from './LadderNext.tsx'
 import type { BlockCtx } from './block-ctx.ts'
 
 const noteIcon = { 'font-size': 'var(--fs-footnote)', 'margin-inline-end': '5px', 'vertical-align': '-2px' }

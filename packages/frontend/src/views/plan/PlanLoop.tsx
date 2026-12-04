@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Plan → Schedule in Rotation: the loop (add, Edit to reorder and remove, Start the loop over),
 // with the weekdays that still add a routine beside it. migration-plan.md, C7a.
 import { createMemo, createSignal, For, Show } from 'solid-js'
@@ -9,14 +8,14 @@ import { moved } from '../../lib/list-reorder-core.ts'
 import { workoutControls } from '../../lib/workout-controls.ts'
 import { saveRotation, startNewPass, startPass, stopPass, REST } from '../../lib/rotation.ts'
 import { createListReorder } from '../../primitives/create-list-reorder.ts'
-import { Button } from '../../components/ui.solid.ts'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { Button } from '../../components/ui.ts'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 import type { Routine } from '../../lib/domain-types.ts'
 import type { LoopModel } from './plan-model.ts'
 import { takeOutOfLoop } from './plan-undo.ts'
-import LoopRow from './LoopRow.solid.tsx'
-import PlanDayRow from './PlanDayRow.solid.tsx'
+import LoopRow from './LoopRow.tsx'
+import PlanDayRow from './PlanDayRow.tsx'
 
 const update: ReturnType<typeof useStore.getState>['update'] = (mut) => useStore.getState().update(mut)
 

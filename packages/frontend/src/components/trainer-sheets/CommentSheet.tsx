@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal } from 'solid-js'
 import { type ProjectedWorkout } from '../trainer-types.ts'
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate } from '../../lib/format.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { commentOnWorkout } from '../../data/trainer.solid.ts'
-import { Button, TextArea } from '../ui.solid.ts'
+import { commentOnWorkout } from '../../data/trainer.ts'
+import { Button, TextArea } from '../ui.ts'
 import type { MemberSheetProps } from './model.ts'
 
 export function CommentSheet(props: MemberSheetProps & { workout: ProjectedWorkout }) {

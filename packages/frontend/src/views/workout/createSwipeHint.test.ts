@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { createSwipeHint } from './createSwipeHint.solid.ts'
+import { createSwipeHint } from './createSwipeHint.ts'
 import { mountPrimitive } from './primitive.test-util.ts'
 import { HINT_DELAY_MS, _resetHintQuiet } from './swipe-hint.ts'
 import { entry, startSession, update } from './workout-hooks.test-util.ts'

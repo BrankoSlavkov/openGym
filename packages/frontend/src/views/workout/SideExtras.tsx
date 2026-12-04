@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A side's own drop-set/rest-pause sub-rows (issue #60), in Solid:
 // the intensifier is logged per limb, so the drops and bursts hang under that side's row, each
 // editable, exactly like a straight set's do under its row. Reads the side object, not the aggregate.
@@ -6,9 +5,9 @@ import { For } from 'solid-js'
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'
 import type { Side } from '../workout-block-types.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { isClusterSet, dropsOf, clustersOf } from '../../lib/workout-model.ts'
-import MiniStepper from './MiniStepper.solid.tsx'
+import MiniStepper from './MiniStepper.tsx'
 import type { BlockCtx } from './block-ctx.ts'
 
 export default function SideExtras(props: { ctx: BlockCtx; s: SetRow; i: number; side: Side }) {

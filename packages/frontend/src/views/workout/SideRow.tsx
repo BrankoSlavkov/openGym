@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // One side's row of a per-side set, in Solid: the L or R badge, the
 // same weight/reps/effort controls as a straight row but bound to that side, and the side's own tick.
 import { Show } from 'solid-js'
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'
 import type { Side } from '../workout-block-types.ts'
-import { Check } from '../../components/ui.solid.ts'
-import SideEffortCell from './SideEffortCell.solid.tsx'
-import SideCell from './SideCell.solid.tsx'
+import { Check } from '../../components/ui.ts'
+import SideEffortCell from './SideEffortCell.tsx'
+import SideCell from './SideCell.tsx'
 import type { NumCol, EffortCol } from './set-columns.ts'
 import type { BlockCtx } from './block-ctx.ts'
 

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The weekly cardio goals (1.4.5; migration-plan.md, D5a; was in CardioWeek.tsx): the list, and one
 // goal at a time to add, change, move first or remove. The edits are cardio-week-core.ts.
 import { createMemo, createSignal, For, Show } from 'solid-js'
@@ -17,9 +16,9 @@ import {
 } from '../../lib/cardio-goals.ts'
 import type { ValidGoal } from '../../lib/cardio-goals.ts'
 import type { AppState } from '../../lib/domain-types.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { useStore } from '../../store/useStore.ts'
-import Button from '../Button.solid.tsx'
+import Button from '../Button.tsx'
 import {
   amountText,
   editGoal,
@@ -30,10 +29,10 @@ import {
   withEditedGoal,
   type GoalEdit,
 } from '../cardio-week-core.ts'
-import Icon from '../Icon.solid.tsx'
-import Stepper from '../Stepper.solid.tsx'
-import { Row, Section } from '../ui/list.solid.tsx'
-import Segmented from '../ui/Segmented.solid.tsx'
+import Icon from '../Icon.tsx'
+import Stepper from '../Stepper.tsx'
+import { Row, Section } from '../ui/list.tsx'
+import Segmented from '../ui/Segmented.tsx'
 
 function GoalEditor(props: {
   S: AppState
@@ -177,4 +176,4 @@ function CardioGoals() {
   )
 }
 
-export const cardioGoalsSheet = () => openSolidSheet(() => <CardioGoals />)
+export const cardioGoalsSheet = () => openSheet(() => <CardioGoals />)

@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The Settings root's page rows under their headings (migration-plan.md, D4; was in SettingsRoot.tsx).
 // A group with no row for this profile is left out; each row shows its page's value beside the title.
 import { createMemo, For, Show, type Accessor } from 'solid-js'
 import { DEMO } from '../../lib/demo.ts'
 import { nav } from '../../lib/nav.ts'
-import { Section, Row } from '../../components/ui.solid.ts'
+import { Section, Row } from '../../components/ui.ts'
 import { PAGES, ROOT_GROUPS, onRoot, type PageId, type SettingsCtx } from '../settings-pages.ts'
 import type { Preview } from './settings-ctx.ts'
 
@@ -52,7 +51,7 @@ export default function SettingsRootGroups(props: SettingsRootGroupsProps) {
                 />
               </Show>
               {/* Claude, ChatGPT or Gemini on the plan people already pay for, with RepLedger as their
-                  connector (views/Assistants.solid.tsx). Everywhere but the demo. */}
+                  connector (views/Assistants.tsx). Everywhere but the demo. */}
               <Show when={g.title === 'Connections' && !DEMO}>
                 <Row
                   icon="chat"

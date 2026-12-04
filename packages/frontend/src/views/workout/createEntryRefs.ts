@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Solid side of useEntryRefs and usePruneEntryRefs (entry-refs.ts): the elements of each exercise
 // block and set row, by entry. Solid never calls a ref with null, so the refs of entries no longer
 // shown are dropped whenever the session's entries change (the store hands a new list per write).

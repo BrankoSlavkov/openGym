@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // Pace (Tools): pace and speed from a distance and a time, and the race times at that pace.
 import { createMemo, createSignal, For, Show, untrack, type Accessor } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import { distUnitOf, distLabel } from '../../lib/distance.ts'
 import { pace, timeAt, RACES, fmtClock, parseClock } from '../../lib/calculators.ts'
 import { sx } from '../../solid/sx.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import { Stepper, TextField } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Stepper, TextField } from '../../components/ui.ts'
 import { componentStyles, styles } from '../Tools.styles.ts'
 import { MI_KM, RACE_NAME } from './tools-model.ts'
 import type { AppState } from '../../lib/domain-types.ts'

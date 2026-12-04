@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Settings → About & updates → Tutorials: the app tour from the top (Show the tour again) and the
 // four tutorials, from anywhere, but not over a running workout (the tour's practice session and
 // the tutorials' copies would stand in for the real one).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import AboutPage from './settings/AboutPage.solid.tsx'
+import AboutPage from './settings/AboutPage.tsx'
 import { setSettingsProfile } from './settings/profile-fixture.test-util.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'

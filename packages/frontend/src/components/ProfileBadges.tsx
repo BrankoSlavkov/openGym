@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import { componentStyles, styles } from './Streak.styles.ts'
 import { sx } from '../solid/sx.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { createProfileView } from '../solid/create-profile-view.ts'
 import { useStore } from '../store/useStore.ts'
 import {
@@ -14,9 +13,9 @@ import {
   type EarnedBadge,
   type StreakBadgesInfo,
 } from '../lib/levels.ts'
-import { Medal } from './Streak.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button } from './ui.solid.ts'
+import { Medal } from './Streak.tsx'
+import Icon from './Icon.tsx'
+import { Button } from './ui.ts'
 import { STATS_FIELDS } from '../views/stats/stats-fields.ts'
 import { badgeName, profilePinnedBadges } from './streak-badges.ts'
 
@@ -171,4 +170,4 @@ function ProfileBadgesSheet(props: { info?: StreakBadgesInfo | null; close: () =
   )
 }
 export const profileBadgesSheet = (info?: StreakBadgesInfo | null) =>
-  openSolidSheet((close) => <ProfileBadgesSheet info={info} close={close} />)
+  openSheet((close) => <ProfileBadgesSheet info={info} close={close} />)

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { sameSession } from '../../data/session.solid.ts'
+import { sameSession } from '../../data/session.ts'
 import type { CueMoment } from '../../lib/domain-types.ts'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../../lib/voice-clips.ts'
 import { mediaStore } from '../../lib/media-store.ts'
@@ -10,8 +9,8 @@ import { fmtClip } from '../../lib/media-refs.ts'
 import { hush } from '../../lib/speech.ts'
 import { unlock, chime } from '../../lib/sound.ts'
 import { soundErrorText } from '../sound-error-copy.ts'
-import { Button, Row, Section } from '../ui.solid.ts'
-import Icon from '../Icon.solid.tsx'
+import { Button, Row, Section } from '../ui.ts'
+import Icon from '../Icon.tsx'
 import { canRecord, recordType, micErrorText } from './recording-copy.ts'
 
 const toast = (msg: string) => useUI.getState().toast(msg)

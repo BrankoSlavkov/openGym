@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { For } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { styles } from './ShareWorkout.styles.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { BRAND } from '../lib/card-draw.ts'
 import { pickedColor, SHARE_BG_PRESETS, SHARE_INK_PRESETS, SHARE_HI_PRESETS } from '../lib/share-card.ts'
-import { Segmented } from './ui.solid.ts'
+import { Segmented } from './ui.ts'
 import type { Preference } from './share-workout.ts'
 
 // The swatches of one colour row: what each preset is called and what it shows.

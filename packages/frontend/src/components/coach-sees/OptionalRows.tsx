@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The switchable categories as rows, for the intake's consent screen (migration-plan.md, C6; was
 // OptionalRows in CoachSees.tsx). The writes are coach-sees-core.ts.
 import { For } from 'solid-js'
@@ -7,7 +6,7 @@ import { OPTIONAL_TEXT } from '../../lib/coach.ts'
 import { OPTIONAL_CATEGORIES, shareOf } from '../../../../api/coach/core/categories.ts'
 import { sx } from '../../solid/sx.ts'
 import { ob } from '../../coach.styles.ts'
-import { Switch } from '../ui.solid.ts'
+import { Switch } from '../ui.ts'
 import { sameShare, setShare } from '../coach-sees-core.ts'
 
 export default function OptionalRows() {

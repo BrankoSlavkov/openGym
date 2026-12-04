@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { componentStyles } from './Challenges.styles.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './Challenges.styles.ts'
@@ -8,10 +7,10 @@ import { createProfileView } from '../solid/create-profile-view.ts'
 import { STATS_FIELDS } from '../views/stats/stats-fields.ts'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import type { AppState } from '../lib/domain-types.ts'
-import Icon from './Icon.solid.tsx'
-import CardHead from './CardHead.solid.tsx'
-import { Medal } from './Streak.solid.tsx'
-import { PartyBanner, PARTY_MS } from './StreakParty.solid.tsx'
+import Icon from './Icon.tsx'
+import CardHead from './CardHead.tsx'
+import { Medal } from './Streak.tsx'
+import { PartyBanner, PARTY_MS } from './StreakParty.tsx'
 import { TIERS } from './streak-symbols.ts'
 import {
   monthKeyOf,
@@ -30,7 +29,7 @@ import {
   factsFor,
 } from '../lib/challenges.ts'
 import { challengeTitle, monthLabel, doneLine } from '../lib/challenge-copy.ts'
-import { ChallengeRows } from './ChallengeRows.solid.tsx'
+import { ChallengeRows } from './ChallengeRows.tsx'
 
 const NEW_MONTH_DAYS = 3
 

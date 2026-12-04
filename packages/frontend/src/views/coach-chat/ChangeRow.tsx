@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
-import { createMemo, Show, type Element as SolidElement } from 'solid-js'
+import { createMemo, Show, type Element as JSXElement } from 'solid-js'
 import type { ProfileState } from '../../store/useStore.ts'
 import { changeTitle, changeValues, changeMeaning, type ReviewChange } from '../../lib/coach.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { pcard } from '../../coach.styles.ts'
 
@@ -10,8 +9,8 @@ interface ChangeRowProps {
   c: ReviewChange
   S: ProfileState
   stale: boolean
-  badge?: SolidElement
-  children?: SolidElement
+  badge?: JSXElement
+  children?: JSXElement
 }
 
 const same = (a: { before: string; after: string } | null, b: { before: string; after: string } | null) =>

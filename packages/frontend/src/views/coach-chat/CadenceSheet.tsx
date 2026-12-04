@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 // "Automatic reviews" (Coach menu): whether the Coach looks by itself, and when.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
-import { Section, Row, SelectRow } from '../../components/ui.solid.ts'
+import { Section, Row, SelectRow } from '../../components/ui.ts'
 import { cadenceOf, setCadenceMode, setEveryWorkouts, setWeekly, type CadenceMode } from './cadence.ts'
 
 const MODES: { value: CadenceMode; label: string; subtitle?: string }[] = [

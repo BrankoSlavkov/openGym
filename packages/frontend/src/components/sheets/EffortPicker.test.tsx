@@ -7,17 +7,21 @@ import { requiredTestValue } from '../../test-required.ts'
 // workout-complete dialog on top of it. Every earlier test mocked the sheet away and called
 // onPick directly, so nothing rendered the real component. This does.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { useUI } from '../../store/useUI.ts'
-import { effortPickerSheet } from '../../sheets.tsx'
+import { effortPickerSheet } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 
 // Renders the real EffortPicker the way Modals does, and hands back the ways it can go away.
-const openPicker = (kind: Parameters<typeof effortPickerSheet>[0], value: number|null|undefined, onPick: Parameters<typeof effortPickerSheet>[2]) => {
+const openPicker = (
+  kind: Parameters<typeof effortPickerSheet>[0],
+  value: number | null | undefined,
+  onPick: Parameters<typeof effortPickerSheet>[2],
+) => {
   effortPickerSheet(kind, value, onPick)
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
@@ -41,20 +45,23 @@ const openPicker = (kind: Parameters<typeof effortPickerSheet>[0], value: number
 }
 const presetRows = (host: HTMLDivElement) =>
   [...host.querySelectorAll<HTMLElement>('.menu-item')].filter((r) => !r.classList.contains('effpick-free'))
-const buttonSaying = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const buttonSaying = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const field = (host: HTMLDivElement) => host.querySelector('input')
-const tap = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const tap = (el: HTMLElement | null | undefined) =>
+  interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
 // React tracks the input's value through the prototype setter, so a bare el.value never reaches
 // onChange. Same helper the weight-input and custom-target sheet tests use.
 const type = (host: HTMLDivElement, value: string) =>
   interact(() => {
     const el = field(host)
-    ;requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+    requiredTestValue(
+      requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+    ).call(el, value)
     requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
   })
 
-beforeEach(() => {
-})
+beforeEach(() => {})
 
 afterEach(() => {
   mounted.forEach((r) => {

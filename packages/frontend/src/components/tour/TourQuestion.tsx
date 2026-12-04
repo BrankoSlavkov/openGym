@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* "Want a 1-minute tour?" after the first setup, or "Finish the tour?" once after it was closed
    halfway. A small card in the middle; either answer is remembered (migration-plan.md, A6; was
    Question in Tour.tsx).
@@ -12,9 +11,9 @@ import { PRESETS, presetOf, applyPreset } from '../../lib/modules.ts'
 import { presetCopy } from '../../lib/modules-copy.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Tour.styles.ts'
-import Button from '../Button.solid.tsx'
-import Icon from '../Icon.solid.tsx'
-import { createCardKeys } from './create-card-keys.solid.ts'
+import Button from '../Button.tsx'
+import Icon from '../Icon.tsx'
+import { createCardKeys } from './create-card-keys.ts'
 
 export default function TourQuestion(props: { kind: 'offer' | 'resume'; at?: string | null }) {
   let card: HTMLDivElement | undefined

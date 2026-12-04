@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Data → Delete workouts only (gm-journal), in Solid (migration-plan.md, F-prep; was
 // DeleteWorkouts.tsx): a clean slate for the log without losing the plan. What goes and what stays
 // is said in plain words, a backup is offered first (and is the button you meet first), and an Undo
@@ -9,11 +8,11 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/delete-workouts.ts'
-import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { openSheet } from '../shell/open-sheet.ts'
 import { sx } from '../solid/sx.ts'
-import DateField from './DateField.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import { Button, Row, Switch } from './ui.solid.ts'
+import DateField from './DateField.tsx'
+import Icon from './Icon.tsx'
+import { Button, Row, Switch } from './ui.ts'
 import { styles } from './DeleteWorkouts.styles.ts'
 import type { Workout } from '../lib/domain-types.ts'
 
@@ -113,4 +112,4 @@ function DeleteWorkouts(props: DeleteWorkoutsOptions & { close: () => void }) {
 }
 
 export const deleteWorkoutsSheet = ({ onBackup, signedIn = false }: DeleteWorkoutsOptions) =>
-  openSolidSheet((close) => <DeleteWorkouts close={close} onBackup={onBackup} signedIn={signedIn} />)
+  openSheet((close) => <DeleteWorkouts close={close} onBackup={onBackup} signedIn={signedIn} />)

@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, Show } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { startCoachChatGpt, finishCoachChatGpt } from '../../data/coach-admin.solid.ts'
-import { Button, TextField } from '../../components/ui.solid.ts'
+import { startCoachChatGpt, finishCoachChatGpt } from '../../data/coach-admin.ts'
+import { Button, TextField } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import { message } from './coach-text.ts'

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A past workout's exercises. A combined session's entries carry a `rid`: they are grouped into
 // per-routine sections in merge order, with each section's supersets paired inside it
 // (sessionSections, which "Copy as text" reads the workout through too). A legacy single-routine
@@ -13,8 +12,8 @@ import { glyphOf } from '../../../lib/glyphs.ts'
 import { isWarmupRow } from '../../../lib/workout-model.ts'
 import { entryTimes } from '../../../lib/exercise-time.ts'
 import type { Workout, WorkoutEntry } from '../../../lib/domain-types.ts'
-import Icon from '../../Icon.solid.tsx'
-import DetailEntryRow from './DetailEntryRow.solid.tsx'
+import Icon from '../../Icon.tsx'
+import DetailEntryRow from './DetailEntryRow.tsx'
 
 function EntryUnits(props: { w: Workout; units: number[][]; times: (number | undefined)[] }) {
   const row = (i: number) => {

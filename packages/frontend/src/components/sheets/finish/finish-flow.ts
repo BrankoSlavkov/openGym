@@ -19,11 +19,11 @@ import { rebuildPrHistory } from '../../../lib/workout-date.ts'
 import { stampWorkout } from '../../../lib/sync-merge.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
 import { S, snd, update } from '../shared/store.ts'
-import { type SolidSheets as Sheets, withSolidSheets } from '../solid-sheets-lazy.ts'
+import { type SheetExports as Sheets, withSheets } from '../sheets-lazy.ts'
 import { saveWorkoutEdits } from '../edit-exit/workout-edit-exit.ts'
 
-const confirmSheet = (o: Parameters<Sheets['confirmSheet']>[0]) => withSolidSheets((m) => m.confirmSheet(o))
-const menuSheet = (o: Parameters<Sheets['menuSheet']>[0]) => withSolidSheets((m) => m.menuSheet(o))
+const confirmSheet = (o: Parameters<Sheets['confirmSheet']>[0]) => withSheets((m) => m.confirmSheet(o))
+const menuSheet = (o: Parameters<Sheets['menuSheet']>[0]) => withSheets((m) => m.menuSheet(o))
 
 export function finishWorkout() {
   if (S().active?.editingWorkoutId) {
@@ -155,5 +155,5 @@ function doFinishWorkout() {
   beep(snd(), 880, 0.15)
   beep(snd(), 1100, 0.15, 0.18)
   beep(snd(), 1320, 0.3, 0.36)
-  withSolidSheets((m) => m.finishSummarySheet({ w: shown, prs, e1prs, additions }))
+  withSheets((m) => m.finishSummarySheet({ w: shown, prs, e1prs, additions }))
 }

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -70,8 +69,8 @@ vi.mock('../components/passkeys/device-link-redeem.ts', () => ({
   }),
 }))
 
-const { default: Login } = await import('./Login.solid.tsx')
-const { LostAccessSheet } = await import('../components/LostAccess.solid.tsx')
+const { default: Login } = await import('./Login.tsx')
+const { LostAccessSheet } = await import('../components/LostAccess.tsx')
 
 beforeEach(() => {
   mocks.webauthn = true

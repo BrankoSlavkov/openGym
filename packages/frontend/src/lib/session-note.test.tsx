@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -6,10 +5,10 @@ import { requiredTestValue } from '../test-required.ts'
 // nothing in the app ever wrote it, so the only way to get one was after the fact — and that
 // path threw the text away unless you happened to tab out of the field first.
 import { beforeAll, describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type SheetHandle } from '../store/useUI.ts'
-import { workoutDetailSheet } from '../sheets.tsx'
+import { workoutDetailSheet } from '../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mounted: TestRoot[] = []
@@ -20,9 +19,7 @@ function render(open: { (): SheetHandle; (): void }) {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() =>
-    root.render(sheetNode(requiredTestValue(sheet))),
-  )
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const type = (el: HTMLTextAreaElement | null, value: string) => {
@@ -47,9 +44,8 @@ const workout = () => ({
   prs: [],
 })
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 describe('session note', () => {
   beforeEach(() => {
     useUI.setState({ sheets: [] })
@@ -57,7 +53,7 @@ describe('session note', () => {
   })
   afterEach(unmountAll)
 
-  // Written during the workout: components/sheets/SessionNotes.solid.test.tsx.
+  // Written during the workout: components/sheets/SessionNotes.test.tsx.
 
   it('is kept when the history sheet is dismissed without blurring the field', () => {
     useStore.setState((s) => ({ S: { ...s.S, workouts: [workout()] } }))

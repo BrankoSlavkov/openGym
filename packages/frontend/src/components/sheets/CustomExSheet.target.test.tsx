@@ -6,17 +6,16 @@ import { requiredTestValue } from '../../test-required.ts'
 // tap order no longer let the user correct it. The target is the primary picked first; an edit
 // keeps the old target while it is still a primary.
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { EXIDX, registerCustom } from '../../lib/exercises.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { customExSheet } from '../../sheets.tsx'
+import { customExSheet } from '../../sheets.ts'
 import type { CustomExercise } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
-
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
@@ -31,11 +30,14 @@ function renderTop() {
   interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
-function type(el: HTMLInputElement|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
-  ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
+function type(el: HTMLInputElement | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
+  requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
-const byText = (host: HTMLDivElement, sel: string, text: string) => [...host.querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent.trim() === text)
+const byText = (host: HTMLDivElement, sel: string, text: string) =>
+  [...host.querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent.trim() === text)
 const click = (host: HTMLDivElement, sel: string, text: string) => {
   const el = byText(host, sel, text)
   if (!el) throw new Error(`nothing with text "${text}"`)

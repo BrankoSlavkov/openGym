@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The "Auto" button on a timed exercise's card, in Solid (migration-plan.md, E1): only in a running
 // workout, on turns this workout's holds on (and says how it starts), off stops them.
@@ -9,7 +8,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { unmountAll } from './sheets/top-sheet.test-util.ts'
 import { drawInto } from './workout-pieces/draw.test-util.ts'
-import AutoRunRow from './AutoRunButton.solid.tsx'
+import AutoRunRow from './AutoRunButton.tsx'
 
 const mounted: TestRoot[] = []
 let stopAuto: ReturnType<typeof vi.fn<() => void>>

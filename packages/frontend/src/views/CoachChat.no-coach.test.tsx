@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Console noise on a server without a Coach (round 1.4.5, P5). The chat is routed whenever the
 // Coach module is on, and it started its status poll on mount, before it knew whether this server

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import type { Invite } from '../../generated/models/index.ts'
 import { useUI } from '../../store/useUI.ts'
-import { addAdminInvite, revokeAdminInvite } from '../../data/admin.solid.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import Icon from '../../components/Icon.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import { addAdminInvite, revokeAdminInvite } from '../../data/admin.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import Icon from '../../components/Icon.tsx'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 

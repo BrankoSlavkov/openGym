@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid password forms (#118; were in PasswordAuth.test.tsx, migration-plan.md, A5): the sign-in
 // sheet and its reset-code half, and creating a profile with a password. The API is a stand-in; what
@@ -8,8 +7,8 @@ import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../../test-mount.ts'
-import { PasswordSignInSheet } from './PasswordSignInSheet.solid.tsx'
-import { PasswordRegisterForm } from './PasswordRegisterForm.solid.tsx'
+import { PasswordSignInSheet } from './PasswordSignInSheet.tsx'
+import { PasswordRegisterForm } from './PasswordRegisterForm.tsx'
 
 const mocks = vi.hoisted(() => {
   const state = {

@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { For } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
-import { Button, TextArea, TextField } from '../../components/ui.solid.ts'
+import { Button, TextArea, TextField } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 import { headersToText, parseHeadersText } from './coach-text.ts'
 import type { CoachAdmin, FoundServer, Patch, StepSlot } from './types.ts'
-import Step from './Step.solid.tsx'
+import Step from './Step.tsx'
 
 interface EndpointStepProps extends StepSlot {
   done: boolean

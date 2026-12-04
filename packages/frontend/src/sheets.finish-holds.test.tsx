@@ -1,19 +1,95 @@
-/** @jsxImportSource @solidjs/web */
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // P2 (1.4.5 UX round): "Last time and next time" listed lifts, cardio had its own block, and a
 // plank appeared nowhere. Holds now read like the rep lines: "Front Plank: 0:45, 0:45, 0:45".
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { finishWorkout, holdsLine, workoutDetailSheet } from './sheets.tsx'
+import { finishWorkout, holdsLine, workoutDetailSheet } from './sheets.ts'
 import { EXDB } from './lib/exercises-data.ts'
 import { isHold } from './lib/exercises.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const HOLD = requiredTestValue(EXDB.find((e) => isHold(e.id) && e.bp !== 'cardio')).id
 const LIFT = requiredTestValue(EXDB.find((e) => e.bp !== 'cardio' && e.eq === 'barbell')).id
 const mounted: TestRoot[] = []
@@ -27,9 +103,25 @@ function topSheet() {
   return host
 }
 const hold = (sec: number, more = {}) => ({ sec, w: 0, done: true, ...more })
-const cfg: import('./lib/domain-types.ts').RoutineSlot = { id: HOLD, sets: 3, sec: 45, weight: 0, mode: 'time', bodyweight: true }
+const cfg: import('./lib/domain-types.ts').RoutineSlot = {
+  id: HOLD,
+  sets: 3,
+  sec: 45,
+  weight: 0,
+  mode: 'time',
+  bodyweight: true,
+}
 
-function install(entries: import('./lib/domain-types.ts').WorkoutEntry[], { routines = [], workouts = [] }: { routines?: import('./lib/domain-types.ts').Routine[]; workouts?: import('./lib/domain-types.ts').Workout[] } = {}) {
+function install(
+  entries: import('./lib/domain-types.ts').WorkoutEntry[],
+  {
+    routines = [],
+    workouts = [],
+  }: {
+    routines?: import('./lib/domain-types.ts').Routine[]
+    workouts?: import('./lib/domain-types.ts').Workout[]
+  } = {},
+) {
   const st = clone(DEF)
   Object.assign(st, { unit: 'kg', routines, workouts })
   st.active = {
@@ -47,9 +139,8 @@ function install(entries: import('./lib/domain-types.ts').WorkoutEntry[], { rout
 const block = (host: HTMLDivElement) =>
   [...host.querySelectorAll<HTMLElement>('h4')].find((h) => h.textContent === 'Last time and next time')?.parentElement
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 10, 10, 18) })
   localStorage.clear()
@@ -136,7 +227,9 @@ describe('timed holds in the finish summary', () => {
     install([{ id: HOLD, target: { ...cfg }, sets: [hold(45), hold(45)] }])
     interact(() => finishWorkout())
     const box = block(topSheet())
-    expect([...requiredTestValue(box).querySelectorAll<HTMLElement>('.item .small')].map((n) => n.textContent)).toEqual(['Today: 0:45, 0:45'])
+    expect([...requiredTestValue(box).querySelectorAll<HTMLElement>('.item .small')].map((n) => n.textContent)).toEqual(
+      ['Today: 0:45, 0:45'],
+    )
     expect(requiredTestValue(box).textContent).toContain('First time')
   })
 
@@ -150,7 +243,9 @@ describe('timed holds in the finish summary', () => {
       },
     ])
     interact(() => finishWorkout())
-    const rows = [...requiredTestValue(block(topSheet())).querySelectorAll<HTMLElement>('.item')].map((n) => requiredTestValue(n.querySelector<HTMLElement>('.small')).textContent)
+    const rows = [...requiredTestValue(block(topSheet())).querySelectorAll<HTMLElement>('.item')].map(
+      (n) => requiredTestValue(n.querySelector<HTMLElement>('.small')).textContent,
+    )
     expect(rows).toEqual(['Today: L 0:30  ·  R 0:25', 'Today: 60 kg × 5, 5  ·  60 kg × 0:20'])
   })
 

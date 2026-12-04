@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A tap on a page's own back button brings the page it goes to back where it was scrolled to, as
 // the edge swipe back (which presses that same button) and the system back already did. Its push
 // used to open the page at the top, so Stats scrolled down, then Structural balance and back,
 // started over.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import App from './App.solid.tsx'
+import App from './App.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 

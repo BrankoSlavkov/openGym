@@ -1,9 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { ruleLabel } from '../lib/streak-explain.ts'
 import { currentRule, EXCUSE_CHOICES, excuseCapOf, setExcuseCap } from '../lib/streak-rule.ts'
 import { useStore } from '../store/useStore.ts'
-import { streakRuleSheet } from './sheets/solid-sheets-lazy.ts'
-import { Row, Segmented } from './ui.solid.ts'
+import { streakRuleSheet } from './sheets/sheets-lazy.ts'
+import { Row, Segmented } from './ui.ts'
 
 /**
  * Settings → Look & Home: how many missed weeks a year a sick, travel or injured day note keeps

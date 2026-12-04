@@ -6,19 +6,19 @@ import { requiredTestValue } from '../test-required.ts'
 // id and loaded nothing at all — so both entry points are pinned here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import { starterPlanSheet } from '../sheets.tsx'
+import { starterPlanSheet } from '../sheets.ts'
 import { createComponent } from 'solid-js'
-import Home from './Home.solid.tsx'
-import Plan from './Plan.solid.tsx'
+import Home from './Home.tsx'
+import Plan from './Plan.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 // Home and Plan (both Solid) open the chooser from the lazy sheet chunk: one spy for both.
 const chooser = vi.hoisted(() => ({ fn: null as null | (() => void) }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
-  ...(await orig<typeof import('../components/sheets/solid-sheets-lazy.ts')>()),
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
+  ...(await orig<typeof import('../components/sheets/sheets-lazy.ts')>()),
   starterPlanSheet: () => chooser.fn?.(),
 }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
   goalSheet: vi.fn(),

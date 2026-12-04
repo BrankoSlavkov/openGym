@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { Show } from 'solid-js'
-import { Button } from '../../components/ui.solid.ts'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm, pill } from '../Admin.styles.ts'
 import type { CoachAdmin, StepSlot, TestResult } from './types.ts'
-import Step from './Step.solid.tsx'
+import Step from './Step.tsx'
 
 interface TestStepProps extends StepSlot {
   done: boolean

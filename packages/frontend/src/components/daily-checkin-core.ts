@@ -1,5 +1,5 @@
 // The daily-form check-in's questions (lib/daily-form.js), for the Solid check-in
-// (DailyCheckin.solid.tsx; migration-plan.md, C1; the React one went in B8).
+// (DailyCheckin.tsx; migration-plan.md, C1; the React one went in B8).
 import type { FormKey } from '../lib/daily-form.ts'
 import type { DailyFormLighter } from '../lib/domain-types.ts'
 

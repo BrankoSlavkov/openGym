@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useUI } from '../store/useUI.ts'
 import { KIND_IDS } from '../lib/machine-kinds.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
-import { machinePickerSheet } from './MachinePicker.solid.tsx'
+import { machinePickerSheet } from './MachinePicker.tsx'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []

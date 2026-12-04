@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // The sheet host (migration-plan.md, A2; was Modals.tsx): every open sheet from useUI's stack, on
 // top of the page. It gives each sheet a history entry so back closes it (modals/sheet-history.ts),
 // closes the top one on Escape, keeps Tab inside it (lib/focus-trap.ts), and pins the page behind
-// while any is open (modals/scroll-restore.ts). One sheet: modals/Sheet.solid.tsx.
+// while any is open (modals/scroll-restore.ts). One sheet: modals/Sheet.tsx.
 import { createEffect, createMemo, For, onSettled, Show } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 import { trapTab } from '../lib/focus-trap.ts'
-import Sheet from './modals/Sheet.solid.tsx'
+import Sheet from './modals/Sheet.tsx'
 import { createSheetHistory } from './modals/sheet-history.ts'
 import { pinPage } from './modals/scroll-restore.ts'
 

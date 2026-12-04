@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The intake questionnaire: the eight-screen state machine the Coach opens with, and the same
 // eight screens again as the profile editor behind `?edit=1`.
@@ -14,7 +13,7 @@
 // (coach-intake/plan-request.ts) are mocked, as coach-api.ts was.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
-import CoachIntake from './CoachIntake.solid.tsx'
+import CoachIntake from './CoachIntake.tsx'
 import { sendPlan, readDisclosure } from './coach-intake/plan-request.ts'
 import { CONSENT_VERSION } from '../lib/coach.ts'
 import { JOB_ERRORS } from '../lib/coach-errors.ts'
@@ -349,7 +348,7 @@ describe('CoachIntake — the two answers that gate the flow', () => {
     expect(eyebrow()).toBe('Schedule')
   })
 
-  // The app's own wheels (duration-wheel/HourMinuteWheel.solid.tsx), like every other time picker.
+  // The app's own wheels (duration-wheel/HourMinuteWheel.tsx), like every other time picker.
   it('the session wheels never go under ten minutes', () => {
     mount()
     walkTo('Session length')

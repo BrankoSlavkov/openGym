@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // One token's sheet (Settings → API tokens): what it may do, when it was made and used, and Revoke.
 import { createSignal } from 'solid-js'
 import type { ApiToken, TokensRevoke200 } from '../../generated/models/index.ts'
 import { useUI } from '../../store/useUI.ts'
 import { fmtAgo } from '../../lib/format.ts'
 import { endsLabel, errText, tokenLine } from '../../lib/api-tokens-core.ts'
-import { revokeToken } from '../../data/index.solid.ts'
-import { Section, Row, Button } from '../../components/ui.solid.ts'
+import { revokeToken } from '../../data/index.ts'
+import { Section, Row, Button } from '../../components/ui.ts'
 
 export default function TokenDetail(props: {
   tok: ApiToken

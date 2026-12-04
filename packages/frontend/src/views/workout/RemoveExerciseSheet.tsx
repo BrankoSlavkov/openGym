@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 // Which exercise of a superset to remove, in Solid (remove-exercise.tsx draws the React one; the flow
-// is remove-exercise-core.ts). In the lazy sheet chunk (components/sheets/solid-sheets.ts).
+// is remove-exercise-core.ts). In the lazy sheet chunk (components/sheets/sheet-exports.ts).
 import { For } from 'solid-js'
 import type { ActiveSession } from '../../lib/domain-types.ts'
 import { exOr } from '../../lib/exercises.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import { openSheet } from '../../shell/open-sheet.ts'
+import Icon from '../../components/Icon.tsx'
 
 export function RemoveExercisePick(props: {
   A: ActiveSession
@@ -44,5 +43,5 @@ export function RemoveExercisePick(props: {
 }
 
 export function removeExercisePickSheet(A: ActiveSession, unit: number[], onPick: (idx: number) => void) {
-  return openSolidSheet((close) => <RemoveExercisePick A={A} unit={unit} onPick={onPick} close={close} />)
+  return openSheet((close) => <RemoveExercisePick A={A} unit={unit} onPick={onPick} close={close} />)
 }

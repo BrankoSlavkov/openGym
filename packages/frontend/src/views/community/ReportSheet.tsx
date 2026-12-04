@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, For } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
-import { reportShared } from '../../data/community.solid.ts'
+import { reportShared } from '../../data/community.ts'
 import { REPORT_REASONS, reasonLabel, sharedError, sharedErrorFields } from '../../lib/shared-library.ts'
 import { useUI } from '../../store/useUI.ts'
-import { Button, TextArea } from '../../components/ui.solid.ts'
+import { Button, TextArea } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../Community.styles.ts'
 

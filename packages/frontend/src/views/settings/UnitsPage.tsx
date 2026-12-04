@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { isOn } from '../../lib/modules.ts'
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
@@ -8,10 +7,10 @@ import { speedUnitOf } from '../../lib/speed.ts'
 import { formulaOf, FORMULA_NAMES } from '../../lib/onerm.ts'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../../lib/weight-step.ts'
 import { dailyModeOf, settleAll } from '../../lib/weigh-ins.ts'
-import { aboutYouSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.solid.ts'
+import { aboutYouSheet } from '../../components/sheets/sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.ts'
 
 // Settings → Units.
 export default function UnitsPage() {

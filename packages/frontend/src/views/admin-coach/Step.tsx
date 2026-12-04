@@ -1,19 +1,18 @@
-/** @jsxImportSource @solidjs/web */
-import { For, type Element as SolidElement } from 'solid-js'
+import { For, type Element as JSXElement } from 'solid-js'
 import * as stylex from '@stylexjs/stylex'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as adm } from '../Admin.styles.ts'
 
 interface StepProps {
   n: number
   title: string
-  hint: SolidElement
+  hint: JSXElement
   done: boolean
   open: boolean
   forceOpen?: boolean
   stepKey: string
-  children: SolidElement
+  children: JSXElement
 }
 export default function Step(props: StepProps) {
   // `stepKey` remounts the <details> when the wizard advances, so the next step unfolds itself.

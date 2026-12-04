@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // "Export as spreadsheet (CSV)" (#647): the range picker says what the file will hold, and each
 // button downloads its own file.
@@ -9,7 +8,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 import { bodyCSV } from '../lib/export-csv.ts'
-import { csvExportSheet, loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { csvExportSheet, loadSheets } from './sheets/sheets-lazy.ts'
 import { mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const iso = (n: number) => {
@@ -43,7 +42,7 @@ const open = (S: AppState) => {
 }
 
 beforeAll(async () => {
-  await loadSolidSheets()
+  await loadSheets()
 })
 beforeEach(() => {
   open({ unit: 'kg', workouts: [wk('a', 2), wk('b', 200)], bodyweight: [{ d: iso(1), w: 80 }] })

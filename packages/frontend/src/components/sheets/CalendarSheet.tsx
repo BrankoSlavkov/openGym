@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ calendar ============================ */
 // The training calendar (migration-plan.md, B2; was CalendarSheet.tsx): a month of days with their
 // dots (calendar/calendar-model.ts), the month's totals and legend. With Motivation on and a workout
-// to count, the streak's week by week (components/StreakCalendar.solid.tsx): a
+// to count, the streak's week by week (components/StreakCalendar.tsx): a
 // mark at the end of each row, the frozen weeks washed, one tapped week explained.
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
 import { dayNoteOf } from '../../lib/day-notes.ts'
@@ -12,18 +11,18 @@ import { fmtDur, fmtVol, MONTHS_LONG, todayISO, weekKey, weekStartOf } from '../
 import { isOn } from '../../lib/modules.ts'
 import { recoveryDays } from '../../lib/recovery-sessions.ts'
 import { streakWeeks } from '../../lib/streak-explain.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import { openSheet } from '../../shell/open-sheet.ts'
 import { createDepsMemo } from '../../solid/create-deps-memo.ts'
 import { STATS_FIELDS } from '../../views/stats/stats-fields.ts'
 import { useStore } from '../../store/useStore.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 import { type DayCell, monthCells, monthHas, monthPrefix, monthTotals } from './calendar/calendar-model.ts'
-import CalendarGrid from './calendar/CalendarGrid.solid.tsx'
-import CalendarLegend from './calendar/CalendarLegend.solid.tsx'
-import DayWorkouts from './calendar/DayWorkouts.solid.tsx'
-import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
-import { StreakLegend, StreakSummary, WeekNote } from '../StreakCalendar.solid.tsx'
-import { workoutDetailSheet } from './workout-detail/WorkoutDetailSheet.solid.tsx'
+import CalendarGrid from './calendar/CalendarGrid.tsx'
+import CalendarLegend from './calendar/CalendarLegend.tsx'
+import DayWorkouts from './calendar/DayWorkouts.tsx'
+import { dayOverrideSheet } from './DayOverrideSheet.tsx'
+import { StreakLegend, StreakSummary, WeekNote } from '../StreakCalendar.tsx'
+import { workoutDetailSheet } from './workout-detail/WorkoutDetailSheet.tsx'
 
 // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
 // still August west of UTC, so a tap on the 1st in Stats opened the month before (found by the
@@ -100,7 +99,7 @@ function Calendar(props: { start?: string | null; close: () => void; help?: bool
       workoutDetailSheet(only)
       return
     }
-    openSolidSheet((c2) => (
+    openSheet((c2) => (
       <DayWorkouts
         iso={cell.iso}
         ws={list}
@@ -157,4 +156,4 @@ function Calendar(props: { start?: string | null; close: () => void; help?: bool
 
 // `help` opens the streak's how-to even after "Got it" (Stats → the streak card's link).
 export const calendarSheet = (start?: string | null, { help = false }: { help?: boolean } = {}) =>
-  openSolidSheet((close) => <Calendar start={start} close={close} help={help} />)
+  openSheet((close) => <Calendar start={start} close={close} help={help} />)

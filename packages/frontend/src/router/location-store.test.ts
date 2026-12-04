@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The router's plain parts: the memory location store tests use, adopting an entry an earlier router
 // left, and the route table. The Solid side (the router and the bridge that publishes into the store)
-// is covered by RouterBridge.solid.test.tsx.
+// is covered by RouterBridge.test.tsx.
 import { describe, expect, it } from 'vite-plus/test'
 import { matchPath } from './app-routes.ts'
 import { adoptEntry } from './app-history.ts'

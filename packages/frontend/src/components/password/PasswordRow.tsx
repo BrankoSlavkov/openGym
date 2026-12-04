@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* Settings → Account → Password, for a signed-in browser (migration-plan.md, D1; was PasswordRow in
    PasswordAuth.tsx). A first password needs a passkey ceremony right now (a session on its own could
    be a copied cookie); a change needs the current password, or the passkey when it was forgotten.
@@ -6,13 +5,13 @@
 import { createEffect, createMemo, createSignal, Show } from 'solid-js'
 import type { GetAccountPassword200 } from '../../generated/models/index.ts'
 import { webauthnOK } from '../../lib/api.ts'
-import { readPassword, type AccountScope } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import { createAgainOnceReached } from '../passkeys/create-again-once-reached.solid.ts'
+import { readPassword, type AccountScope } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import { createAgainOnceReached } from '../passkeys/create-again-once-reached.ts'
 import { notReached } from '../passkeys/passkeys-core.ts'
-import { Row } from '../ui.solid.ts'
-import { PasswordSheet } from './PasswordSheet.solid.tsx'
-import { EmailSheet } from './EmailSheet.solid.tsx'
+import { Row } from '../ui.ts'
+import { PasswordSheet } from './PasswordSheet.tsx'
+import { EmailSheet } from './EmailSheet.tsx'
 
 /** A sheet about the profile's password or e-mail: GET /api/account/password, closing, and what runs after a save. */
 export interface AccountStatusSheetProps {

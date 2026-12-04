@@ -1,13 +1,12 @@
-/** @jsxImportSource @solidjs/web */
-// The notices under the workout's header (ActiveWorkout.solid.tsx): paused (#976), editing a saved
+// The notices under the workout's header (ActiveWorkout.tsx): paused (#976), editing a saved
 // workout, logging a past one, and the note pinned at this gym.
 import { Show } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Workout.styles.ts'
-import Icon from '../../components/Icon.solid.tsx'
-import Button from '../../components/Button.solid.tsx'
-import type { WorkoutState } from './create-workout-state.solid.ts'
-import type { WorkoutActions } from './create-workout-actions.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import Button from '../../components/Button.tsx'
+import type { WorkoutState } from './create-workout-state.ts'
+import type { WorkoutActions } from './create-workout-actions.ts'
 
 export default function WorkoutNotices(props: { w: WorkoutState; act: WorkoutActions }) {
   const w = props.w

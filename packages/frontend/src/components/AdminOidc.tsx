@@ -1,15 +1,14 @@
-/** @jsxImportSource @solidjs/web */
 import { action, createOptimistic, createEffect, createSignal, createMemo, Show, For } from 'solid-js'
 // Admin → "Sign in with your identity provider": what the server was told (OIDC_*) and what it
 // found at the provider, with a button that asks again. Renders nothing on an instance without
 // OIDC. English only, like the rest of the admin dashboard.
 
-import { checkAdminOidc, getAdminOidc } from '../data/account.solid.ts'
-import { readFresh } from '../data/session.solid.ts'
+import { checkAdminOidc, getAdminOidc } from '../data/account.ts'
+import { readFresh } from '../data/session.ts'
 import type { OidcStatus } from '../generated/models/index.ts'
 import { useStore } from '../store/useStore.ts'
 import { oidcOn } from '../lib/oidc.ts'
-import { Button } from './ui.solid.ts'
+import { Button } from './ui.ts'
 import { sx } from '../solid/sx.ts'
 import { styles as adm } from '../views/Admin.styles.ts'
 

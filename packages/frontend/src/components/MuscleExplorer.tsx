@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // One explorer for the Library and every catalogue picker, in Solid (migration-plan.md, C2; the React
 // one, MuscleExplorer.tsx, went with B6; the rules are
 // muscle-explorer-model.ts). Supplying `onPick` turns a result into a selection; without it the
@@ -9,14 +8,14 @@ import type { Exercise } from '../lib/domain-types.ts'
 import type { TermMode } from '../lib/muscle-filter.ts'
 import { sx } from '../solid/sx.ts'
 import { styles } from './MuscleExplorer.styles.ts'
-import { Segmented } from './ui.solid.ts'
-import Button from './Button.solid.tsx'
-import Icon from './Icon.solid.tsx'
-import EquipShowing from './exercise-list/EquipShowing.solid.tsx'
-import BodyMap from './BodyMap.solid.tsx'
-import { createExplorer } from './muscle-explorer/create-explorer.solid.ts'
-import MuscleChips from './muscle-explorer/MuscleChips.solid.tsx'
-import ExplorerResults from './muscle-explorer/ExplorerResults.solid.tsx'
+import { Segmented } from './ui.ts'
+import Button from './Button.tsx'
+import Icon from './Icon.tsx'
+import EquipShowing from './exercise-list/EquipShowing.tsx'
+import BodyMap from './BodyMap.tsx'
+import { createExplorer } from './muscle-explorer/create-explorer.ts'
+import MuscleChips from './muscle-explorer/MuscleChips.tsx'
+import ExplorerResults from './muscle-explorer/ExplorerResults.tsx'
 
 const MATCH_OPTIONS: { value: TermMode; label: string }[] = [
   { value: 'all', label: 'All of them' },
@@ -54,7 +53,7 @@ export default function MuscleExplorer(props: {
             <Segmented value={x.match()} onChange={(v) => x.setMatch(v)} options={MATCH_OPTIONS} />
           </div>
         </Show>
-        {/* Tap muscles, get a session (components/SessionBuilder.solid.tsx), on the Library's explorer only. */}
+        {/* Tap muscles, get a session (components/SessionBuilder.tsx), on the Library's explorer only. */}
         <Show when={props.onBuild && selected()}>
           <Button
             variant="primary"

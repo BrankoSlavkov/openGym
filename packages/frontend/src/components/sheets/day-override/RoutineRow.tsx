@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // A routine in the day sheet: tap to plan it for the day. Its line is its exercise count, or the day
 // it is already pinned to; a check marks what the day has planned (migration-plan.md, B2).
 import { Show } from 'solid-js'
@@ -6,7 +5,7 @@ import type { Routine } from '../../../lib/domain-types.ts'
 import { exCount, fmtDate } from '../../../lib/format.ts'
 import { glyphOf } from '../../../lib/glyphs.ts'
 import { tappable } from '../../../solid/tappable.ts'
-import Icon from '../../Icon.solid.tsx'
+import Icon from '../../Icon.tsx'
 
 export interface RoutineRowProps {
   r: Routine

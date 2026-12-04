@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
-// The app's entry: Solid draws the shell (App.solid.tsx).
-import { render as renderSolid } from '@solidjs/web'
-import App from './App.solid.tsx'
+// The app's entry: Solid draws the shell (App.tsx).
+import { render } from '@solidjs/web'
+import App from './App.tsx'
 
 import { useStore } from './store/useStore.ts'
 import { startMediaSync } from './lib/media-sync.ts'
@@ -32,8 +31,7 @@ applyDisplay()
 // Storage left behind by features this fork removed (an openNutrition token among them).
 clearRemovedKeys()
 
-const render = () => renderSolid(() => <App />, document.getElementById('root')!)
-render()
+render(() => <App />, document.getElementById('root')!)
 
 // The photos and videos of custom exercises, in every build (the phone and the demo included):
 // uploads of what the server lacks, the local clean-up, and the plan's files kept offline.

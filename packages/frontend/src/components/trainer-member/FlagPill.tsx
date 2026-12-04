@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo } from 'solid-js'
 import type { CustomExerciseName, MemberFlag } from '../../lib/trainer-core.ts'
 import { flagText } from '../../lib/trainer-core.ts'
-import Icon from '../Icon.solid.tsx'
+import Icon from '../Icon.tsx'
 
 export function FlagPill(props: { f: MemberFlag; exNames?: CustomExerciseName[] }) {
   const x = createMemo(() => flagText(props.f, props.exNames))

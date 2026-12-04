@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 // The numbers of the set on screen in the Solid Focus view, by how the exercise is logged. A
 // per-side set has SideFields instead.
 import { createMemo, Match, Show, Switch } from 'solid-js'
-import Button from '../../components/Button.solid.tsx'
+import Button from '../../components/Button.tsx'
 import { cardioCol, clampIncline, clampLevel, INCLINE_MAX, INCLINE_STEP, LEVEL_MAX } from '../../lib/incline.ts'
 import { fromSpeed, speedUnitOf, toSpeed } from '../../lib/speed.ts'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
-import type { Focus } from './create-focus.solid.ts'
-import FocusStepper from './FocusStepper.solid.tsx'
-import LoadStepper from './LoadStepper.solid.tsx'
-import RepsStepper from './RepsStepper.solid.tsx'
+import type { Focus } from './create-focus.ts'
+import FocusStepper from './FocusStepper.tsx'
+import LoadStepper from './LoadStepper.tsx'
+import RepsStepper from './RepsStepper.tsx'
 
 function CardioFields(props: { f: Focus }) {
   const f = props.f

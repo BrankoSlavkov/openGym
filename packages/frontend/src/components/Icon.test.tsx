@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid Icon: Lucide under the app's icon names, with the app's sizing and attributes, and
 // openGym's own drawing where Lucide has no counterpart.
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal } from 'solid-js'
-import Icon, { ICON_NAMES } from './Icon.solid.tsx'
-import { CUSTOM_ICONS, LUCIDE_ICONS } from './icon-lucide.solid.ts'
+import Icon, { ICON_NAMES } from './Icon.tsx'
+import { CUSTOM_ICONS, LUCIDE_ICONS } from './icon-lucide.ts'
 import { ICON_NAMES as PLAIN_ICON_NAMES } from './icon-names.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 

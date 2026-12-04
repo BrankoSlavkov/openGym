@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 /* ============================ weight unit ============================ */
 // An exercise's own weight unit (#657, lib/ex-unit.ts): lb dumbbells next to kg plates. Per
 // exercise, not per plan, so it writes straight to S.exUnit like the plate loading below it.
@@ -7,7 +6,7 @@
 import { createMemo } from 'solid-js'
 import { useStore, type ProfileState } from '../../../store/useStore.ts'
 import { exUnitPin, withExUnit, profileUnit } from '../../../lib/ex-unit.ts'
-import { SelectRow } from '../../ui/select.solid.tsx'
+import { SelectRow } from '../../ui/select.tsx'
 import { type Ex, S, update } from '../shared/store.ts'
 
 export default function ExUnitRow(props: {

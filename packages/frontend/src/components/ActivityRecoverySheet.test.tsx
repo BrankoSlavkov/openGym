@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
@@ -7,7 +6,7 @@ import { activitiesOf, withActivity } from '../lib/activities.ts'
 import { recoverySessionsOf } from '../lib/recovery-sessions.ts'
 import { interact, type TestRoot } from '../test-mount.ts'
 import { requiredTestValue } from '../test-required.ts'
-import { activitySheet, loadSolidSheets, recoverySheet } from './sheets/solid-sheets-lazy.ts'
+import { activitySheet, loadSheets, recoverySheet } from './sheets/sheets-lazy.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
@@ -21,7 +20,7 @@ const render = () => {
 }
 const click = (host: ParentNode, text: string) => interact(() => requiredTestValue(buttonIn(host, text)).click())
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   useUI.setState({ sheets: [], toastMsg: '' })

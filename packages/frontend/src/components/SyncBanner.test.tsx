@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 /* The connection indicator (Solid): every way the app can be without its server gets a line that stays
    while the condition lasts — offline, an error with its HTTP code, a server that refuses this
@@ -15,12 +14,12 @@ vi.mock('../store/useUI.ts', async () => (await import('./sync-banner.test-util.
 vi.mock('../lib/nav.ts', async () => (await import('./sync-banner.test-util.ts')).navModule())
 vi.mock('../lib/demo.ts', async () => (await import('./sync-banner.test-util.ts')).demoModule())
 vi.mock('../lib/api.ts', async () => (await import('./sync-banner.test-util.ts')).apiModule())
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
+vi.mock('../sheets.ts', () => ({ askAddDeviceData: vi.fn() }))
 
 import { requiredTestValue } from '../test-required.ts'
-import SyncBanner from './SyncBanner.solid.tsx'
+import SyncBanner from './SyncBanner.tsx'
 import { connectionView, PENDING_GRACE_MS } from './connection-core.ts'
-import { createConnectionTrouble } from './create-connection.solid.ts'
+import { createConnectionTrouble } from './create-connection.ts'
 import { signInAgain } from './account/server-leave.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'

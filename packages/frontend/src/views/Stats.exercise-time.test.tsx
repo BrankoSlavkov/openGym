@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Time per exercise on Stats: each exercise's average time a session, from its ticks
@@ -6,12 +5,12 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({ history: vi.fn<(id: string) => void>() }))
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+vi.mock('../components/sheets/sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   exerciseHistorySheet: mocks.history,
 }))
 
-import ExerciseTimeCard from './stats/ExerciseTimeCard.solid.tsx'
+import ExerciseTimeCard from './stats/ExerciseTimeCard.tsx'
 import type { ProfileState } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 

@@ -1,17 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 // The sheets behind the chat's chips and menu. The routine to improve and the history show the profile
-// as it was when they were opened; the settings ones follow it. The menu is CoachMenu.solid.tsx.
+// as it was when they were opened; the settings ones follow it. The menu is CoachMenu.tsx.
 import * as stylex from '@stylexjs/stylex'
 import { useStore } from '../../store/useStore.ts'
-import { openCoachSheet } from '../../components/coach/coach-sheet.solid.tsx'
-import AiConsentSection from '../../components/AiConsentSection.solid.tsx'
-import CoachSeesSection from '../../components/CoachSees.solid.tsx'
+import { openCoachSheet } from '../../components/coach/coach-sheet.tsx'
+import AiConsentSection from '../../components/AiConsentSection.tsx'
+import CoachSeesSection from '../../components/CoachSees.tsx'
 import { styles as cc } from '../CoachChat.styles.ts'
-import CadenceSheet from './CadenceSheet.solid.tsx'
-import CohortSheet from './CohortSheet.solid.tsx'
-import type { CoachChatActions } from './create-coach-chat.solid.ts'
-import HistorySheet from './HistorySheet.solid.tsx'
-import RoutinePicker from './RoutinePicker.solid.tsx'
+import CadenceSheet from './CadenceSheet.tsx'
+import CohortSheet from './CohortSheet.tsx'
+import type { CoachChatActions } from './create-coach-chat.ts'
+import HistorySheet from './HistorySheet.tsx'
+import RoutinePicker from './RoutinePicker.tsx'
 
 export const pickRoutine = (chat: CoachChatActions) => {
   const routines = useStore.getState().S.routines || []

@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 import { createSignal, onSettled, Show } from 'solid-js'
 import { readCode, type CodeMade, type GymRef } from '../trainer-types.ts'
 import { useUI } from '../../store/useUI.ts'
 import { trainerError } from '../../lib/trainer-core.ts'
-import { makeGymCode } from '../../data/trainer.solid.ts'
-import { Button } from '../ui.solid.ts'
-import { CodeCard } from './CodeCard.solid.tsx'
+import { makeGymCode } from '../../data/trainer.ts'
+import { Button } from '../ui.ts'
+import { CodeCard } from './CodeCard.tsx'
 
 /** The gym's join code (gym leads): members join the gym, no trainer involved. */
 export function GymCodeSheet(props: { gym: GymRef; close: () => void }) {

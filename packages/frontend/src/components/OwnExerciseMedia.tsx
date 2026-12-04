@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -6,9 +5,9 @@ import { clearExMedia, serverTakesExMedia, setExMedia, setExMediaShow } from '..
 import { isCustomEx } from '../lib/exercises.ts'
 import { ownMediaOf } from './media-core.ts'
 import { takeMediaFile } from './media-picker-core.ts'
-import { createMediaPicker } from './create-media-picker.solid.ts'
-import { CustomThumb } from './CustomThumb.solid.tsx'
-import { Button, Row, Segmented } from './ui.solid.ts'
+import { createMediaPicker } from './create-media-picker.ts'
+import { CustomThumb } from './CustomThumb.tsx'
+import { Button, Row, Segmented } from './ui.ts'
 
 export default function OwnExerciseMedia(props: { ex: { id: string; missing?: boolean; custom?: boolean } }) {
   const entries = useStore.select((s) => s.S.exMedia)

@@ -20,12 +20,11 @@ const hex = (h: string) => {
   h = h.replace('#', '')
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
 }
-const parse = (v: string|undefined) =>
+const parse = (v: string | undefined) =>
   requiredTestValue(v).startsWith('#')
     ? { rgb: hex(requiredTestValue(v)), a: 1 }
     : ((p: number[]) => ({ rgb: p.slice(0, 3), a: p[3] }))(
-        requiredTestValue(requiredTestValue(v)
-          .match(/rgba\(([^)]+)\)/))[1]
+        requiredTestValue(requiredTestValue(v).match(/rgba\(([^)]+)\)/))[1]
           .split(',')
           .map(Number),
       )
@@ -41,12 +40,16 @@ const ratio = (a: number[], b: number[]) => {
     y = lum(b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
-const over = ({ rgb, a }: { rgb: number[]; a: number }, bg: number[]) => rgb.map((c: number, i: number) => c * a + bg[i] * (1 - a))
-const on = (ink: string|undefined, bg: number[]) => ratio(over(parse(ink), bg), bg)
+const over = ({ rgb, a }: { rgb: number[]; a: number }, bg: number[]) =>
+  rgb.map((c: number, i: number) => c * a + bg[i] * (1 - a))
+const on = (ink: string | undefined, bg: number[]) => ratio(over(parse(ink), bg), bg)
 
 const dark = rule(':root'),
   light = rule(':root[data-theme="light"]')
-const grounds = (decls: string) => [hex(requiredTestValue(token(decls, '--bg'))), hex(requiredTestValue(token(decls, '--surface')))]
+const grounds = (decls: string) => [
+  hex(requiredTestValue(token(decls, '--bg'))),
+  hex(requiredTestValue(token(decls, '--surface'))),
+]
 
 describe('design review 1.4.5: text inks', () => {
   it('secondary text reads at 4.5:1 in both themes', () => {
@@ -120,7 +123,7 @@ describe('1.4.5 features pass', () => {
   it('no separate insights stylesheet any more', async () => {
     const { existsSync } = await import('node:fs')
     expect(existsSync(resolve(process.cwd(), 'src/insights.css'))).toBe(false)
-    expect(readFileSync(resolve(process.cwd(), 'src/main.solid.tsx'), 'utf8')).not.toMatch(/insights\.css/)
+    expect(readFileSync(resolve(process.cwd(), 'src/main.tsx'), 'utf8')).not.toMatch(/insights\.css/)
   })
   it('set trends, weekly sets and levels colour text with the inks, never the bare system colours', () => {
     expect(rule('.settrend.up')).toMatch(/var\(--green-ink\)/)
@@ -144,7 +147,9 @@ describe('1.4.5 features pass', () => {
     // In rem since 1.4.5 (it follows Settings → Text size): 16 CSS px a rem at the default size.
     const fs = chip.match(/font-size:(?:var\(--fs-caption2\)|([\d.]+)(px|rem))/)
     expect(fs).toBeTruthy()
-    expect(requiredTestValue(fs)[1] ? Number(requiredTestValue(fs)[1]) * (requiredTestValue(fs)[2] === 'rem' ? 16 : 1) : 11).toBeGreaterThanOrEqual(11)
+    expect(
+      requiredTestValue(fs)[1] ? Number(requiredTestValue(fs)[1]) * (requiredTestValue(fs)[2] === 'rem' ? 16 : 1) : 11,
+    ).toBeGreaterThanOrEqual(11)
   })
   it('rows divide between themselves, not above the first (no :first-of-type that never matched)', () => {
     expect(css).not.toMatch(/\.(wsets|slevel)-row:first-of-type/)
@@ -247,7 +252,7 @@ describe('Card dismiss pass', () => {
   // Every tappable() element: its file, line, tag name and inner JSX.
   const tappables = files.flatMap((file) => {
     const s = readFileSync(file, 'utf8'),
-      out: Array<{ at: string; tag: string; inner: string; }> = []
+      out: Array<{ at: string; tag: string; inner: string }> = []
     for (const m of s.matchAll(/\{\.\.\.tappable\(/g)) {
       let k = m.index,
         depth = 0
@@ -289,25 +294,25 @@ describe('Card dismiss pass', () => {
   })
   it('the cards and rows that hold a control use the stretched primary', () => {
     const src = (f: string) => readFileSync(resolve(SRC, f), 'utf8')
-    expect(src('components/Recap.solid.tsx')).toMatch(
+    expect(src('components/Recap.tsx')).toMatch(
       /class="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\(\)\)/,
     )
-    expect(src('views/home/StreakCard.solid.tsx')).toMatch(/class="card tap-host streak-card"/)
+    expect(src('views/home/StreakCard.tsx')).toMatch(/class="card tap-host streak-card"/)
     for (const f of [
-      'views/routine-edit/RoutineExerciseRow.solid.tsx',
-      'views/library/LibraryRow.solid.tsx',
-      'components/muscle-explorer/ExplorerRow.solid.tsx',
-      'components/sheets/picker/PickRow.solid.tsx',
+      'views/routine-edit/RoutineExerciseRow.tsx',
+      'views/library/LibraryRow.tsx',
+      'components/muscle-explorer/ExplorerRow.tsx',
+      'components/sheets/picker/PickRow.tsx',
     ])
       expect(src(f), f).toMatch(/class="grow item-open tap-main"/)
-    expect(src('components/CardHead.solid.tsx')).toMatch(/class="card-head-main tap-main"/)
+    expect(src('components/CardHead.tsx')).toMatch(/class="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
     for (const f of [
-      'components/Recap.solid.tsx',
-      'components/WeeklySets.solid.tsx',
-      'views/library/LibraryRow.solid.tsx',
-      'components/sheets/picker/PickRow.solid.tsx',
-      'components/muscle-explorer/ExplorerRow.solid.tsx',
+      'components/Recap.tsx',
+      'components/WeeklySets.tsx',
+      'views/library/LibraryRow.tsx',
+      'components/sheets/picker/PickRow.tsx',
+      'components/muscle-explorer/ExplorerRow.tsx',
     ])
       expect(src(f), f).not.toMatch(/stopPropagation/)
   })
@@ -330,12 +335,10 @@ describe('Card dismiss pass', () => {
   it('the card × is a 44 px target or more, reaching into its corner', () => {
     const size = Number(requiredTestValue(rule('.card-head>.iconbtn').match(/width:(\d+)px/))[1])
     const hit = rule('.card-head>.iconbtn::before')
-    const [b] = requiredTestValue(hit
-      .match(/inset-block:-(\d+)px/))
+    const [b] = requiredTestValue(hit.match(/inset-block:-(\d+)px/))
       .slice(1)
       .map(Number)
-    const [s, e] = requiredTestValue(hit
-      .match(/inset-inline:-(\d+)px -(\d+)px/))
+    const [s, e] = requiredTestValue(hit.match(/inset-inline:-(\d+)px -(\d+)px/))
       .slice(1)
       .map(Number)
     expect(size + 2 * b).toBeGreaterThanOrEqual(44)

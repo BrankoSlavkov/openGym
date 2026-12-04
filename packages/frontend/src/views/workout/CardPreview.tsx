@@ -1,5 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-// The card a swipe slides in (WorkoutCards.solid.tsx): what the card itself will show, with its
+// The card a swipe slides in (WorkoutCards.tsx): what the card itself will show, with its
 // own wiring (no hold to start in the editor, the progression line in a session, a superset's
 // Unpair, a lone exercise's "Make superset"), so nothing moves as it lands. It is drawn inert.
 // It reads the session itself: SwipeCards calls it once per direction.
@@ -7,9 +6,9 @@ import { Show, createMemo } from 'solid-js'
 import { stepUnitIndex } from '../../lib/supersetFlow.ts'
 import type { SwipeDirection } from '../../components/swipe-cards-core.ts'
 import type { BlockCallbacks } from '../workout-block-types.ts'
-import ExerciseBlock from './ExerciseBlock.solid.tsx'
-import SupersetCard from './SupersetCard.solid.tsx'
-import type { WorkoutState } from './create-workout-state.solid.ts'
+import ExerciseBlock from './ExerciseBlock.tsx'
+import SupersetCard from './SupersetCard.tsx'
+import type { WorkoutState } from './create-workout-state.ts'
 import { supersetTitle } from './workout-screen-core.ts'
 
 export default function CardPreview(props: {

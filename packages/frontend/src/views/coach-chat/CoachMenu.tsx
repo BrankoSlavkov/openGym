@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The Coach's menu sheet (the header's More button).
 import * as stylex from '@stylexjs/stylex'
 import { For, untrack } from 'solid-js'
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { closeThenNav } from '../../lib/nav.ts'
-import { openCoachSheet } from '../../components/coach/coach-sheet.solid.tsx'
-import { Row } from '../../components/ui.solid.ts'
+import { openCoachSheet } from '../../components/coach/coach-sheet.tsx'
+import { Row } from '../../components/ui.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { menuRows } from './coach-menu-rows.ts'
-import type { CoachChatActions } from './create-coach-chat.solid.ts'
+import type { CoachChatActions } from './create-coach-chat.ts'
 
 /** What the menu shows: the thread's state when it was opened. */
 export interface CoachMenuProps {

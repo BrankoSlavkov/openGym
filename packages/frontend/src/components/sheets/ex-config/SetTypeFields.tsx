@@ -1,14 +1,13 @@
-/** @jsxImportSource @solidjs/web */
 // The planned intensifier on the exercise config sheet (migration-plan.md, B7): a drop-set, a
 // rest-pause or a cluster, with its own numbers and a line saying what every set becomes. Not
 // offered on a pyramid, which already shapes every set.
 import { createMemo, Match, Show, Switch } from 'solid-js'
 import type { Intensifier } from '../../../lib/domain-types.ts'
-import Stepper from '../../Stepper.solid.tsx'
-import Segmented from '../../ui/Segmented.solid.tsx'
-import { SelectRow } from '../../ui/select.solid.tsx'
+import Stepper from '../../Stepper.tsx'
+import Segmented from '../../ui/Segmented.tsx'
+import { SelectRow } from '../../ui/select.tsx'
 import { intensifierFor, patchIntensifier } from './config-draft.ts'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 type Kind = Intensifier['type']
 type Of<T extends Kind> = Extract<Intensifier, { type: T }>

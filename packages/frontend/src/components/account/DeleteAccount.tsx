@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // Settings → Account → "Delete my account" (migration-plan.md, D1; was DeleteAccount.tsx). The server
 // removes the profile and everything in it (POST /api/account/delete, the same clean-up as the admin's
 // delete); the store then leaves this device where a sign-out does (useStore deleteAccount). Two
@@ -11,14 +10,14 @@ import { createSignal, onSettled, Show } from 'solid-js'
 import type { PasskeyList } from '../../generated/models/index.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { readPasskeys, type AccountScope, type OwnerProofBody } from '../../data/account-auth.solid.ts'
-import { openAccountSheet } from '../account-sheet.solid.tsx'
-import Button from '../Button.solid.tsx'
-import { Row } from '../ui.solid.ts'
-import { ProveOwner } from '../password/ProveOwner.solid.tsx'
+import { readPasskeys, type AccountScope, type OwnerProofBody } from '../../data/account-auth.ts'
+import { openAccountSheet } from '../account-sheet.tsx'
+import Button from '../Button.tsx'
+import { Row } from '../ui.ts'
+import { ProveOwner } from '../password/ProveOwner.tsx'
 import { errStyle } from '../password/password-fields.ts'
 import { deleteAccountError } from './delete-account-core.ts'
-import { DeleteNameStep } from './DeleteNameStep.solid.tsx'
+import { DeleteNameStep } from './DeleteNameStep.tsx'
 
 /** The row's props: the backup exports Data & backup offers, and what runs once the account is gone. */
 export interface DeleteAccountRowProps {

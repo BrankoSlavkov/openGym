@@ -5,14 +5,14 @@ import { requiredTestValue } from '../../test-required.ts'
 // per-body-part chips no longer clear the equipment selection; the eqOn fallback only drops it
 // for the current view when the new body part has nothing under that equipment.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { loadSheets } from './sheets-lazy.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { exercisePicker } from '../../sheets.tsx'
+import { exercisePicker } from '../../sheets.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 
@@ -28,7 +28,8 @@ function renderTop() {
 
 // The two chip strips render in order: body parts first, then equipment. Grab a chip by its
 // visible label out of the whole picker.
-const chipByText = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
+const chipByText = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
 const isOn = (el: { className: string }) => el.className.split(/\s+/).includes('on')
 
 beforeEach(() => {

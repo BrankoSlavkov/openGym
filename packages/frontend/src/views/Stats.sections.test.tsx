@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
 // Stats in four parts with a sticky index (redesign 1.4.5, P5): one page, each part with its

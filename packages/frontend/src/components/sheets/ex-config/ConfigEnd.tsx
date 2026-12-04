@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
 // The end of the exercise config sheet (migration-plan.md, B7): the note, Save, and what else can be
 // done with the slot: edit your own exercise, replace it (#110) or remove it from the routine.
 import { Show } from 'solid-js'
-import Button from '../../Button.solid.tsx'
-import { customExSheet } from '../CustomExSheet.solid.tsx'
+import Button from '../../Button.tsx'
+import { customExSheet } from '../CustomExSheet.tsx'
 import { ownEx } from '../shared/store.ts'
-import type { ExConfigModel } from './create-ex-config.solid.ts'
+import type { ExConfigModel } from './create-ex-config.ts'
 
 /** A button that closes the sheet first. */
 function Then(props: { icon?: string; variant?: string; label: string; close: () => void; run: () => void }) {

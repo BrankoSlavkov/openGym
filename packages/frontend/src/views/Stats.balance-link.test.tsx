@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The way into Structural balance from Stats (the screen itself: StructuralBalance.solid.test.tsx).
+// The way into Structural balance from Stats (the screen itself: StructuralBalance.test.tsx).
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { requiredTestValue } from '../test-required.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

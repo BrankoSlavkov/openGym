@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
-import Icon from '../../components/Icon.solid.tsx'
-import { Button } from '../../components/ui.solid.ts'
+import Icon from '../../components/Icon.tsx'
+import { Button } from '../../components/ui.ts'
 import { sx } from '../../solid/sx.ts'
 import { hero } from './CoachHero.styles.ts'
 import type { Patch } from './types.ts'

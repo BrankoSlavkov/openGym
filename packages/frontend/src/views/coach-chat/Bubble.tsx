@@ -1,11 +1,10 @@
-/** @jsxImportSource @solidjs/web */
-import { Show, type Element as SolidElement } from 'solid-js'
+import { Show, type Element as JSXElement } from 'solid-js'
 import { fmtChatTimestamp } from '../../lib/format.ts'
 import { sx } from '../../solid/sx.ts'
 import { bubble } from '../../coach.styles.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 
-export default function Bubble(props: { role: string; kind?: string; at?: number; children: SolidElement }) {
+export default function Bubble(props: { role: string; kind?: string; at?: number; children: JSXElement }) {
   const user = () => props.role === 'user'
   return (
     <div {...sx(null, cc.msg, user() ? cc.msgUser : cc.msgCoach)}>

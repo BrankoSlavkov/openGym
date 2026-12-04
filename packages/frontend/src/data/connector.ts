@@ -1,10 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 // The MCP connector's sign-in (api/oauth.js, docs/MCP_REMOTE.md): the request an assistant sent the
 // browser here with, and the answer to it (migration-plan.md, C5). The generated client has no
 // parameters for these routes, so they go through the same mutator with the id in the address.
 import type { TokenScopes } from '../generated/models/index.ts'
 import { apiClient } from '../lib/api-client.ts'
-import { dataAction, dataQuery } from './session.solid.ts'
+import { dataAction, dataQuery } from './session.ts'
 
 export interface ConnectorRequest {
   client: string

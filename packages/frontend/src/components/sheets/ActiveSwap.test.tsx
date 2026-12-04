@@ -1,8 +1,8 @@
 import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './solid-sheets-lazy.ts'
-import { swapActiveWorkoutExercise } from '../../sheets.tsx'
+import { loadSheets } from './sheets-lazy.ts'
+import { swapActiveWorkoutExercise } from '../../sheets.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -11,9 +11,86 @@ import { interact, type TestRoot } from '../../test-mount.ts'
 import { buttonIn, mountAnySheet } from './top-sheet.test-util.ts'
 import { fillConfig, pickInPicker, tap } from '../../views/sheet-flow.test-util.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
-const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
+const clone = (
+  value: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(value))
 // Loaded exercises, so the config sheet has a weight field to fill.
 const BAR = EXDB.filter((e) => e.eq === 'barbell' && e.bp === 'chest').slice(0, 3)
 const ids = BAR.map((exercise) => exercise.id)
@@ -44,7 +121,11 @@ function installActive() {
   useStore.setState({ S, user: null })
 }
 
-function submitSwap(index: number, exercise: CatalogueExercise, config: { mode: string; sets: number; reps: number; weight: number; note?: string }) {
+function submitSwap(
+  index: number,
+  exercise: CatalogueExercise,
+  config: { mode: string; sets: number; reps: number; weight: number; note?: string },
+) {
   swapActiveWorkoutExercise(index)
   pickInPicker(renderTop(), exercise)
   fillConfig(renderTop(), config, 'Use in this workout')
@@ -77,7 +158,13 @@ describe('active exercise swap sheet flow', () => {
     expect(useUI.getState().work).toBeNull()
     expect(callback).not.toHaveBeenCalled()
     expect(requiredTestValue(active).entries.map((value) => value.id)).toEqual([ids[0], ids[2], ids[1]])
-    expect(requiredTestValue(active).entries[1].target).toMatchObject({ mode: 'reps', sets: 2, reps: 8, weight: 30, note: 'New target' })
+    expect(requiredTestValue(active).entries[1].target).toMatchObject({
+      mode: 'reps',
+      sets: 2,
+      reps: 8,
+      weight: 30,
+      note: 'New target',
+    })
     expect(requiredTestValue(active).entries[0].sets).toEqual([{ w: 40, r: 5, done: false }])
     expect(requiredTestValue(active).entries[2].sets).toEqual([{ w: 40, r: 5, done: false }])
     expect(requiredTestValue(active).cur).toBe(1)
@@ -105,7 +192,12 @@ describe('a rest running through a swap', () => {
     useUI.getState().startRest(90, 1, { forSet: 0 })
     submitSwap(0, BAR[2], { mode: 'reps', sets: 1, reps: 8, weight: 30 })
     tap(renderTop(), 'Continue')
-    expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual([ids[0], ids[2], ids[1], ids[2]])
+    expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual([
+      ids[0],
+      ids[2],
+      ids[1],
+      ids[2],
+    ])
     const rest = useUI.getState().timer
     expect(rest).not.toBeNull()
     expect(requiredTestValue(rest).forIdx).toBe(2)
@@ -116,7 +208,7 @@ describe('a rest running through a swap', () => {
 // A slot of a routine kept out of progression (rehab, deload) stays out when it is swapped,
 // whether the replacement takes its place or, beside logged sets, goes in after it.
 describe('swapping an exercise kept out of progression', () => {
-  const install = (done: boolean|undefined) => {
+  const install = (done: boolean | undefined) => {
     const S = clone(DEF)
     S.routines = [{ id: 'rehab', name: 'Rehab', excludeFromProgression: true, ex: [] }]
     S.active = {

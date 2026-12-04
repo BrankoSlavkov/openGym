@@ -1,7 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 // The exercise library, in Solid (migration-plan.md, C2; was Library.tsx): the catalogue and your own
 // exercises, searched and filtered, a page at a time. The state and the list are
-// library/create-library.solid.ts; the rows are kept across keystrokes by a keyed <For>.
+// library/create-library.ts; the rows are kept across keystrokes by a keyed <For>.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { EXDB } from '../lib/exercises.ts'
@@ -10,20 +9,20 @@ import { isOn } from '../lib/modules.ts'
 import { nav } from '../lib/nav.ts'
 import type { Exercise } from '../lib/domain-types.ts'
 import { tappable } from '../solid/tappable.ts'
-import ShowMore from '../components/exercise-list/ShowMore.solid.tsx'
-import Icon from '../components/Icon.solid.tsx'
-import Button from '../components/Button.solid.tsx'
-import GymHiddenLine from '../components/GymHiddenLine.solid.tsx'
-import ExerciseSearch from '../components/exercise-list/ExerciseSearch.solid.tsx'
-import EquipShowing from '../components/exercise-list/EquipShowing.solid.tsx'
-import { customExSheet, exerciseDetailSheet, laddersSheet } from '../components/sheets/solid-sheets-lazy.ts'
-import { createLibrary } from './library/create-library.solid.ts'
-import LibraryChips from './library/LibraryChips.solid.tsx'
-import LibraryRow from './library/LibraryRow.solid.tsx'
+import ShowMore from '../components/exercise-list/ShowMore.tsx'
+import Icon from '../components/Icon.tsx'
+import Button from '../components/Button.tsx'
+import GymHiddenLine from '../components/GymHiddenLine.tsx'
+import ExerciseSearch from '../components/exercise-list/ExerciseSearch.tsx'
+import EquipShowing from '../components/exercise-list/EquipShowing.tsx'
+import { customExSheet, exerciseDetailSheet, laddersSheet } from '../components/sheets/sheets-lazy.ts'
+import { createLibrary } from './library/create-library.ts'
+import LibraryChips from './library/LibraryChips.tsx'
+import LibraryRow from './library/LibraryRow.tsx'
 
 export default function Library() {
   const lib = createLibrary()
-  // The server's community library (views/Community.solid.tsx), where it has one.
+  // The server's community library (views/Community.tsx), where it has one.
   const community = useStore.select((s) => libraryOn(s.config, s.user) && isOn(s.S, 'community'))
   const cards = useStore.select((s) => s.S.exerciseView === 'cards')
   // Your own exercises, counted the way the list shows them (allExercises puts every custom entry in

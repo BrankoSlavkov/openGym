@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -6,9 +5,9 @@ import { exerciseNameFor } from '../lib/exercise-name.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { cleanUrl, mediaOf } from '../lib/media-refs.ts'
 import { mediaClass, type CustomMediaProps } from './custom-media-core.ts'
-import { LinkCard } from './LinkCard.solid.tsx'
-import { MediaView } from './MediaView.solid.tsx'
-import Icon from './Icon.solid.tsx'
+import { LinkCard } from './LinkCard.tsx'
+import { MediaView } from './MediaView.tsx'
+import Icon from './Icon.tsx'
 
 export default function CustomMedia(props: CustomMediaProps) {
   const gifSize = useStore.select((s) => s.S.gifSize)

@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, For, Show } from 'solid-js'
 import type { ProfileState } from '../../store/useStore.ts'
 import { fmtDate } from '../../lib/format.ts'
 import { sessionInsights } from '../../lib/coach-insights.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
 import { COACH_FIELDS } from '../../components/coach/coach-fields.ts'
-import Icon from '../../components/Icon.solid.tsx'
+import Icon from '../../components/Icon.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as cc } from '../CoachChat.styles.ts'
 import { DEBRIEF_LISTS, debriefScore, scoreWord, type DebriefData } from './debrief-list.ts'
 import { debriefWorkoutOf } from './proposal-data.ts'
-import DebriefFigures from './DebriefFigures.solid.tsx'
+import DebriefFigures from './DebriefFigures.tsx'
 
 export default function DebriefBody(props: { p: DebriefData; S: ProfileState }) {
   const S = createProfileView(() => props.S, COACH_FIELDS.insights)

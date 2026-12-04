@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // The app's toast on Sonner (solid-sonner; migration-plan.md, S8). The UI store stays the one source
 // of truth: `useUI.getState().toast(msg, { action, onAction })` everywhere, its timer, its
 // pause/resume and its Undo, so every caller and the store's tests are unchanged. This component

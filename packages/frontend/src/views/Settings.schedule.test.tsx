@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
@@ -6,7 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
 // Fixed Week clears the pass after confirming and keeps the rotation, and Rotation
 // either starts a pass from the saved sequence or sends you to Plan.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import PlanPage from './settings/PlanPage.solid.tsx'
+import PlanPage from './settings/PlanPage.tsx'
 import { setSettingsProfile } from './settings/profile-fixture.test-util.ts'
 import { useStore } from '../store/useStore.ts'
 

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The Solid swipe between exercises: where it may start, when it locks, and what it leaves alone.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'

@@ -1,12 +1,11 @@
-/** @jsxImportSource @solidjs/web */
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import type { Exercise } from '../lib/domain-types.ts'
 import { exerciseAliases, normalizeAliases, shownNameOf } from '../lib/exercise-aliases.ts'
 import { exerciseOwnName, exerciseOwnNameClass } from '../lib/exercise-name.ts'
 import { isCustomEx } from '../lib/exercises.ts'
 import { useStore } from '../store/useStore.ts'
-import { ExerciseAliasesField, ExerciseAliasesLink } from './ExerciseAliasesField.solid.tsx'
-import Button from './Button.solid.tsx'
+import { ExerciseAliasesField, ExerciseAliasesLink } from './ExerciseAliasesField.tsx'
+import Button from './Button.tsx'
 
 export default function ExerciseAliasesEditor(props: { ex: Exercise }) {
   const custom = useStore.select((s) => s.S.customEx)

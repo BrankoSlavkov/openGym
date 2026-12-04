@@ -1,8 +1,7 @@
-/** @jsxImportSource @solidjs/web */
 import * as api from '../generated/fetch.ts'
 import type { AdminListSharedParams, EditSharedBody, ListSharedParams } from '../generated/models/index.ts'
 import { apiBlob } from '../lib/api.ts'
-import { dataAction, dataQuery } from './session.solid.ts'
+import { dataAction, dataQuery } from './session.ts'
 
 export const listShared = dataQuery('/api/shared', (signal, params: ListSharedParams = {}) => {
   const { sort = 'new', q, ...filters } = params

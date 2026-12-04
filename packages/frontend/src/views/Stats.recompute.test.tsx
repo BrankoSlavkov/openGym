@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Stats walks the whole history (migration-plan.md, D5b): an edit of something a card does not read
 // leaves its figures, and its elements, alone; an edit of something it reads does not.

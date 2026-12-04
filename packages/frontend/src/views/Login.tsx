@@ -1,6 +1,5 @@
-/** @jsxImportSource @solidjs/web */
 // The sign-in screen, in Solid (migration-plan.md, A5; was Login.tsx). Shown to whoever is signed out,
-// drawn lazily by App.solid.tsx so its icons stay out of the first load. Three forms: the demo build
+// drawn lazily by App.tsx so its icons stay out of the first load. Three forms: the demo build
 // (only the local guest profile), an instance that signs everyone in with its identity provider
 // (OIDC_ONLY, passkeys one tap further down for admins), and the usual passkey screen.
 import { createSignal, Match, onSettled, Show, Switch, untrack } from 'solid-js'
@@ -10,9 +9,9 @@ import { DEMO, REPO } from '../lib/demo.ts'
 import { guestAllowed } from '../lib/guest.ts'
 import { passwordOn } from '../lib/password-on.ts'
 import { oidcOn, oidcOnly, oidcLabel, startWebSignIn, oidcArrival, clearOidcArrival } from '../lib/oidc.ts'
-import Button from '../components/Button.solid.tsx'
-import { LoginFrame, SsoButton, SsoNote } from './login/LoginBits.solid.tsx'
-import { LoginWays } from './login/LoginWays.solid.tsx'
+import Button from '../components/Button.tsx'
+import { LoginFrame, SsoButton, SsoNote } from './login/LoginBits.tsx'
+import { LoginWays } from './login/LoginWays.tsx'
 import { passkeySignIn, startGuest } from './login/login-actions.ts'
 
 export default function Login() {

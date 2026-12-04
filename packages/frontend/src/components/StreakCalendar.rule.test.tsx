@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Picking the freeze rule (components/StreakRule.jsx): the Settings sheet says "From now on" before
 // it saves and saves from this week on; a new profile's Home card saves its first pick for every
@@ -7,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO, weekKey } from '../lib/format.ts'
-import { StreakHowTo, WeekNote } from './StreakCalendar.solid.tsx'
+import { StreakHowTo, WeekNote } from './StreakCalendar.tsx'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestView, type TestRoot } from '../test-mount.ts'
 
 const mounted: TestRoot[] = []
-const mount = (node: SolidView) => {
+const mount = (node: TestView) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
