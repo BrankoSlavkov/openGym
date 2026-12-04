@@ -20,16 +20,16 @@
     "typecheck:tests": "node scripts/api-client.ts && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@lucide/solid": "1.80.0",
+    "@lucide/solid": "1.87.0",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.4",
     "@stylexjs/stylex": "0.19.2",
-    "orval": "8.49.0",
+    "orval": "8.51.0",
     "solid-js": "2.0.4",
     "solid-sonner": "1.0.0"
   },
   "devDependencies": {
-    "@babel/core": "8.1.3",
+    "@babel/core": "8.1.5",
     "@solidjs/vite-plugin": "3.0.1",
     "@stylexjs/babel-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
