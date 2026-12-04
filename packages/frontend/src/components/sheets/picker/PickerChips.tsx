@@ -2,7 +2,7 @@
 // all, a body part), then the exercise type and the equipment while there is a choice to make.
 // Changing muscle group keeps the equipment filter: the eqOn fallback drops it for this view without
 // forgetting it (issue #71). The favourites and chosen chips clear it: they cross body parts.
-import { createEffect, For, Show } from 'solid-js'
+import { createEffect, createMemo, For, Show } from 'solid-js'
 import { BODYPARTS } from '../../../lib/exercises.ts'
 import { MUSCLE_NAME } from '../../../lib/muscles.ts'
 import { nameIn } from '../../../lib/a11y-name.ts'
@@ -20,7 +20,7 @@ const chipIcon = {
 /** A strip whose chosen chip, set from code or off to the side, is pulled into view along it. */
 function revealOn(active: () => string) {
   let strip: HTMLDivElement | undefined
-  createEffect(active, () => {
+  createEffect(createMemo(active), () => {
     const chip = strip?.querySelector('.chip.on')
     if (chip) revealChip(strip, chip)
   })

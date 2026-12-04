@@ -37,12 +37,12 @@ export function createAppPrefs() {
 
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds), page-level.
   createEffect(
-    () => !!S().soundOnSilent,
+    createMemo(() => !!S().soundOnSilent),
     (on) => setPlayOnSilent(on),
   )
   // Settings → Vibrate, the same way.
   createEffect(
-    () => S().vibrate !== false,
+    createMemo(() => S().vibrate !== false),
     (on) => setVibrate(on),
   )
   // The band names the set lines read (lib/bands.ts) and the profile's weight step
@@ -79,7 +79,7 @@ export function createAppPrefs() {
 
   // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx).
   createEffect(
-    () => (S().icons === 'emoji' ? 'emoji' : 'opengym'),
+    createMemo(() => (S().icons === 'emoji' ? 'emoji' : 'opengym')),
     (icons) => {
       document.documentElement.dataset.icons = icons
     },
@@ -88,7 +88,7 @@ export function createAppPrefs() {
   // Settings → Icons → your own streak flame and freeze: the tints around them come from their
   // colour (lib/streak-icons.ts tintCss), one <style> per page, emptied on Reset to default.
   createEffect(
-    () => tintCss({ flameIcon: S().flameIcon, freezeIcon: S().freezeIcon }),
+    createMemo(() => tintCss({ flameIcon: S().flameIcon, freezeIcon: S().freezeIcon })),
     (css) => {
       let el = document.getElementById('streak-icon-tints')
       if (!css) {
@@ -107,7 +107,7 @@ export function createAppPrefs() {
   // Sounds of one's own (lib/user-sounds.ts) are wanted at the end of a rest, maybe offline with
   // the screen off: their files come down to this device as soon as they are known.
   createEffect(
-    () => (ready() && Array.isArray(S().sounds) && S().sounds!.length ? S().sounds : null),
+    createMemo(() => (ready() && Array.isArray(S().sounds) && S().sounds!.length ? S().sounds : null)),
     (sounds) => {
       if (!sounds) return
       import('../lib/user-sounds-files.ts').then((m) => m.ensureSoundFiles(useStore.getState().S)).catch(() => {})

@@ -53,23 +53,26 @@ export function setItemInfo(ctx: BlockCtx, s: SetRow, i: number) {
  * showing another set. A timed per-side pair comes here once, at its L row, and stands for both rows.
  */
 export function setSwipe(ctx: BlockCtx, s: SetRow, i: number) {
-  const { entry, editing, inSet, restEnds, working, S, setFlash, swipeHint } = ctx
+  const { entry, editing, inSet, working, S, setFlash, swipeHint } = ctx
   const [from, count] = setSpanAt(entry.sets, i)
   const mine = (j: number | null | undefined) => j != null && j >= from && j < from + count
   return {
     canDelete: editing || entry.sets.length > count,
     deleteName: inSet(s, i, 'Delete'),
     copyName: inSet(s, i, 'Copy set'),
-    closeKey: [
-      entry.sets.length,
-      s.done ? 1 : 0,
-      count === 2 && entry.sets[from + 1]?.done ? 1 : 0,
-      s.sides?.L?.done ? 1 : 0,
-      s.sides?.R?.done ? 1 : 0,
-      restEnds || 0,
-      working?.endsAt || 0,
-      S.active?.cur,
-    ].join('|'),
+    // A restart of the rest clock only invalidates the gesture reset, not the row's labels.
+    get closeKey() {
+      return [
+        entry.sets.length,
+        s.done ? 1 : 0,
+        count === 2 && entry.sets[from + 1]?.done ? 1 : 0,
+        s.sides?.L?.done ? 1 : 0,
+        s.sides?.R?.done ? 1 : 0,
+        ctx.restEnds || 0,
+        working?.endsAt || 0,
+        S.active?.cur,
+      ].join('|')
+    },
     flash: setFlash && mine(setFlash.i) ? setFlash.id : 0,
     peek: swipeHint && mine(swipeHint.i) ? swipeHint.id : 0,
   }

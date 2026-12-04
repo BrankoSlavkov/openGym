@@ -49,7 +49,7 @@ export default function PickerTop(props: { p: Picker }) {
       </Show>
       {/* .picker-search is what index.css keys the keyboard-aware sheet layout on: the sheet
         lifts above the keys and the search stays put while the list scrolls under it. */}
-      <div class="picker-search">
+      <div class="picker-search" data-exercise-picker="">
         <div class="search-row">
           <div class={['search', { 'has-count': p.narrowed(), 'has-clear': !!p.q() }]}>
             <svg viewBox="0 0 24 24">

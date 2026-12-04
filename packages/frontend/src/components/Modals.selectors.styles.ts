@@ -20,6 +20,9 @@ export const selectorStyles = stylex.create({
     touchAction: 'none',
     overscrollBehavior: 'none',
   },
+  // The searchable catalogue redraws on every keystroke. A full-screen backdrop filter makes
+  // Chromium composite the page behind it again for each of those frames.
+  mbackPicker: { WebkitBackdropFilter: 'none', backdropFilter: 'none' },
   sheet: {
     position: 'absolute',
     insetInlineStart: '0',
@@ -119,6 +122,7 @@ export const selectors = [
   [861, ['.mback', selectorStyles.mback, true]],
   [862, ['.sheet', selectorStyles.sheet, true]],
   [863, ['.sheet:has(.picker-search),.sheet:has(.kb-lift)', selectorStyles.sheetPickerSearchKbLift, true]],
+  [864, ['.mback:has(+ .sheet [data-exercise-picker])', selectorStyles.mbackPicker]],
   [865, [':root[data-theme="light"] .sheet', selectorStyles.sheetLight]],
   [
     866,

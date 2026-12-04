@@ -75,6 +75,13 @@ it('a running workout has no tab bar and no bottom action; minimized, the tabs a
   })
   expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
   expect(document.body.classList.contains('no-tabbar')).toBe(true)
+  const removeClass = vi.spyOn(document.body.classList, 'remove')
+  try {
+    await interactAsync(async () => useStore.setState(({ S }) => ({ S: { ...S, _ts: Date.now() } })))
+    expect(removeClass).not.toHaveBeenCalledWith('no-tabbar')
+  } finally {
+    removeClass.mockRestore()
+  }
   const minimize = host.querySelector<HTMLButtonElement>('.whdr button[aria-label="Minimize"]')
   ok(minimize)
   await interactAsync(async () => minimize.click())

@@ -124,13 +124,10 @@ export function createShellEffects(opts: {
   )
 
   // A running workout has the whole screen: no tab bar, and the rest bar docks to the bottom edge.
-  createEffect(
-    () => opts.inWorkout(),
-    (inWorkout) => {
-      document.body.classList.toggle('no-tabbar', inWorkout)
-      return () => document.body.classList.remove('no-tabbar')
-    },
-  )
+  createEffect(createMemo(opts.inWorkout), (inWorkout) => {
+    document.body.classList.toggle('no-tabbar', inWorkout)
+    return () => document.body.classList.remove('no-tabbar')
+  })
 
   // The boot screen in index.html covers the start; it goes once there is something to show.
   createEffect(

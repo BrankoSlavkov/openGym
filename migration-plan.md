@@ -146,6 +146,44 @@ interactions under 50 ms.
   The existing fixture uses a unique PostgreSQL container, ephemeral loopback ports and temporary
   API data. A shell-local `docker` shim forwards commands to Podman.
 
+### F3b follow-up
+
+The same probe ran three times on the built app with 150 workouts. The columns keep run order.
+Interaction triples are p50 / p75 / max in ms. Startup triples are first load / two reloads in s.
+
+| Metric | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Startup | 0.642 / 0.371 / 0.334 | 0.779 / 0.341 / 0.330 | 0.669 / 0.368 / 0.323 |
+| Set ticks | 40 / **56** / 96 | 40 / **48** / 296 | 48 / **56** / 104 |
+| Library typing | 32 / **48** / 112 | 40 / **48** / 96 | 32 / **40** / 96 |
+| Picker opening (ms) | 51 | 48 | 57 |
+| Picker typing | 32 / **40** / 80 | 40 / **56** / 112 | 32 / **40** / 88 |
+| Stats opening (ms) | 139 | 143 | 161 |
+
+- Set ticks improved from 72 ms p75 in all three F3 runs to 48–56 ms. One run met the
+  under-50-ms target. Picker typing improved from 152–160 ms p75 to 40–56 ms, within 8 ms
+  of Library search in each run. Stats opening stayed in roughly the F3 range.
+- Chromium CDP traces against `d4fe1f912` and F3b separated main-thread work from presentation.
+  For set ticks, median click dispatch fell from 25.2 to 14.8 ms, and commit to presentation
+  fell from 32.6 to 26.2 ms. Median style/layout and paint work between ticks changed from
+  7.5 and 9.1 ms to 7.0 and 6.7 ms. The first click paid for Web Audio initialization.
+  The CPU profile also showed exercise-block derivation, repeated history lookups and
+  synchronous storage writes. The block now reuses its derivations across unrelated set edits.
+  Unchanged shell layout and preferences stop writing to the DOM on every tick. The local save
+  and sync timing stay the same.
+- For picker search, median input dispatch fell from 12.9 to 5.2 ms after skipping redundant
+  chip measurements. The handler also spends time matching and ranking catalogue entries,
+  especially on the first keystrokes. Style/layout went from 5.8 to 3.7 ms per keystroke and
+  paint from 3.7 to 4.7 ms. The main cost was after commit, where the median fell from 116.9
+  to 19.1 ms. A diagnostic run with the full-screen backdrop blur disabled brought the picker
+  down to 48 ms p75. The picker now uses the dim backdrop without blur, with the same search
+  result order, sheet controls and interactions.
+- Initial JS is **467,583 bytes** gzip in 3 files, down 33 bytes from F3. Initial CSS is
+  45.7 KB. The initial JS budget is **481,967 bytes**.
+- The full frontend suite passed **816 files and 7,628 tests** with two workers and default
+  timeouts (439 s). Both type checks, the Solid rules check, the production build and the bundle
+  check passed. All three browser probes and the offline workout sync test passed.
+
 ## Part 1: in order, one person (S0 to S8)
 
 | Step | Work | Status |
@@ -243,7 +281,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | done 2026-12-03 (Claude) |
 | F2 | Drop the migration suffix, the per-file JSX pragmas and the island checks. | done 2026-12-04 (Codex) |
-| F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | Partial 2026-12-04 (Codex). Workout p75 is 72 ms, above the 50-ms target. |
+| F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | Partial 2026-12-04 (Codex, F3b). Picker p75 40–56 ms, workout p75 48–56 ms with one run under 50 ms. |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | done 2026-12-04 (Codex) |
 | F5 cleanup | Remove unreferenced frontend code and exports, outdated migration comments and unused dependencies. | done 2026-12-04 on the cleanup branch (Codex) |
 
@@ -1379,6 +1417,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   also measures exercise-picker search and click to first paint for the picker and Stats overview.
   Bundle, startup and Library search meet their targets. Workout tick p75 improved from 96–112 ms
   in S0 to 72 ms in F3 and remains above the target.
+
+- 2026-12-04, F3b (Codex). Profiled set ticks and picker typing with Chromium. Kept workout
+  block inputs stable across other blocks' set edits and stopped redundant shell and chip effects.
+  Kept the picker backdrop dim and removed its full-screen blur from search frames. Three runs
+  put picker typing within 8 ms of Library search. Workout p75 improved in all three runs and
+  met the under-50-ms target in one run. The F3b results above record the timings and trace split.
 
 ## Handoff: work packages
 
