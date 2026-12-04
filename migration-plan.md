@@ -180,6 +180,9 @@ Interaction triples are p50 / p75 / max in ms. Startup triples are first load / 
   result order, sheet controls and interactions.
 - Initial JS is **467,583 bytes** gzip in 3 files, down 33 bytes from F3. Initial CSS is
   45.7 KB. The initial JS budget is **481,967 bytes**.
+- The full frontend suite passed **816 files and 7,628 tests** with two workers and default
+  timeouts (439 s). Both type checks, the Solid rules check, the production build and the bundle
+  check passed. All three browser probes and the offline workout sync test passed.
 
 ## Part 1: in order, one person (S0 to S8)
 
