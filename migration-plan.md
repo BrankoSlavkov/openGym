@@ -184,6 +184,55 @@ Interaction triples are p50 / p75 / max in ms. Startup triples are first load / 
   timeouts (439 s). Both type checks, the Solid rules check, the production build and the bundle
   check passed. All three browser probes and the offline workout sync test passed.
 
+### F3c follow-up
+
+The built-app probe alternated the F3b build and F3c three times after the concurrent test
+suites finished. Interaction triples are p50 / p75 / max in ms. Startup triples are first
+load / two reloads in s.
+
+| Metric | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| F3b control set ticks | 56 / **64** / 96 | 40 / **48** / 208 | 48 / **48** / 96 |
+| F3c set ticks | 40 / **48** / 96 | 40 / **48** / 88 | 40 / **56** / 96 |
+| F3c Library typing | 24 / **48** / 104 | 24 / **40** / 96 | 40 / **48** / 128 |
+| F3c picker opening (ms) | 49 | 57 | 58 |
+| F3c picker typing | 32 / **40** / 64 | 32 / **40** / 80 | 32 / **40** / 72 |
+| F3c Stats opening (ms) | 153 | 134 | 141 |
+| F3c startup | 0.731 / 0.367 / 0.337 | 0.720 / 0.415 / 0.355 | 0.737 / 0.507 / 0.328 |
+
+- Two F3c runs met the set-tick target. The target remains open. Three earlier F3c runs
+  under heavier browser load measured 72 / 88 / 120 ms p75, with slower startup and search
+  in the same runs. The alternating control measured 64 / 48 / 48 ms p75.
+- The F3b trace's 26.2 ms median from commit to presentation included about 5.0 ms waiting
+  for compositor activation, 5.7 ms from compositor receipt to draw, and 12.0 ms drawing
+  before swap. Submission and presentation feedback each took less than 1 ms. These are
+  separate medians across the 12 clicks. In the new F3b/F3c trace pair, click dispatch was
+  11.1 / 11.8 ms, style and layout 7.0 / 7.5 ms, and paint 6.8 / 6.8 ms. Commit to
+  presentation was 20.2 / 19.1 ms, with 4.3 / 4.1 ms to activation and 12.3 / 12.5 ms
+  from draw start to swap. These traces show similar rendering costs on the two builds.
+- A new LayerTree and invalidation trace showed separate sticky-header, progress, and rest
+  dock layers. The document layer accounted for about 78% of Paint time in the F3b trace
+  and 86% in the more heavily instrumented F3c control. Visible set rows, the header map,
+  the dock and shadows also contributed raster work. The probe did not show a toast or
+  a copy/undo flash during the tick sequence.
+- Test overrides for dock blur, exercise-card containment and layer promotion did not
+  reliably reduce p75. Removing the header blur or disabling transitions helped in some
+  samples, with substantial host load variation. The shipped code retains the existing
+  styles and animations.
+- In the click handler, the first tick still pays for Web Audio startup. On later ticks
+  the profile update, localStorage write, rest push requests, and Solid flush still run.
+  The local write already reuses the history's serialized text. The block comparison only
+  rebuilds a block whose inputs changed, and the shell's wake-lock key stays stable.
+  The typo guard now reuses prior bests while the workout history array is unchanged.
+  The rest dock, chips, and muscle map skip updates to unchanged display values. Saving,
+  sync scheduling, rest and push deadlines, sound, and haptics use the existing paths.
+- Bundle check passed at **467,583 bytes** of initial JS gzip in three files, with the
+  sheet content still lazy and the JS budget at **481,967 bytes**. Both frontend type
+  checks, the Solid rules check, production build and offline workout sync test passed.
+- The full suite passed **816 files and 7,630 tests** with two workers and default timeouts
+  (430 s). The first run passed all assertions but caught a modal restore timer after the
+  Admin code tests' DOM teardown. Those tests now drain the timer before releasing the DOM.
+
 ## Part 1: in order, one person (S0 to S8)
 
 | Step | Work | Status |
@@ -281,7 +330,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | done 2026-12-03 (Claude) |
 | F2 | Drop the migration suffix, the per-file JSX pragmas and the island checks. | done 2026-12-04 (Codex) |
-| F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | Partial 2026-12-04 (Codex, F3b). Picker p75 40–56 ms, workout p75 48–56 ms with one run under 50 ms. |
+| F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | Partial 2026-12-04 (Codex, F3c). Workout p75 48 / 48 / 56 ms in alternating runs, with two under 50 ms. |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | done 2026-12-04 (Codex) |
 | F5 cleanup | Remove unreferenced frontend code and exports, outdated migration comments and unused dependencies. | done 2026-12-04 on the cleanup branch (Codex) |
 
@@ -1423,6 +1472,11 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   Kept the picker backdrop dim and removed its full-screen blur from search frames. Three runs
   put picker typing within 8 ms of Library search. Workout p75 improved in all three runs and
   met the under-50-ms target in one run. The F3b results above record the timings and trace split.
+
+- 2026-12-04, F3c (Codex). Traced Chromium's compositor stages and mapped raster work to the
+  workout's document, header and timer layers. The rest dock and chip bindings skip unchanged
+  display values, and the typo guard reuses bests for the same history snapshot. The F3c results
+  above record the trace breakdown and probe results. Set-tick p75 was below 50 ms in two runs.
 
 ## Handoff: work packages
 
