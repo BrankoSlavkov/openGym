@@ -1,22 +1,8 @@
-// Draws the top sheet of useUI's stack as Solid, from its `view` (shell/open-sheet.ts), into a host
-// of its own; for the Solid sheets' tests (migration-plan.md, B1). Pass a list that afterEach unmounts.
+// Mounts sheet views in a test-owned host. Pass a list that afterEach unmounts.
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../../test-mount.ts'
 
 export function mountTopSheet(mounted: TestRoot[]): HTMLDivElement {
-  const sheet = useUI.getState().sheets.at(-1)
-  const view = sheet?.view
-  if (!sheet || !view) throw new Error('no Solid sheet on top')
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(() => view(() => useUI.getState().closeSheet(sheet.id))))
-  return host
-}
-
-/** Draws the top sheet from its view callback. */
-export function mountAnySheet(mounted: TestRoot[]): HTMLDivElement {
   const sheet = useUI.getState().sheets.at(-1)
   if (!sheet) throw new Error('no sheet on top')
   const host = document.createElement('div')
