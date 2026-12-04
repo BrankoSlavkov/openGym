@@ -275,7 +275,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | (none: F1 deleted `ReactIsland`, `SolidIsland`, `react-views.tsx` and `react-parts.ts`) | | done (F1) |
 
-## Part 3: in order again (F1 to F5)
+## Part 3: in order again (F1 to F6)
 
 | Step | Work | Status |
 |---|---|---|
@@ -284,6 +284,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | Partial 2026-12-04 (Codex, F3b). Picker p75 40–56 ms, workout p75 48–56 ms with one run under 50 ms. |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | done 2026-12-04 (Codex) |
 | F5 cleanup | Remove unreferenced frontend code and exports, outdated migration comments and unused dependencies. | done 2026-12-04 on the cleanup branch (Codex) |
+| F6 browser smoke | Exercise signed-in flows in the production build with Chromium and the real API. | Done on `t3/solid-browser-smoke-tests` (Codex). |
 
 ## Log
 
@@ -1423,6 +1424,16 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   Kept the picker backdrop dim and removed its full-screen blur from search frames. Three runs
   put picker typing within 8 ms of Library search. Workout p75 improved in all three runs and
   met the under-50-ms target in one run. The F3b results above record the timings and trace split.
+
+- 2026-12-04, F6 browser smoke (Codex). Added five Chromium tests for phone navigation and
+  hash history, routine setup from Plan, live logging across List, Cards and Focus, History
+  edits, body and exercise charts, and Settings pages, search, preferences and export sheets.
+  The fixture registers a returning user via the password API, serves the catalogue media and
+  enables trainer settings in its temporary stack. The tests fail on browser errors without
+  an allowlist. No Solid regression reproduced in these flows.
+  All five smoke tests passed in three consecutive runs, and the offline workout test passed.
+  The build, both frontend typechecks, the Solid rules check and the scripts typecheck passed.
+  The full frontend suite passed 7,628 tests across 816 files with two workers.
 
 ## Handoff: work packages
 

@@ -11,10 +11,13 @@ import type { AddressInfo } from 'node:net'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = resolve(root, 'packages/frontend/dist')
+const media = resolve(root, 'catalogue/media')
 const types: Record<string, string> = {
   '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
 }
 const docker = (...args: string[]) => execFileSync('docker', args, { encoding: 'utf8', timeout: 60_000 }).trim()
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -30,7 +33,7 @@ async function until<T>(probe: () => Promise<T | undefined>, message: () => stri
 }
 
 /** The built frontend and actual API/DB. Every port and data directory is isolated. */
-export async function startStack() {
+export async function startStack({ trainers = false } = {}) {
   await stat(resolve(dist, 'index.html'))
   const rootDir = await mkdtemp(resolve(tmpdir(), 'opengym-browser-'))
   const data = resolve(rootDir, 'data')
@@ -61,8 +64,15 @@ export async function startStack() {
         req.pipe(upstream)
         return
       }
-      const file = resolve(dist, '.' + (path === '/' ? '/index.html' : decodeURIComponent(path)))
-      if (!file.startsWith(dist + sep) || !(await stat(file)).isFile()) { res.writeHead(404).end(); return }
+      // The production web image copies the catalogue media alongside dist.
+      const mediaPrefix = '/exercise-media/'
+      const directory = path.startsWith(mediaPrefix) ? media : dist
+      const relative = directory === media ? path.slice(mediaPrefix.length) : path.slice(1) || 'index.html'
+      const file = resolve(directory, './' + decodeURIComponent(relative))
+      if (!file.startsWith(directory + sep) || !(await stat(file)).isFile()) {
+        res.writeHead(404).end()
+        return
+      }
       res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' })
       createReadStream(file).on('error', () => res.destroy()).pipe(res)
     } catch {
@@ -93,7 +103,7 @@ export async function startStack() {
       cwd: root,
       env: { PATH: process.env.PATH, DATABASE_URL: `postgres://opengym:browser_fixture@127.0.0.1:${port}/opengym`,
         DATA_DIR: data, PORT: '0', ORIGIN: url, RP_ID: '127.0.0.1', PASSWORD_LOGIN: '1',
-        INVITE_ONLY: '0', COACH_DISABLED: '1', ADMIN_SOCKET_DIR: resolve(data, 'admin-socket') },
+        INVITE_ONLY: '0', COACH_DISABLED: '1', ...(trainers ? { TRAINERS: 'on' } : {}), ADMIN_SOCKET_DIR: resolve(data, 'admin-socket') },
     })
     apiExit = new Promise(resolve => {
       api!.once('exit', resolve)
