@@ -1,6 +1,4 @@
-// What the running session hits (#670), in Solid (migration-plan.md, E1; the React map,
-// SessionMuscles.tsx, went in E3b): a tiny body in the workout header that
-// lights up as sets are ticked. A tap opens the sheet with the full map (SessionMusclesSheet.tsx).
+// The workout header map lights up as sets are ticked. A tap opens the full map.
 import { Show } from 'solid-js'
 import BodyMap from './BodyMap.tsx'
 import { sessionMusclesSheet } from './sheets/sheets-lazy.ts'

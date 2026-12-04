@@ -2,12 +2,12 @@
  *
  * The app routes behind the hash and its assets are relative (vite `base: './'`), so the only
  * thing that assumed the site root was the API call. A reverse proxy that puts openGym under a
- * subpath — and strips that prefix before the container sees it, which is what Caddy's
- * `handle_path` and its equivalents do — got `/api/...` at the proxy's own root, where there is
+ * subpath (and strips that prefix before the container sees it, as Caddy's
+ * `handle_path` does) got `/api/...` at the proxy's own root, where there is
  * nothing to answer it.
  *
  * `location.pathname` is the base because the router never leaves it: every screen is a hash,
- * and a path that is not a file is sent back to the app's root before React boots
+ * and a path that is not a file is sent back to the app's root before the app starts
  * (web/nginx.conf.template). Anything after the last slash is therefore index.html or a stale
  * deep link, and is dropped.
  *

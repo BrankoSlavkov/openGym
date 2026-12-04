@@ -1,7 +1,5 @@
-// The connection to the server in words, shared by the React and Solid sides (migration-plan.md,
-// A3): what the persistent indicator (SyncBanner.tsx), the "Server & sync" block in Settings
-// and the question a sign-out asks (OwedSheet.tsx) say and offer. The store decides the state
-// (useStore.ts, `sync`, see statusOf there); this file only words it. No framework here.
+// Labels and actions for the sync banner, the server and sync settings, and the sign-out prompt.
+// useStore supplies the sync state.
 import { useStore, type SignOutResult, type StoreState, type SyncInfo } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { webauthnOK } from '../lib/api.ts'

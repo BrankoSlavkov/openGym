@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// The profile picture in Solid (migration-plan.md, D1; the React face keeps Avatar.test.tsx until D4):
-// the round face and the editor on the Account page. The real store, a memory media store.
+// Covers the profile picture and Account editor with the real store and an in-memory media store.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../../lib/media-store.ts'

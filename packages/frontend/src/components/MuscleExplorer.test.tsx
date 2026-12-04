@@ -1,9 +1,6 @@
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
-// The Solid muscle explorer (migration-plan.md, C2) against the same cases as the React one
-// (MuscleExplorer.test.tsx, kept while the exercise picker draws it), with the real store. Issue #71:
-// choosing a body part after picking an equipment type must not reset the equipment filter when the
-// new body part still has exercises under it.
+// Picking a body part retains the equipment filter when that part has matching exercises (#71).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 // The first render indexes all 5,600+ catalogue exercises for search and the muscle map, which
 // takes over a second here on its own and longer on a busy runner.

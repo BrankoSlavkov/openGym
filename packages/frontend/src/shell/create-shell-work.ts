@@ -1,6 +1,5 @@
-// The shell's background work (was shell/ShellHooks.tsx, a React island; migration-plan.md, A6):
-// the daily WebDAV copy, the screen wake lock, routine links and the tour offer, each through its
-// Solid primitive. The tour itself is drawn by App.tsx, lazily.
+// The shell runs the daily WebDAV copy, holds the wake lock, handles routine links and offers the
+// tour. App.tsx loads the tour when needed.
 import { createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'

@@ -1,8 +1,5 @@
 // @vitest-environment happy-dom
-// The exercise detail sheet: the star (issue #6), the tags (#359), a long name, what a dumbbell
-// weight means (#474), and a custom exercise stored without its flag (#378 / #358) still offering
-// Edit and Delete. (Moved from sheets.favourites, sheets.library-qa, sheets.dbload and
-// sheets.custom-edit tests; their React sheets' cases stay there.)
+// Covers starring, tags, long names, dumbbell load labels and editing legacy custom exercises.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { EXDB, EXIDX, registerCustom } from '../../lib/exercises.ts'
 import type { CustomExercise } from '../../lib/domain-types.ts'

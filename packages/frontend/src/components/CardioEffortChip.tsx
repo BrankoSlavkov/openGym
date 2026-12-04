@@ -1,6 +1,4 @@
-// How hard a cardio set felt, right on the row (QOL Q5), in Solid (migration-plan.md, E1; the React
-// chip, CardioEffortChip.tsx, went in E3b). The caller opens the picker,
-// so this stays a plain button with no sheet of its own.
+// Shows how hard a cardio set felt. The caller opens the effort picker on tap.
 import { createMemo } from 'solid-js'
 import Icon from './Icon.tsx'
 import { cardioEffortView } from './workout-pieces/cardio-effort-core.ts'

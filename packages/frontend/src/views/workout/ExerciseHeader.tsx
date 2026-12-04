@@ -28,7 +28,7 @@ export default function ExerciseHeader(props: { ctx: BlockCtx }) {
     <>
       {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
           first set is on screen without scrolling; a tap brings the full animation back. Drawn
-          afresh for another exercise, as React's key={entry.id}. */}
+          afresh for another exercise. */}
       <Show when={!c().dense && !c().thumb}>
         <For each={[c().entry.id]}>
           {() => (

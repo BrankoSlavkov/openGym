@@ -1,4 +1,4 @@
-// The checkbox (Solid; the React one is in ui.tsx).
+// The checkbox.
 import Icon from '../Icon.tsx'
 
 export default function Check(props: {

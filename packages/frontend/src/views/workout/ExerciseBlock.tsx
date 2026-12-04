@@ -2,7 +2,7 @@
 // `compact` shrinks the block for a superset member; `dense` (compact view) drops everything that is
 // not a set you are logging: media, tag chips, the note lines, the "last time" recap and the
 // progression line. Nothing dropped is lost: it is all still on the ⋯ menu.
-// What the block reads is worked out in block-build.ts, shared with the React block, as one memo:
+// What the block reads is worked out in block-build.ts as one memo:
 // the parts read it through props, and the rows (keyed by index) keep their elements across edits.
 import { createMemo, createSignal, createUniqueId, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'

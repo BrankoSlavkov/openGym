@@ -1,6 +1,5 @@
-// Swipe on sets (v1.3.11), the Solid side: the same gesture as lib/use-swipe-row.ts, driven by
-// the shared core in lib/swipe-row-core.ts (its header explains the gesture). A React row and a
-// Solid row on one page still close each other: the open-row registry lives in the core.
+// Connects a swipe row to the pointer gesture in lib/swipe-row-core.ts. The shared registry
+// closes the previously opened row when another one opens.
 //
 //   const sw = createSwipeRow(() => ({ canDelete: props.canDelete, onCommit: props.onCommit, closeKey: props.closeKey }))
 //   <div ref={sw.outerRef} {...sw.handlers}> <div ref={sw.delRef} /> <div ref={sw.cpRef} />

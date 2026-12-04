@@ -1,4 +1,4 @@
-// One Settings page (migration-plan.md, D4; was the page half of the React Settings.tsx): the back
+// One Settings page: the back
 // button with where it goes, the title, and the page itself, a lazy chunk. A search hit's row
 // (`find`) is scrolled to and flashed once it is there (find-flash.ts), lazy pages included.
 import { Errored, lazy, Loading, onSettled, untrack } from 'solid-js'

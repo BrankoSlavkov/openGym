@@ -1,4 +1,4 @@
-// A search hit on a Settings page (migration-plan.md, D4; was the React useFindFlash): scroll its row
+// A search hit on a Settings page: scroll its row
 // (or button) into view and flash it once. A row that shows only once the page has heard back from
 // the server (web push, the passkey list), or from a page still loading its chunk, is waited for a
 // moment; still missing, the hit's `via` row, if it names one, is flashed instead, with a word on why.

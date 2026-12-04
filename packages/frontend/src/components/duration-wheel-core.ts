@@ -1,6 +1,4 @@
-// The scroll-wheel's behaviour without a framework (DurationWheel.tsx):
-// one controller per wheel column, attached to its scroller element. Both the React and the Solid
-// wheel are thin markup around it, so the momentum, settle, tick and drum rules live once.
+// Each wheel column uses its own controller for momentum, settling and ticks.
 //
 // Each wheel is a plain scroller with CSS scroll snapping, so a flick keeps its native momentum
 // on iPhone Safari and Android Chrome, and a mouse wheel or a trackpad scrolls it on a desktop.

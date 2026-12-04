@@ -12,15 +12,12 @@ export interface ScreenProps {
 // would otherwise join the entry), fetched the moment the shell loads rather than when its route
 // first draws, so it downloads alongside the boot instead of after it.
 const loadHome = import('../views/Home.tsx')
-// Plan the same way (C7a): it was imported eagerly while it was React, so it is fetched at start
-// as before, but as its own chunk beside the boot instead of inside it.
+// Fetch Plan in its own chunk at startup.
 const loadPlan = import('../views/Plan.tsx')
-// The workout too (E3b): the React one came with the first load, so a reload mid-session draws it at
-// once. Its own chunk now, fetched at start beside the boot.
+// Fetch Workout at startup so a reload during a session draws it promptly.
 const loadWorkout = import('../views/Workout.tsx')
 
-// Settings was fetched when the app first went idle while it was React (react-views.tsx), so it
-// draws at once on a later visit; it still is (prefetchViews).
+// Prefetch Settings when the app first goes idle so it opens quickly on a later visit.
 const SettingsView = lazy(() => import('../views/Settings.tsx'))
 
 export const VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {

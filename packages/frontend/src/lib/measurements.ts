@@ -242,11 +242,11 @@ export function normalizeMeasurementsState<T extends MeasurementState>(state: T)
     .map((e) => normalizeMeasurementEntry(e, state.customMeasurements))
     .sort((a, b) => a.d.localeCompare(b.d) || a.t - b.t)
 
-  // One entry per date is what the logging form enforces and what every reader assumes — the
+  // One entry per date is what the logging form enforces and what every reader assumes. The
   // history keys on the date, editing looks up by it and deleting filters by it. State that
   // never went through the form (an imported backup, a sync from another client) can still
   // carry two rows for a day, so they are folded here rather than left to surface as a
-  // duplicate React key and an edit that silently drops the other row.
+  // duplicate row key and an edit that silently drops the other row.
   const byDate = new Map<string, FullEntry>()
   for (const entry of entries) {
     const prev = byDate.get(entry.d)

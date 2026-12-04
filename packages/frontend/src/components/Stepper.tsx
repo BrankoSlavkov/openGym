@@ -1,4 +1,4 @@
-// The − number + stepper (Solid; the React one is Stepper.tsx). `min` and `max` hold for the
+// The − number + stepper. `min` and `max` hold for the
 // buttons at once, but for typing only once the field is left: clamped on every keystroke, a field
 // emptied to type a new number snapped to the minimum (a 48 retyped as 75 saved 175).
 import { merge, onCleanup, Show, type Element as JSXElement } from 'solid-js'

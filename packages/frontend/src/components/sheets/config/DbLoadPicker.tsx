@@ -1,7 +1,6 @@
 // What a dumbbell or kettlebell weight means (issue #474, lib/dumbbells.ts), in Solid
 // (migration-plan.md, B3): as entered, one bell, or both together. `value` is the meaning in force
 // and `onChange` stores a pick; the caller decides where. The picks and words are in db-load-core.ts.
-// (The React one went with the config sheet, B7.)
 import { createMemo } from 'solid-js'
 import { isOneArm } from '../../../lib/dumbbells.ts'
 import type { DbLoadMode } from '../../../lib/domain-types.ts'

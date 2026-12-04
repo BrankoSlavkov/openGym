@@ -1,12 +1,8 @@
-// "Ask the Coach" on an exercise in the middle of a workout (the `adapt` job), in Solid
-// (migration-plan.md, D6; was WorkoutCoachSheet.tsx): say what is going on (it hurts, the rack is
-// taken, short on time, feeling great, running on empty), and the Coach suggests a few changes to
-// what is left of the session, as cards you tick (workout-coach/AdaptProposal). Nothing changes
-// until you apply them; logged sets and the routine are never touched (lib/coach-adapt.ts).
+// Ask the Coach to adjust the workout in progress. The sheet asks what is going on and lets
+// you choose which suggestions to apply. Logged sets and the routine stay as they are.
 //
-// It goes through the same door as every Coach job (coach/coach-requests.ts): the data-sharing
-// question first, the same polling, the same failures in the app's voice. Opened by the React
-// workout screen through the lazy chunk (sheets/sheets-lazy.ts).
+// The workout opens this through sheets/sheets-lazy.ts. The request uses the shared consent,
+// polling and error handling in coach/coach-requests.ts.
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { exTitle } from '../lib/coach.ts'

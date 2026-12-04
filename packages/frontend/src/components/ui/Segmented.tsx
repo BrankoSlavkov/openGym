@@ -1,4 +1,4 @@
-// A segmented choice (Solid; the React one is in ui.tsx): the selected pill slides between cells.
+// A segmented choice: the selected pill slides between cells.
 // `tour`: the app tour's anchor (data-tour). `ariaLabelledby` names the choice by its visible label.
 // `of` names the card it belongs to, so each button says whose it is ("Body weight: 1M", P4).
 import { createMemo, For, Show } from 'solid-js'

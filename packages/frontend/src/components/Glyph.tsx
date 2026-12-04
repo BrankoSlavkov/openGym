@@ -1,7 +1,5 @@
-// A picture that stands for something in the app (the warm-up flame, a medal), in Solid (the React
-// one is Glyph.tsx): openGym's own icon, or the system's emoji for those who like them (Settings →
-// Icons, `S.icons === 'emoji'`). Both are in the page; data-icons on <html> and the compiled
-// selector styles show one, so nothing redraws when the choice changes.
+// An app icon or system emoji, depending on the Icons setting. Both are in the page. The
+// compiled selectors use data-icons on <html> to switch them without redrawing.
 //
 // `icon` may be null where the emoji is extra: with openGym icons it is then just left out.
 // Decorative either way: what it means is in the text beside it, or in `label`.

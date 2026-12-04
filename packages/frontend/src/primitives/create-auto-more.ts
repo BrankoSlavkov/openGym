@@ -1,5 +1,5 @@
 // Long lists that page with a "Show more" button (the Library, the exercise picker, the muscle
-// explorer) load their next page by themselves, (the React hook went with B6): the
+// explorer) load the next page automatically. The
 // button fires once it comes within about a screen of the viewport (lib/auto-more.ts).
 //
 // Returns a ref for the button. The button itself stays: for a keyboard, a screen reader or a

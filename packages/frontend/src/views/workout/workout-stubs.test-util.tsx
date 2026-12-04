@@ -1,5 +1,4 @@
-// Stand-ins the workout tests draw instead of the media pieces (migration-plan.md, E3b): the
-// React Workout.test.tsx stood in for SetVideo, WorkoutThumb and Media with these same elements.
+// Stand-ins for SetVideo, WorkoutThumb and Media in the workout tests.
 // A factory imports them: vi.mock('../components/WorkoutThumb.tsx', async () =>
 //   ({ default: (await import('./workout/workout-stubs.test-util.tsx')).ThumbStub, hasWorkoutMedia: () => true }))
 

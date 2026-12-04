@@ -1,5 +1,4 @@
-// One form video, playing, in Solid (migration-plan.md, E1; the React FormVideoPlayer in SetVideo.tsx
-// went in E3b): muted, looping, inline, with the browser's controls, a 0.5x
+// Plays one form video inline, muted and looping, with native controls, a 0.5x
 // switch to see the bottom of a squat, and full screen on a tap. `onRemove` adds a Remove (asked once
 // more), `onRefilm` a Film again. Files show from the local store only (createMediaUrl, which lets the
 // object URL go when the player leaves); a video kept on the phone that filmed it is never asked for.

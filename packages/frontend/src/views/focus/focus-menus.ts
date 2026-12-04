@@ -12,7 +12,7 @@ import { youtubeSearchUrl } from '../../lib/youtube.ts'
 import { focusActions, type EffortPicker, type FocusSnapshot } from './focus-actions.ts'
 import { addBurstTo, addDropTo, slotOf, toggleWarmup } from './focus-sets.ts'
 
-/** Text only, so it fits the React and the Solid menu sheet. */
+/** Text only, so it fits the menu sheet. */
 interface FocusMenu {
   title: string
   titleClass?: string

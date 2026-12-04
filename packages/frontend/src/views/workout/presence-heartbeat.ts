@@ -1,7 +1,5 @@
 // Live-presence heartbeat so the admin dashboard can show who's training now. Signed-in only:
-// guests have no server session. Reads fresh state each tick so progress stays current. Shared by
-// React's usePresenceHeartbeat and the Solid createPresenceHeartbeat: started once as the workout
-// screen opens, its cleanup run as it closes.
+// guests have no server session. Reads fresh state each tick so progress stays current.
 import { useStore } from '../../store/useStore.ts'
 import { setsDoneActive, setUnitsTotal, supersetUnits } from '../../lib/history.ts'
 import { api, beacon } from '../../lib/api.ts'

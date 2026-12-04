@@ -29,7 +29,7 @@ vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) =>
     selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
-  // Not reactive: a test draws the screen again after a write, as the React test did.
+  // Not reactive: a test draws the screen again after a write.
   useStore.select = (sel: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => sel(mocks.snapshot())
   return { useStore }
 })

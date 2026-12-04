@@ -1,6 +1,4 @@
-// The plate-loading editor's rules and words, for BarWeightEditor.tsx (migration-plan.md, B3;
-// the React editor went in B7). What the
-// editor reads and writes (lib/plates.ts, lib/bar.ts) is unchanged; this only keeps one copy of it.
+// The plate-loading editor uses the rules in lib/plates.ts and lib/bar.ts.
 import { storedBar } from '../../../lib/ex-unit.ts'
 import { isBodyweightEq } from '../../../lib/exercises.ts'
 import { fmtNum } from '../../../lib/format.ts'

@@ -32,7 +32,7 @@ const amount = (c: RoutineSlot) => (c.mode === 'time' ? `${c.sets} × ${c.sec} s
 const listText = (muscles: readonly string[]) =>
   new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(muscles.map((m) => MUSCLE_NAME[m] ?? m))
 
-// What the session is built from: only these parts of the state rebuild it (the React memo's deps).
+// What the session is built from: only these parts of the state rebuild it.
 const SOURCES = [
   'workouts',
   'equipProfiles',

@@ -1,5 +1,3 @@
-// What one set of an exercise block draws around its row, and how its swipe behaves, for the React
-// set (SetItem.tsx, SetSwipe.tsx) and the Solid one (SetItem.tsx, SetSwipe.tsx).
 import type { SetRow } from '../../lib/domain-types.ts'
 import { setSpanAt } from '../../lib/history.ts'
 import { fmtNum } from '../../lib/format.ts'

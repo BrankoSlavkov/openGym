@@ -1,5 +1,5 @@
 // The Coach card's plain helpers: time labels, the extra-headers text, and the words for
-// credentials and failures. No React here.
+// credentials and failures.
 import { errorInfo } from '../../lib/error-info.ts'
 import type { AdminCoachAuth } from '../../generated/models/index.ts'
 import type { CoachProvider } from './types.ts'

@@ -1,5 +1,5 @@
 // The sets of one exercise block, in Solid: the column heads, every
-// set, and Add set. Rows are keyed by index, as React's are, so typing in a row keeps its field.
+// set, and Add set. Rows are keyed by index, so typing in a row keeps its field.
 import { For, Show } from 'solid-js'
 import { setSpanAt } from '../../lib/history.ts'
 import { withCardioBy } from '../../lib/distance.ts'

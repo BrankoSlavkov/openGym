@@ -1,6 +1,4 @@
-/* shared small workout row (used in lists), in Solid (migration-plan.md, B1). The React one
-   (WorkoutRow.tsx) stays beside it for the React screens until they convert; the text both draw is
-   in workout-row-model.ts. DayNoteRow.tsx is the noted day off. */
+// A compact workout row for lists. workout-row-model.ts supplies its text.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { glyphOf } from '../../lib/glyphs.ts'

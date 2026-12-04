@@ -1,6 +1,5 @@
-// A box in the day sheet for what else happened on the day: its rows (activities or recovery
-// sessions, still React, drawn by the caller) and, on today or a past day, a row to log another
-// (migration-plan.md, B2; was inline in DayOverrideSheet.tsx).
+// Shows activities and recovery sessions in the day sheet. Today and past days offer a row
+// for logging another entry.
 import { Show, type Element as JSXElement } from 'solid-js'
 import { tappable } from '../../../solid/tappable.ts'
 import Icon from '../../Icon.tsx'

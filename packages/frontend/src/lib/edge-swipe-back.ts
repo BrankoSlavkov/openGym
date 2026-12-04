@@ -186,7 +186,7 @@ export function installEdgeSwipeBack(win: SwipeWindow = window, opts: { enabled?
     if (gesture.path) preview(null)
   }
   // Landed: the page underneath is the page now (App keeps it, same element). The page that
-  // slid out stays where it went until React has taken it away, so nothing flashes back.
+  // slid out stays where it went until the router removes it, so nothing flashes back.
   const landed = (gesture: Gesture) => {
     if (gesture.path) committing(gesture.path)
     gesture.target.click()

@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// Explore muscles (Solid): the header and back button, `?m=` opening on a muscle, and the
-// explorer (still React, in an island) following the list-or-cards setting.
+// The muscle explorer uses the route query to pick a muscle and follows the list-or-cards setting.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import Muscles from './Muscles.tsx'
 import { DEF, useStore } from '../store/useStore.ts'

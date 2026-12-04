@@ -1,5 +1,5 @@
 // What a dumbbell or kettlebell weight means (issue #474, lib/dumbbells.ts): the picks and the line
-// under them, for DbLoadPicker.tsx (migration-plan.md, B3; the React one went in B7).
+// under them, for DbLoadPicker.tsx.
 import type { DbLoadMode } from '../../../lib/domain-types.ts'
 
 export const DB_LOAD_OPTIONS: { value: DbLoadMode; label: string }[] = [

@@ -1,7 +1,6 @@
 // What password sign-in (#118) decides, framework-free: the server's rules as this screen checks them
 // first, its answers in words, and what happens once a password signs someone in or makes a profile.
-// The React side (PasswordAuth.tsx, Settings) and the Solid sign-in sheets (password/*.tsx,
-// migration-plan.md, A5) both read it. The rules themselves are the server's (api/password.js).
+// The API enforces the password rules.
 import type { StoreUser } from '../../store/useStore.ts'
 import { useStore, hasData } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'

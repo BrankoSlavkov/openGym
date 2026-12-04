@@ -1,6 +1,4 @@
-// The sheet "Film this set" opens, in Solid (migration-plan.md, E1; the React one is in SetVideo.tsx,
-// gone since E3b): record or pick a video for one set of the session in
-// progress. The one place that says where the videos go and that they stay private.
+// Records or picks a private video for one set of the current workout.
 //
 // Filming is the file input every phone already knows: capture="environment" opens the camera
 // straight into video, the other button the phone's videos. A picked file goes through the same

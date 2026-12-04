@@ -77,7 +77,7 @@ export function Page(props: PageProps) {
   )
 }
 
-/** Goes to `to` once drawn (as react-router's <Navigate> did, after paint). */
+/** Navigates to `to` after the page is drawn. */
 function Redirect(props: { to: string }) {
   onSettled(() => {
     const to = untrack(() => props.to)

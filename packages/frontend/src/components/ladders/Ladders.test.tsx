@@ -1,7 +1,5 @@
 // @vitest-environment happy-dom
-// Skill ladders in Solid (migration-plan.md, E1; the React Ladders.tsx had no test of its own): the
-// list with the rungs you reached, Train it putting the next rung into a routine on the Skill ladder
-// rule (a rung already there moves up), and your own ladder made, reordered and deleted.
+// Covers viewing reached rungs, training the next rung and editing a custom ladder.
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'

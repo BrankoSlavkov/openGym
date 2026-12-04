@@ -1,5 +1,4 @@
-// What a workout row in a list says, for the React (WorkoutRow.tsx) and Solid (WorkoutRow.tsx)
-// rows alike (migration-plan.md, B1).
+// Labels and details for workout rows and day notes.
 import { fmtDate, fmtVol, durPart } from '../../lib/format.ts'
 import { sessionVolume, setsDone } from '../../lib/history.ts'
 import { workoutMediaOf } from '../../lib/media-refs.ts'

@@ -1,8 +1,7 @@
 // Cards and Focus: when the rest after a timed exercise's last set runs out, the next exercise
 // comes up on its own (#532, lib/supersetFlow.ts advanceAfterTimedRest), and after any exercise
 // with Settings → Workout → "Next exercise when the rest ends" on (#1017). The screen calls this
-// once per rest (whenever the ready rest's end changes); React's useAutoAdvance and the Solid
-// createAutoAdvance share it.
+// once per rest (whenever the ready rest's end changes).
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { supersetUnits, modeOf } from '../../lib/history.ts'

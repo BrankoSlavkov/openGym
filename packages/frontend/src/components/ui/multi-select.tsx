@@ -1,4 +1,4 @@
-// A multi-select row for additive metadata (Solid; the React one is in ui.tsx). The sheet mirrors
+// A multi-select row for additive metadata. The sheet mirrors
 // the selection itself so each tap shows its check at once while the caller saves the value.
 import { createSignal, For, Show, untrack, type Element as JSXElement } from 'solid-js'
 import { openSheet } from '../../shell/open-sheet.ts'

@@ -1,4 +1,4 @@
-// The routine list's drag to reorder, the parts without React: moving a superset unit in the
+// The routine list's drag to reorder: moving a superset unit in the
 // list, measuring the units on screen, and how fast the list scrolls near its edge.
 import { supersetUnits, cleanupSg } from '../../lib/history.ts'
 import type { RoutineSlot } from '../../lib/domain-types.ts'

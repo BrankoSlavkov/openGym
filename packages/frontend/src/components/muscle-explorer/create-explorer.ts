@@ -1,5 +1,5 @@
 // The muscle explorer's state and what it derives (Solid, migration-plan.md C2), one object its parts
-// share. The rules are muscle-explorer-model.ts, shared with the React explorer. The filter (#885,
+// share. The rules are muscle-explorer-model.ts. The filter (#885,
 // #900, lib/muscle-filter.ts): muscles and groups, AND by default. A group chip picks the whole group
 // and opens its muscles in the strip below, to pick one instead.
 import { createMemo, createSignal, untrack } from 'solid-js'

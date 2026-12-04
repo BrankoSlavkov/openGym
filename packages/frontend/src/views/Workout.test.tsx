@@ -219,7 +219,7 @@ function workout(
 const frames: FrameRequestCallback[] = []
 
 function installDom() {
-  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  // A second mount in one test: the screen drawn before goes first.
   root?.unmount()
   dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn(function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
@@ -243,8 +243,7 @@ function installDom() {
   drawn = false
 }
 
-// React drew again on a second render call and read everything afresh; the Solid screen stays drawn
-// and re-reads the stores. The tests change the session in place, so it is handed over as a new
+// The mounted screen re-reads the stores. The tests change the session in place, so it is handed over as a new
 // object, the way the real store hands out a new state on every write.
 let drawn = false
 function drawWorkout() {
@@ -3153,7 +3152,7 @@ it('shows the progression line on the card a swipe slides in, as the card itself
 
 // A swipe to the next card, held half way and then let go past the commit distance: the card it
 // slid in, and the card that landed. Compared as markup, but for the ids made up per element
-// (Solid's createUniqueId, `cl-…`; React's useId was `_r_…_`): the landed card is mounted anew, so each exercise's set-menu hint id is
+// (Solid's createUniqueId, `cl-…`): the landed card is mounted anew, so each exercise's set-menu hint id is
 // numbered afresh. Renumbered in order of first appearance, so which button points at which hint
 // is still compared.
 async function swipeToNext() {

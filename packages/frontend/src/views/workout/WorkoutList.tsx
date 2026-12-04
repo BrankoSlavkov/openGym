@@ -1,5 +1,5 @@
 // The List and Compact layouts (ActiveWorkout.tsx): every exercise of the session, one under
-// another. Units are keyed by their entry indexes, as React's were.
+// another. Units are keyed by their entry indexes.
 import { For, Show, createMemo, onCleanup, untrack } from 'solid-js'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Workout.styles.ts'
@@ -131,7 +131,6 @@ function ListUnit(props: { list: WorkoutListProps; u: number[]; ui: number }) {
 }
 
 export default function WorkoutList(props: WorkoutListProps) {
-  // React set the ref back to null as the list went (a switch to Cards).
   onCleanup(() => untrack(() => (props.w.listRef.current = null)))
   return (
     <div class="workout-list" data-testid="workout-list" ref={(el) => (props.w.listRef.current = el)}>

@@ -1,5 +1,4 @@
-// An iOS-style duration picker in Solid (migration-plan.md, A4; the React file keeps the hours and
-// minutes wheel for the Coach intake): two scroll wheels, minutes and seconds, any value in
+// An iOS-style duration picker with separate wheels for minutes and seconds. Values are in
 // [min, max]. A value outside the range (15:30 on a 15:00 wheel, 0:03 on a 5-second minimum) is
 // reported clamped and the wheel rolls back to it, the way the iOS timer does. The scrolling itself
 // is duration-wheel-core.ts.

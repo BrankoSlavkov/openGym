@@ -1,5 +1,4 @@
-// Fork-only: the body-weight card's pure bits, shared by the React sheets and the Solid Home card
-// (migration-plan.md, C1). Kept apart so lib/bodyweight.ts stays close to upstream.
+// Weight change colours and chart overlays for the body-weight card.
 import { rollingAverage } from './bodyweight.ts'
 import type { BodyweightDay } from './domain-types.ts'
 

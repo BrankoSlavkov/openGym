@@ -1,6 +1,4 @@
-/* ============================ add to routine ============================ */
-// Pick a routine for an exercise, then its sets, reps and weight in the exercise config (still React,
-// B7). migration-plan.md, B1; was AddToRoutineSheet.tsx.
+// Pick a routine, then configure the exercise before adding it.
 import { For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exerciseNameText, uid, exCount } from '../../lib/format.ts'

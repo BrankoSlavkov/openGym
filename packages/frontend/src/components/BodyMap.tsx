@@ -1,7 +1,5 @@
-// The body map in Solid (migration-plan.md, D5a), the only body map since E3b:
-// the front and back views, each muscle shaded by how hard it was worked. The geometry (fetched once
-// for every map, React or Solid), the shapes and their classes are body-map-core.ts. A shape is made
-// once per body; new levels or another selection only change its class and aria-pressed.
+// Front and back body maps shade each muscle by how hard it was worked. Each shape is created
+// once per body. A new level or selection updates its class and aria-pressed.
 import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
 import { levelsOf } from '../lib/muscles.ts'
 import type { BodyView } from '../lib/body-geometry.ts'

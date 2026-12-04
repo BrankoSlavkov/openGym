@@ -1,4 +1,4 @@
-// A memo that recomputes only when one of its listed inputs changes (React's useMemo deps), for
+// A memo that recomputes only when one of its listed inputs changes, for
 // derived values over the whole profile: `compute` reads `props.S` untracked, so an unrelated edit
 // (a setting, a weigh-in) does not walk the workout history again.
 //

@@ -23,7 +23,7 @@ export default function RoutineHeader(props: {
         <Icon name="chevronLeft" />
       </button>
       <div style={{ flex: 1, margin: '0 12px' }}>
-        {/* The name as the editor opened on it, as React's defaultValue: a blank field saves
+        {/* The name as the editor opened on it. a blank field saves
           "Routine" without writing that back over what is being typed. */}
         <input
           class="input"

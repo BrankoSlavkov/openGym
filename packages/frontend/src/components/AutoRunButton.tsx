@@ -1,6 +1,4 @@
-// Fork: the "Auto" button on a timed exercise's card (lib/auto-run.ts), in Solid (migration-plan.md,
-// E1; the React row, AutoRunButton.tsx, went in E3b). It sits on the plan
-// line, at its right: on, the holds of this workout start by themselves, 15 s apart.
+// The Auto button sits at the end of the plan line. It starts timed holds 15 seconds apart.
 import { children, createMemo, Show, type Element as JSXElement } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { autoHoldsFor } from '../lib/auto-holds.ts'

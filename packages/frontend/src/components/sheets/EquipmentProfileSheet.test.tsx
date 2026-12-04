@@ -48,7 +48,6 @@ describe('equipment profile sheet', () => {
     const host = mountTopSheet(mounted)
     expect(host.querySelector('h3')!.textContent).toBe('Edit profile')
     expect(chip(host, 'barbell')!.classList.contains('on')).toBe(true)
-    // Your own kit is still React, in an island.
     await interactAsync(() => new Promise((r) => setTimeout(r, 0)))
     expect(host.querySelector('[data-kit]')).toBeTruthy()
     const machines = [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Machines'))!

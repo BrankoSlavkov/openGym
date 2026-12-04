@@ -20,7 +20,7 @@ import { entryName, setNotesOf } from './detail-model.ts'
 const small = { 'font-size': 'var(--fs-caption)', 'margin-inline-end': '4px', 'vertical-align': '-1px' }
 
 export default function DetailEntryRow(props: { w: Workout; e: WorkoutEntry; took: number }) {
-  // Names follow the shown-name setting (S.exShownName), as the React sheet's re-render did.
+  // Names follow the shown-name setting (S.exShownName).
   const shown = useStore.select((s) => s.S.exShownName)
   const ex = () => (props.e.id ? EXIDX[props.e.id] : undefined)
   const name = createMemo(() => {

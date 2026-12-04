@@ -1,7 +1,4 @@
-// One header for every card on Home (redesign 1.4.5, P2; in Solid since C1, the React one went with
-// F-prep). Home used to show five header styles on one screen: Recovery a tinted square and a 13px
-// line, Challenges an eyebrow over a 16/600 title, Check-in two equal lines, Body weight a grey 13px
-// label, the streak a 22px headline. Now each card asks its question the same way:
+// The shared Home card header uses the same layout for every card.
 //
 //   [icon]  eyebrow          13px, secondary grey (.lbl2): what kind of card this is, or when
 //           Title            17/600: the card's one answer

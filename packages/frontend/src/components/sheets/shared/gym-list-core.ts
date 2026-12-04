@@ -1,5 +1,4 @@
-// What GymOfList and the list-unit switch decide (GymOfList.tsx, list-unit.tsx;
-// migration-plan.md, B1; the React side went in B7).
+// Shared rules for the gym and unit selectors.
 import type { ProfileState } from '../../../store/useStore.ts'
 import { profileUnit } from '../../../lib/ex-unit.ts'
 import { gymsOf, gymLabel, copyInventory, gymHasStack, type INV_KEYS } from '../../../lib/gym-inventory.ts'

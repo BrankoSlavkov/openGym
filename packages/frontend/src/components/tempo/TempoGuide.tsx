@@ -1,6 +1,5 @@
-// The tempo guide for one set (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx,
-// gone since E3b): it counts a set through the tempo, with a tone and a buzz at
-// each phase so the phone can sit on the floor. The tones, buzzes and clock are tempo-core.ts.
+// Counts a set through its tempo with a tone and a buzz at each phase. tempo-core.ts runs
+// the clock and feedback.
 import { createEffect, createMemo, createSignal, onCleanup, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { tempoSteps, tutSec, PHASE_LABEL } from '../../lib/tempo.ts'

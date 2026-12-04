@@ -1,6 +1,5 @@
 // How many sets of each exercise have been ticked at most so far: ticking a set again that was
 // already counted is a re-check and starts no rest (set-toggle.ts). Index-keyed like the entries.
-// Shared by React's useProgressHighWater and the Solid createProgressHighWater.
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 
 /** The ticked sets of each entry: the marks a session opens with, and after its length changes. */

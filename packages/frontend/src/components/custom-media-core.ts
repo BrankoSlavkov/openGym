@@ -61,9 +61,7 @@ export const reducedMotion = () => {
   }
 }
 
-// iOS plays a video inline and unasked only when it is muted from the start, and React sets
-// `muted` as a property after the element exists — too late for Safari's autoplay check. So the
-// attribute is written by hand before the source is attached.
+// Safari's inline autoplay check needs the muted attribute before the source is attached.
 export const muteStoredVideo = (el: HTMLVideoElement | null) => {
   if (!el) return
   el.muted = true

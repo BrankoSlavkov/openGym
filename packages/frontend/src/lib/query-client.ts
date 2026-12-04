@@ -1,8 +1,6 @@
-// A small cache of server reads, keyed like the generated client's query keys (['/api/shared', params]).
-// What the app used from React Query's QueryClient, without React: callers asking for the same key at
-// once share one request, an answer is reused for `staleTime`, dropped `gcTime` after its last fetch,
-// and clear() aborts every read in flight so it cannot satisfy the next account (query-session.ts).
-// Mutations are never replayed: nothing here retries.
+// Caches server reads by query key. Concurrent callers share one request. Results are reused for
+// `staleTime` and dropped `gcTime` after the last fetch. Clearing the cache aborts pending requests
+// when the active account changes (query-session.ts).
 
 type QueryKey = readonly unknown[]
 

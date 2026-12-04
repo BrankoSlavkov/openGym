@@ -1,7 +1,6 @@
 // Picking a day in a DateField the way a person does: tap the field, tap the month title, step to
-// the year, tap the month, tap the day. Tests mount sheets by hand (sheet.render(close)), so the
-// picker sheet the tap opens is mounted here the same way and torn down afterwards. Works for both
-// the React DateField and the Solid one.
+// the year, tap the month, tap the day. Tests mount sheets by hand (sheet.view(close)), so the
+// picker sheet the tap opens is mounted here the same way and torn down afterwards.
 //
 //   pickDate(host.querySelector('[data-datefield]'), '2026-08-18') // true when the day could be picked
 //   dateValue(host)                                                 // the ISO value shown

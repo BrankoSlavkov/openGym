@@ -1,5 +1,4 @@
-// The on/off switch (Solid; the React one is in ui.tsx). Named `Switch` like the React control:
-// import Solid's own <Switch> under another name in a file that needs both.
+// The on/off switch. Alias Solid's <Switch> in files that need both.
 import { omit, onSettled } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
 

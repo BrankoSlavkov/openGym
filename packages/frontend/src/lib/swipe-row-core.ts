@@ -192,7 +192,7 @@ export function installSwipeRows() {
   )
 }
 
-/** What the gesture reads off a pointer event: a React one or a DOM one both have it. */
+/** What the gesture reads off a pointer event. */
 type SwipePointer = Pick<PointerEvent, 'pointerId' | 'pointerType' | 'target' | 'clientX' | 'clientY' | 'timeStamp'>
 
 /** The row's four elements, read when needed (they come from refs). */

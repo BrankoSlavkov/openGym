@@ -1,6 +1,4 @@
-// The tempo picker (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx, gone since
-// E3b): a tempo like 3-1-1-0 for an exercise or one set. The digits and
-// presets are tempo-core.ts.
+// Edits a tempo such as 3-1-1-0 for an exercise or set. tempo-core.ts supplies digits and presets.
 import { createMemo, createSignal, For, Show, untrack, type Element as JSXElement } from 'solid-js'
 import { PHASES } from '../../lib/tempo.ts'
 import { openSheet } from '../../shell/open-sheet.ts'

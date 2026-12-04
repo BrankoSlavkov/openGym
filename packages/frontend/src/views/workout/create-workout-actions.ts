@@ -1,8 +1,6 @@
 // What the running workout screen does (ActiveWorkout.tsx): the workout's plain functions
 // (workout-edits.ts, set-toggle.ts, workout-nav.ts...) built over the session as it is, one memo
-// each, and the last of E2's primitives in their order: timed holds, reveal, keys, heartbeat. The
-// React screen rebuilt those functions every render and handed them on; here every callback reads
-// the memo when it runs, so it always sees the session of the moment.
+// each, and the last of E2's primitives in their order: timed holds, reveal, keys, heartbeat.
 import { createMemo } from 'solid-js'
 import { useUI } from '../../store/useUI.ts'
 import { nav } from '../../lib/nav.ts'

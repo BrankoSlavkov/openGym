@@ -1,6 +1,5 @@
-// Driving the exercise picker, the exercise config sheet and the confirm through the DOM, for flows
-// that cross them (migration-plan.md B6: replaces sheetProps, which read React element props).
-// Pass a host drawn with mountAnySheet (components/sheets/top-sheet.test-util.ts).
+// Drive the exercise picker, exercise config and confirm sheets through the DOM. Pass a host
+// from mountTopSheet (components/sheets/top-sheet.test-util.ts).
 import type { Exercise } from '../lib/domain-types.ts'
 import { exerciseNameFor } from '../lib/exercise-name.ts'
 import { interact } from '../test-mount.ts'

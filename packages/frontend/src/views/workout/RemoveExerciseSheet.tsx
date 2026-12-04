@@ -1,5 +1,3 @@
-// Which exercise of a superset to remove, in Solid (remove-exercise.tsx draws the React one; the flow
-// is remove-exercise-core.ts). In the lazy sheet chunk (components/sheets/sheet-exports.ts).
 import { For } from 'solid-js'
 import type { ActiveSession } from '../../lib/domain-types.ts'
 import { exOr } from '../../lib/exercises.ts'

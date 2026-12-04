@@ -1,6 +1,5 @@
-// Settings → Data & backup, and the sign-out and delete-account sheets that offer a backup on the
-// way out: the exports. Import and the photos and videos after a reset are data-actions.ts (Solid
-// Data page only; this file stays free of the Solid data layer for the React Settings that imports it).
+// Exports for Settings and for account sheets that offer a backup. Data imports and media
+// restoration live in data-actions.ts.
 import { useStore } from '../../store/useStore.ts'
 import { todayISO } from '../../lib/format.ts'
 import { fetchToStore } from '../../lib/media-sync.ts'

@@ -1,4 +1,4 @@
-// The inset-grouped list (Solid; the React one is in ui.tsx): a titled section holding rows
+// The inset-grouped list: a titled section holding rows
 // separated by hairlines that stop short of the leading edge, so the icon column reads as a rail.
 import { children, Show, type Element as JSXElement } from 'solid-js'
 import { dynamic } from '@solidjs/web'

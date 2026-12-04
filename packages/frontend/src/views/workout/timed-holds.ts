@@ -1,5 +1,5 @@
 // Timed sets: a set is held, not typed, and holds can run themselves one after another
-// (lib/auto-holds.ts). Shared by React's useTimedHolds and the Solid createTimedHolds. `ctx` hands
+// (lib/auto-holds.ts). `ctx` hands
 // in the screen as it is now: the session, the profile, whether a past workout is being edited, and
 // the screen's edits (workout-edits.ts mutEntry, set-toggle.ts toggle).
 import type { ActiveSession } from '../../lib/domain-types.ts'
@@ -89,7 +89,7 @@ export function timedHolds(ctx: () => TimedHoldsCtx): TimedHolds {
   // What a hold hands back to its row: on its end, its Done, or a rest displacing it. Also bound
   // again to a hold restored after a reload (useUI.bindWork, below).
   const holdDone = (owner: HoldRow, plan: number, onFocusProgress?: FocusProgress): WorkDone => {
-    // The screen's edits as they were when the hold started (React: that render's closures).
+    // The screen's edits as they were when the hold started.
     const { mutEntry, toggle } = ctx()
     return (elapsed, { abandoned = false, chimed = false, endedAt }: Parameters<WorkDone>[1] = {}) => {
       const { idx } = owner

@@ -1,7 +1,4 @@
-// A circuit's card in the workout, in Solid (migration-plan.md, A4; the React card went in
-// E3b): what the group is ("EMOM · every 1:00, 10 times"), how it stands
-// (ready, running, done with its score), and the one button that opens the full-screen player.
-// The words are circuit-card-model.ts, shared with the React card.
+// Shows a circuit's type, progress and score. The play button opens the full-screen player.
 import { createMemo, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { styles } from './CircuitCard.styles.ts'

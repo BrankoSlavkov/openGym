@@ -1,5 +1,4 @@
-/* a day off with a note (#261), as History lists it between the workouts; Solid (migration-plan.md,
-   B1), beside DayNoteRow in WorkoutRow.tsx for the React History until it converts. */
+// A dated note between workouts in History (#261).
 import { createMemo } from 'solid-js'
 import { tappable } from '../../solid/tappable.ts'
 import Icon from '../Icon.tsx'

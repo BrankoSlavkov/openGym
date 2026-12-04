@@ -4,8 +4,7 @@ import { IntersectionObserverFixture } from '../browser.test-util.ts'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { autoplayClip, autoplayMuted } from './media-core.ts'
 
-// Some browsers autoplay only a video that carries the muted *attribute*; React sets the
-// property alone, and the catalogue loops sat on their first frame.
+// Some browsers only autoplay videos with a muted attribute.
 describe('autoplayMuted', () => {
   it('sets the muted attribute and starts playback, swallowing a refusal', async () => {
     const el = Object.assign(document.createElement('video'), {

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/* Settings → Data with photos and videos (was Settings.media.test.tsx, React): the JSON export says it
+/* Settings → Data with photos and videos: the JSON export says it
    leaves them out, the zip export carries them, Import takes either, and "Reset everything" takes the
    files too — on the server once the empty state is there, and on this device except what a stash
    still refers to. */

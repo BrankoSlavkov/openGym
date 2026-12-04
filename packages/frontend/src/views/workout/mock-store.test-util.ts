@@ -1,7 +1,6 @@
 // A stand-in for a bound store (store/create-store.ts) over a test's own snapshot, for the workout
 // tests that mock useStore and useUI with plain objects (migration-plan.md, E3b). Solid reads the
-// store through `select`: `refreshMockStores()` makes every slice read the snapshot again, which is
-// what the React tests' "render again" did. The tests change their snapshot in place too, so a
+// store through `select`: `refreshMockStores()` makes every slice read the snapshot again, so it re-renders. The tests change their snapshot in place too, so a
 // refresh always counts as a change (a real store hands out a new state on every write). Every function the snapshot
 // hands out (the store's update, the timers' start and stop) refreshes after it runs.
 import { createSignal, onCleanup } from 'solid-js'

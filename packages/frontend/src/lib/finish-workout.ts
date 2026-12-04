@@ -1,5 +1,5 @@
 // The persisted boundary for a finished session. Keep this pure so compatibility tests can
-// exercise the exact shape the UI writes without mounting React or mutating store state.
+// exercise the exact shape the UI writes without mounting the UI or mutating store state.
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'

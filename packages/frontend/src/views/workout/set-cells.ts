@@ -1,5 +1,3 @@
-// What a set row's cells do on a tap, for the React cells (NumCell.tsx, SideCell.tsx, EffortCell.tsx,
-// SideEffortCell.tsx, MiniStepper.tsx) and the Solid ones beside them.
 import type { SetRow } from '../../lib/domain-types.ts'
 import type { Side } from '../workout-block-types.ts'
 import type { EffortKind } from '../../lib/history.ts'

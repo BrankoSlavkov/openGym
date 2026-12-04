@@ -1,6 +1,4 @@
-// What the body map draws (migration-plan.md, D5a), shared by BodyMap.tsx (React) and
-// BodyMap.tsx (Solid): the geometry, fetched once for every map of either kind, each view's
-// shapes and which of them is a muscle's button.
+// The body map geometry is fetched once. Each view chooses which shapes are muscle buttons.
 import type { RoutineSlot } from '../lib/domain-types.ts'
 import type { BodyGeometry, BodyView } from '../lib/body-geometry.ts'
 import { regionLevel } from '../lib/body-geometry-level.ts'

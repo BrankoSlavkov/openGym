@@ -161,8 +161,7 @@ export function createCardSwipe(host: CardSwipeHost) {
     },
 
     // touchmove is attached by hand and not passive, so a locked sideways swipe keeps the page from
-    // scrolling under it on browsers that do not honour touch-action (React's touch handlers are
-    // passive). Before the lock it does nothing, so the page scrolls as usual.
+    // scrolling under it on browsers that do not honour touch-action. Before the lock it does nothing, so the page scrolls as usual.
     attach(el: HTMLElement): () => void {
       const onTouchMove = (e: TouchEvent) => {
         if (gesture?.locked && e.cancelable) e.preventDefault()

@@ -1,6 +1,4 @@
-// The words of the record marks (lib/set-records.ts), for the React marks (SetRecord.tsx) and the
-// Solid badge (RecordBadge.tsx) alike (migration-plan.md, B4). A record is said in words, not
-// only with the trophy, so each kind reads as the claim it is.
+// Names the kinds of records shown on the workout rows and in exercise history.
 
 /** The words for one record kind. On an assistance machine the load is help, so less is more. */
 function recordKindLabel(kind: string, assisted = false) {

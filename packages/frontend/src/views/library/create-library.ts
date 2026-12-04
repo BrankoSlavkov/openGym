@@ -68,7 +68,7 @@ export function createLibrary() {
 
   // Close but not exact (a typo too many, most of the words, a similar name), under the results once
   // they are all on screen, so a search almost never ends on "No match". Worked out a beat behind the
-  // typing (React's useDeferredValue): the list itself never waits for it.
+  // typing: the list itself never waits for it.
   const [qLate, setQLate] = createSignal('')
   createEffect(q, (v) => {
     const t = setTimeout(() => setQLate(v), 0)

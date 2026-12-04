@@ -78,7 +78,6 @@ describe('freezes and medals', () => {
     expect([...el.querySelectorAll<HTMLElement>('.frz')].map((f) => f.classList.contains('on'))).toEqual([true, false])
   })
 
-  // Moved from Glyph.test.tsx with the React Streak.tsx (D4).
   it('the streak flame, the medals and the freezes have their emoji beside the drawing', () => {
     const emoji = (node: () => JSX.Element) => {
       const el = render(node)

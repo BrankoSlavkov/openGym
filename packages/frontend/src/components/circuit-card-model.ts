@@ -1,5 +1,4 @@
-// What a circuit's card and a saved workout's circuit results say (CircuitCard.tsx and
-// CircuitCard.tsx): plain functions, so the React and the Solid card draw the same words.
+// Labels and scores for the live circuit card and saved circuit results.
 import type { ActiveSession, Workout } from '../lib/domain-types.ts'
 import type { CircuitRun } from '../store/useCircuit.ts'
 import { circuitOf, previousResult, compareResult, runStep } from '../lib/circuit.ts'

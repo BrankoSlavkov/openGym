@@ -97,7 +97,7 @@ function Shell(props: { store: BridgeStore }) {
   })
 
   createAppPrefs()
-  // The daily WebDAV copy, the wake lock, routine links and the tour offer (was ShellHooks, React).
+  // The daily WebDAV copy, the wake lock, routine links and the tour offer.
   createShellWork({ ready, authed, loadTour })
   const tour = createTour()
   createShellEffects({ snap, navigate: props.store.navigate, authed, inWorkout })

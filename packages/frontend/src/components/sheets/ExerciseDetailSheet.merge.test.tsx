@@ -1,7 +1,5 @@
 // @vitest-environment happy-dom
-// #656: an exercise's details offer Merge into…, which picks the target, says what moves, merges,
-// and the toast's Undo puts it all back. (Was sheets.merge.test.tsx; the picker and the confirm are
-// still React, drawn by mountAnySheet.)
+// Covers choosing a merge target, confirming what moves, merging, and undoing the merge (#656).
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { registerCustom, EXIDX } from '../../lib/exercises.ts'
 import type { CustomExercise } from '../../lib/domain-types.ts'

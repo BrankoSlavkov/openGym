@@ -1,5 +1,5 @@
 // The routine list's drag to reorder, in Solid: the gesture is reorder-gesture.ts (plain DOM), this
-// owns its state. Like the React hook it replaces, the gesture is installed afresh whenever the
+// owns its state. The gesture is installed afresh whenever the
 // routine changes (a new routine object: an edit, a sync), which drops a press in progress, and
 // only while the list has rows.
 //

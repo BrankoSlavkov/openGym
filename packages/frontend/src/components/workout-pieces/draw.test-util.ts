@@ -1,5 +1,4 @@
-// Draws a Solid view or a React element into a fresh host, for the workout pieces' tests
-// (migration-plan.md, E1). Pass a list that afterEach unmounts (unmountAll in top-sheet.test-util.ts).
+// Mounts a workout piece in a fresh host. Pass a list that afterEach unmounts with unmountAll.
 import { interact, mountRoot, type Renderable, type TestRoot } from '../../test-mount.ts'
 
 export function drawInto(mounted: TestRoot[], node: Renderable): HTMLDivElement {

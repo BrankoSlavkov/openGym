@@ -20,8 +20,7 @@ export function MomentLines(props: { moment: CueMoment }) {
   const update = useStore.getState().update
   const style = createMemo(() => cueStyleOf(S()))
   const own = () => style() === 'own'
-  // Seeded once, as the React useState was: a derived signal would be recomputed (and the line being
-  // typed trimmed, an empty one dropped) on every change of the profile.
+  // Seed the draft once so a profile update cannot trim or discard a line while it is being typed.
   const [draft, setDraft] = createSignal<string[]>(untrack(() => (own() ? ownLines(S(), props.moment) : [])))
   const [replace, setReplace] = createSignal(false)
   const draftRows = createMemo(() => Array.from({ length: draft().length }, (_, i) => i))

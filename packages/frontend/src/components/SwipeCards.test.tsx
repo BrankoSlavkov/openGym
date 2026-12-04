@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// The Solid swipe between exercises: when it turns the card, and what drops it. With
-// SwipeCards.touch.test.tsx, the React SwipeCards.test.tsx's cases, read from the DOM.
+// Covers when a swipe switches exercises and when it is dropped.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { installEdgeSwipeBack } from '../lib/edge-swipe-back.ts'

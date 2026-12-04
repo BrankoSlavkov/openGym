@@ -1,6 +1,5 @@
 // The summary after Finish: the numbers, the records, the way out right under them, then the body
 // map, what is next, the routine offer and the photo corner. Locked: only its buttons leave it.
-// migration-plan.md, B5; was FinishSummary.tsx. The media corner is a React island.
 import { createMemo, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { EXIDX } from '../../../lib/exercises.ts'

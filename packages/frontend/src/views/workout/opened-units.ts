@@ -1,7 +1,6 @@
 // A finished unit you tapped open again to look at or fix (Discord: "minimize completed exercises
 // so I view only what I have yet to do"). This screen's own memory: a reload folds it back. Keyed
-// by index like the units, so a different number of exercises starts over. Shared by React's
-// useOpenedUnits and the Solid createOpenedUnits.
+// by index like the units, so a different number of exercises starts over.
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 
 /** The units opened by hand, for the number of exercises they were opened with. */

@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe('Button (Solid)', () => {
-  it("has the React Button's classes and icon slots, and clicks", () => {
+  it('has the expected classes and icon slots, and clicks', () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
     const onClick = vi.fn()

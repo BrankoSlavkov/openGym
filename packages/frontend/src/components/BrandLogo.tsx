@@ -1,4 +1,4 @@
-// The RepLedger logo in Solid (the React one went with Login, A5): the mark (five plain rectangles on a
+// The RepLedger logo includes the mark (five plain rectangles on a
 // 352×174 grid, square corners, brand green) and the lockup (mark, then "Rep" plus "Ledger" in brand
 // green). Brand colours, not the accent: the accent is the user's, the logo is not. Never mirrored in RTL.
 import * as stylex from '@stylexjs/stylex'

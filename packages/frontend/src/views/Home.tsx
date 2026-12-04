@@ -1,5 +1,4 @@
-// Home = what to do now + a quick glance; deep charts and history live in Stats. In Solid
-// (migration-plan.md, C1; was Home.tsx). The streak rule still renders through a React island.
+// Home shows what to do next and a snapshot of recent activity. Stats holds the charts and history.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'

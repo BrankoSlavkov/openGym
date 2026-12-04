@@ -1,5 +1,3 @@
-// What the full layouts show between an exercise's name and its sets, worked out for the React part
-// (ExerciseInfo.tsx) and the Solid one (ExerciseInfo.tsx): tags, notes and the progression line.
 import { betterWeight } from '../../lib/exercises.ts'
 import { bestWeightFor, effortOf, pinnedNoteFor, exNoteFor } from '../../lib/history.ts'
 import { exerciseNameText, fmtNum } from '../../lib/format.ts'

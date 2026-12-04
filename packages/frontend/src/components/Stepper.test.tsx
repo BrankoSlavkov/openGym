@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-// The Solid stepper against the same cases as the React one (ui.test.tsx).
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stepper, { type StepperProps } from './Stepper.tsx'

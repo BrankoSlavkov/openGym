@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Settings → Reminders (was Settings.push.test.tsx and Settings.nudge.test.tsx, React): what the push
+// Settings → Reminders: what the push
 // switch shows when it opens, the missed-workout nudge, and that a reply arriving after the account
 // changed is neither drawn nor acted on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'

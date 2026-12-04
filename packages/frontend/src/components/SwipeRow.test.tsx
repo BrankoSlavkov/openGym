@@ -1,8 +1,5 @@
 // @vitest-environment happy-dom
-// The Solid SwipeRow (migration-plan.md D8) behaves as the React one (SwipeRow.layout.test.tsx,
-// SwipeRow.pointerup.test.tsx): the width is read once per swipe (#431), the release counts where the
-// finger lifted (QA round 2), a delete-only row has no copy pane, a shut pane is out of reach, and a
-// copy row names both buttons.
+// Covers swipe width, the release position, and which actions are available with the pane open.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import SwipeRow from './SwipeRow.tsx'
 import { $ } from '../test-dom.test-util.ts'

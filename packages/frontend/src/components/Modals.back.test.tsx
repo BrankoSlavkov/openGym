@@ -15,7 +15,7 @@ import { RouterBridge } from '../router/RouterBridge.tsx'
 import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 // The app's router as the shell sets it up (App.tsx): @solidjs/router on the app's hash
-// history, published to the store React reads, with the sheet host.
+// history, published to the app location store, with the sheet host.
 let root: TestRoot
 let here: string
 let stop: () => void
