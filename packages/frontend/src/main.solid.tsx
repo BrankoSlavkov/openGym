@@ -1,6 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The app's entry: Solid draws the shell (App.solid.tsx); screens still in React run in islands
-// that carry their own QueryClient (solid/ReactIsland.solid.tsx).
+// The app's entry: Solid draws the shell (App.solid.tsx).
 import { render as renderSolid } from '@solidjs/web'
 import App from './App.solid.tsx'
 

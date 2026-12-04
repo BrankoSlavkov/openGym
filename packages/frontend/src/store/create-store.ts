@@ -2,8 +2,7 @@
 //
 // The same contract zustand gave the app, so the store modules, their ~2,000 getState/setState
 // calls and the tests stay as they are: plain immutable state, `setState(partial | fn, replace?)`
-// merging one level, `subscribe(listener)` with (state, previous), and a bound function that React
-// components call as a hook. What is new is `select`, the Solid read:
+// merging one level, and `subscribe(listener)` with (state, previous). The Solid read is `select`:
 //
 //   const theme = useStore.select((s) => s.S.theme)   // in a Solid component: an accessor
 //   <div data-theme={theme()} />
@@ -11,8 +10,6 @@
 // Each `select` is one signal, updated when its slice changes (Object.is, or `equals`), so a Solid
 // component re-runs only the bindings that read a changed slice. The state stays a plain object on
 // purpose: sync-merge compares snapshots by reference and writes them to storage as they are.
-// F1 removes the React hook; `select` stays.
-import { useCallback, useSyncExternalStore } from 'react'
 import { createSignal, onCleanup, type Accessor } from 'solid-js'
 
 type SetStateInternal<T> = {
@@ -54,8 +51,6 @@ export function createStore<T>(createState: StateCreator<T>): StoreApi<T> {
   return api
 }
 
-const identity = <T,>(state: T) => state
-
 /** A slice of the store as a Solid accessor. Call it inside a component or another owner. */
 export function selectFrom<T, U>(
   api: StoreApi<T>,
@@ -74,28 +69,13 @@ export function selectFrom<T, U>(
   return () => box().v
 }
 
-/** The React hook a bound store is called as (zustand's `useStore(api, selector)`). */
-function useBoundSlice<T, U>(api: StoreApi<T>, selector: (state: T) => U): U {
-  return useSyncExternalStore(
-    api.subscribe,
-    useCallback(() => selector(api.getState()), [api, selector]),
-    () => selector(api.getInitialState()),
-  )
-}
-
-export type BoundStore<T> = {
-  (): T
-  <U>(selector: (state: T) => U): U
+export type BoundStore<T> = StoreApi<T> & {
   /** The Solid read: a slice as an accessor (see selectFrom). */
   select<U>(selector: (state: T) => U, equals?: (a: U, b: U) => boolean): Accessor<U>
-} & StoreApi<T>
+}
 
 function bind<T>(api: StoreApi<T>): BoundStore<T> {
-  const useBound = (<U,>(selector?: (state: T) => U) =>
-    useBoundSlice(api, (selector ?? identity) as (state: T) => U)) as BoundStore<T>
-  Object.assign(useBound, api)
-  useBound.select = (selector, equals) => selectFrom(api, selector, equals)
-  return useBound
+  return { ...api, select: (selector, equals) => selectFrom(api, selector, equals) }
 }
 
 /** zustand's `create`, both forms: create(fn) and create<T>()(fn). */

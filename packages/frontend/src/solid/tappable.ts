@@ -1,4 +1,4 @@
-// A non-button element that acts as one (Solid side of lib/use-sheet-keyboard.ts tappable): role,
+// A non-button element that acts as one: role,
 // tab stop, click, and Enter or Space from the keyboard. Spread it: <div {...tappable(fn)} />.
 export function tappable(onClick?: ((e: MouseEvent | KeyboardEvent) => void) | null) {
   if (!onClick) return {}

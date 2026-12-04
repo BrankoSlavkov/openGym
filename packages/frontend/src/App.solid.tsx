@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // The app's shell, in Solid (migration-plan.md, S4). It owns the router (@solidjs/router, hash
 // history) and draws the page itself rather than through an outlet: during an edge swipe back the
-// page underneath is drawn at its own location next to the current one. Screens and controls that
-// are still React are drawn through <ReactIsland> (shell/react-parts.ts lists them).
+// page underneath is drawn at its own location next to the current one.
 import { createEffect, createSignal, For, lazy, onSettled, Show, untrack } from 'solid-js'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -29,7 +28,6 @@ import { SignedOut } from './shell/SignedOut.solid.tsx'
 import { createShellWork } from './shell/create-shell-work.solid.ts'
 import { createTour } from './primitives/create-tour.ts'
 import WrappedLayer from './components/WrappedLayer.solid.tsx'
-import { bindUI } from './shell/react-parts.ts'
 import { prefetchViews } from './shell/solid-views.ts'
 import { signInAgain } from './components/account/server-leave.ts'
 import { startOrPreview, startPickerSheet } from './components/start/start-sheets.ts'
@@ -173,11 +171,9 @@ function Shell(props: { store: BridgeStore }) {
 export default function App() {
   const here = parseTo(window.location.hash.slice(1) || '/')
   const store = createBridgeStore({ ...here, state: null, key: 'default' })
-  // React islands read the location from this store; sheet flows navigate through it (lib/nav.ts).
+  // Screens read the location from this store; sheet flows navigate through it (lib/nav.ts).
   setAppLocationStore(store)
   setNav(store.navigate)
-  // Lets the shared controls open sheets without importing the store at module scope.
-  bindUI(useUI)
   const Router = createAppRouter(appHashHistory())
   onSettled(() => {
     void useStore.getState().boot()
