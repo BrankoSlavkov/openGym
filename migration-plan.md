@@ -335,6 +335,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | F5 cleanup | Remove unreferenced frontend code and exports, outdated migration comments and unused dependencies. | done 2026-12-04 on the cleanup branch (Codex) |
 | F6 browser smoke | Exercise signed-in flows in the production build with Chromium and the real API. | Done on `t3/solid-browser-smoke-tests` (Codex). |
 
+## Post-migration audit
+
+| Step | Work | Status |
+|---|---|---|
+| G1 audit fixes | Fix the reported regressions and restore router and Community coverage. | Verified 2026-12-04 on `t3/g1-audit-fixes` (Codex). |
+
 ## Log
 
 - 2026-11-25: plan written. S0 done: checkpoint commit `3c827d664` on `migrate/ts-strict`
@@ -1488,6 +1494,17 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   workout's document, header and timer layers. The rest dock and chip bindings skip unchanged
   display values, and the typo guard reuses bests for the same history snapshot. The F3c results
   above record the trace breakdown and probe results. Set-tick p75 was below 50 ms in two runs.
+
+- 2026-12-04, G1 audit fixes (Codex). The workout editor returns to the draft before showing
+  the save prompt on Back. Same-address page traversals publish their entry state, and Settings
+  flashes the current entry's search hit. Plain toasts clear previous actions, and the Community
+  avatar row fetches the owner's current list. The shell releases its location subscription and
+  idle work when disposed. Updated the workspace and build documentation for Solid.
+  Added nine tests, including restored coverage for preview params, redirect replacement,
+  and Community list and detail invalidation. Five tests reproduced regressions on the baseline.
+  Both frontend type checks and the Solid rules check passed. The full suite passed 7,639 tests
+  across 818 files with two workers. The production build and bundle check passed with 456.7 KB
+  of gzipped initial JavaScript.
 
 ## Handoff: work packages
 
