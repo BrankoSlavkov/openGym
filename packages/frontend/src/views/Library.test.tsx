@@ -152,11 +152,12 @@ describe('Library similar exercises', () => {
   }
   const label = (host: HTMLDivElement) => host.querySelector<HTMLElement>('.similar-label')?.textContent || null
   // The similar ones are worked out a beat behind the typing (the list never waits for them).
-  const beat = () => interactAsync(() => new Promise((r) => setTimeout(r, 5)))
+  const beat = () => interactAsync(() => new Promise((r) => setTimeout(r, 150)))
 
   it('offers what comes close instead of "No match" when nothing matches exactly', async () => {
     const host = render()
     search(host, 'dumbbell curl qwxz')
+    expect(label(host)).toBeNull()
     await beat()
     expect(label(host)).toBe('No exact match. These come close:')
     expect(host.textContent).not.toContain('No match')

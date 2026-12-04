@@ -50,7 +50,9 @@ export default function ExerciseBlock(props: ExerciseBlockProps) {
       live: live(),
       update: update(),
       working: working(),
-      restEnds: restEnds(),
+      get restEnds() {
+        return restEnds()
+      },
       swipeHint: swipeHint(),
       setFlash: setFlash(),
       optsId,

@@ -1,7 +1,7 @@
 // The exercise picker's state and its lists (Solid, migration-plan.md B6; was ExercisePicker.tsx). Each
 // filter step is its own memo, so a keystroke redoes the search once and a chip redoes only what
 // follows it; the rows are drawn by a keyed <For>, so a row that stays in the list is kept.
-import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
+import { createMemo, createSignal, untrack } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import {
   EXIDX,
@@ -17,6 +17,7 @@ import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../../../li
 import { sameMuscleFirst, swapMuscleOf } from '../../../lib/similar-exercises.ts'
 import { relatedSubstitutes, suggestedSubstitutes } from '../../../lib/exercise-substitutes.ts'
 import { sameCatalogInputs } from '../../muscle-explorer-model.ts'
+import { createSimilarQuery } from '../../exercise-list/create-similar-query.ts'
 import type { Exercise } from '../../../lib/domain-types.ts'
 
 /** The swap pickers' own scope (#473): exercises sharing the swapped exercise's target muscle. */
@@ -143,11 +144,7 @@ export function createPicker(setup: PickerSetup) {
 
   // Close but not exact, under the results once you have scrolled to their end. Worked out a beat
   // behind the typing (React's useDeferredValue): the list itself never waits for it.
-  const [qLate, setQLate] = createSignal('')
-  createEffect(q, (v) => {
-    const t = setTimeout(() => setQLate(v), 0)
-    return () => clearTimeout(t)
-  })
+  const qLate = createSimilarQuery(q)
   const similar = createMemo(() => {
     const text = q()
     const f = list()

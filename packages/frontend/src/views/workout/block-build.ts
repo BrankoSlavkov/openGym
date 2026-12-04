@@ -140,7 +140,10 @@ export function buildBlockCtx(input: BlockInput): BlockCtx | null {
     cfg,
     wc,
     working: input.working,
-    restEnds: input.restEnds,
+    // Only the swipe reset uses the rest clock. A new rest doesn't change the block's content.
+    get restEnds() {
+      return input.restEnds
+    },
     swipeHint: input.swipeHint,
     setFlash: input.setFlash,
     optsId: input.optsId,

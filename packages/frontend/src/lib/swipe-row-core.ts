@@ -218,6 +218,7 @@ export function swipeRowController(
 ) {
   let g: Gesture | null = null // the gesture in progress
   let o = 0 // current logical offset
+  let closing = false // a transition at offset zero can still need to be cancelled
   let busy = false // an act is animating
   let peeking: Timer | null = null // the first-use hint's pending timer while it plays
   let timers: Timer[] = []
@@ -234,16 +235,20 @@ export function swipeRowController(
   }
 
   const paint = (off: number, ms = 0) => {
+    if (!off && !o && !ms && !closing) return
     const outer = parts.outer(),
       front = parts.front()
     if (!outer || !front) return
     // Mid-drag the row's width is the one read as the swipe locked: reading it again on every
     // move, right after the last move wrote the panes' widths, forced a layout per frame (#431).
-    const w = g?.w || outer.clientWidth || 1
+    // Resetting a shut row has no armed state to calculate. Reading clientWidth here would
+    // force layout between each row's style writes when a rest timer resets the whole list.
+    const w = off || o ? g?.w || outer.clientWidth || 1 : 1
     const copy = options().canCopy !== false
     const prevArmed = armedFor(o, w, copy)
     o = off
     const tr = ms && !reducedMotion() ? `${ms}ms cubic-bezier(.32,.72,0,1)` : ''
+    closing = !off && !!tr
     front.style.transition = tr ? `transform ${tr}` : 'none'
     front.style.transform = off ? `translateX(${off * lineDir()}px)` : ''
     const del = parts.del(),

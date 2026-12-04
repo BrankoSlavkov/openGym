@@ -105,7 +105,8 @@ export const selectorStyles = stylex.create({
     height: '100%',
     background: 'var(--acc)',
     borderRadius: '99px',
-    transition: 'width var(--med) var(--ease)',
+    transformOrigin: 'left center',
+    transition: 'transform var(--med) var(--ease)',
   },
   /* The bar with the session's volume at its end (#774): 12 px tall where the bar is 4, so it takes
      8 px less margin and the header keeps the exact height it has without it. */

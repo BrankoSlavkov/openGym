@@ -45,10 +45,14 @@ describe('WorkoutChips', () => {
     interact(() => setCur(1))
     expect(chips[0].hasAttribute('aria-current')).toBe(false)
     expect(chips[1].getAttribute('aria-current')).toBe('step')
+    const measure = vi.spyOn(nav, 'getBoundingClientRect')
     interact(() => setEntries((list) => [list[0], e('0289', [true, true], 'a'), e('0025', [true], 'a')]))
     // The same buttons, now filled and finished.
     expect(host.querySelectorAll('.wchip')[1]).toBe(chips[1])
     expect(chips[1].className).toBe('wchip done cur')
+    expect(measure).not.toHaveBeenCalled()
+    interact(() => setCur(0))
+    expect(measure).toHaveBeenCalledOnce()
   })
 
   it('is not there without exercises', () => {

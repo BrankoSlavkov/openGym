@@ -23,7 +23,7 @@ export default function WorkoutChips(props: {
   // Keep the current chip in view along the strip: after a tap, a swipe to the next card, or the
   // marker moving on. Only the strip scrolls.
   createEffect(
-    () => curKey() + '|' + chips().length,
+    createMemo(() => curKey() + '|' + chips().length),
     () => {
       const chip = strip?.querySelector('[aria-current]')
       if (strip && chip) revealChip(strip, chip)

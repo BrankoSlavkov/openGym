@@ -113,6 +113,39 @@ Measured 2026-11-25 on the dev machine. Re-measure in F3 the same way.
 Targets for F3: initial JS under 600 KB gzip, `sheets` out of the initial load, p75 of both
 interactions under 50 ms.
 
+## F3 results (Solid 2)
+
+- **Tests:** 818 files and 7,634 tests passed (`vp test run --maxWorkers=2`, default timeouts,
+  429 s). Both frontend type checks and the Solid rules check passed. The three browser probe
+  runs and the offline workout sync test passed.
+- **Bundle** (`node scripts/bundle-report.ts dist --check`, gzip): initial JS **456.7 KB**
+  (467,616 bytes) in 3 files, down from 473.4 KB in 37 files at the start of F3.
+  Initial CSS **45.6 KB**. The entry is 309.9 KB and the separately cached exercise catalogue is
+  146.6 KB. The sheet content chunk is 83.7 KB and loads on demand. The initial JS budget is
+  **482,000 bytes**, with 3.1% headroom.
+- **Runtime** (`e2e/perf.spec.ts`, three runs, Chromium, built app against the real API, 150 workouts):
+  - Startup to first page, first load / two reloads: **0.676 / 0.389 / 0.416 s**,
+    **0.621 / 0.399 / 0.327 s**, **0.644 / 0.404 / 0.312 s**. All three are below the S0 timings.
+  - Ticking sets, p50 / p75 / max: **56 / 72 / 96 ms**, **56 / 72 / 216 ms**,
+    **56 / 72 / 112 ms**. S0 p75 was 96 to 112 ms. The under-50-ms target remains open.
+  - Typing in Library search, p50 / p75 / max: **24 / 40 / 96 ms**, **24 / 48 / 104 ms**,
+    **40 / 48 / 120 ms**. All three p75 samples meet the target.
+  - Picker opening: **73 / 54 / 52 ms**. Picker typing, p50 / p75 / max:
+    **120 / 160 / 256 ms**, **144 / 160 / 168 ms**, **136 / 152 / 160 ms**.
+  - Stats overview opening: **151 / 143 / 139 ms**. The picker and Stats opening timings
+    are click to the frame with the new content.
+  - Run from the repository root with `bun run build && PERF_OUT=perf.json npx playwright test e2e/perf.spec.ts`.
+- **Measurement notes:** the probe uses the S0 Event Timing threshold and summary.
+  F3 explicitly reloads on the two repeat startup samples,
+  waits for the lazy weigh-in sheet and disables Playwright action snapshots for timing. The
+  Chromium trace showed those snapshots traversing the DOM around the measured clicks.
+  The final trace showed 15 to 29 ms of click processing for most set ticks, with another
+  26 to 43 ms between the end of processing and presentation. Picker key events spent
+  100 to 127 ms between commit and presentation in the trace. Earlier runs under CPU
+  contention had higher and more variable timings.
+  The existing fixture uses a unique PostgreSQL container, ephemeral loopback ports and temporary
+  API data. A shell-local `docker` shim forwards commands to Podman.
+
 ## Part 1: in order, one person (S0 to S8)
 
 | Step | Work | Status |
@@ -210,7 +243,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | done 2026-12-03 (Claude) |
 | F2 | Drop the migration suffix, the per-file JSX pragmas and the island checks. | done 2026-12-04 (Codex) |
-| F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | |
+| F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | Partial 2026-12-04 (Codex). Workout p75 is 72 ms, above the 50-ms target. |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | done 2026-12-04 (Codex) |
 
 ## Log
@@ -1320,6 +1353,15 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `--maxWorkers=2` and default timeouts. API: 1,011 passed and one PostgreSQL test skipped.
   MCP: 8 files and 153 tests passed. Build and bundle budget passed at 473.4 KB gzip of
   initial JS (484,753 bytes of 500,000, down from 473.5 KB in F1).
+
+- 2026-12-04, F3 (Codex). Grouped the static startup imports and kept sheet content lazy. Scoped
+  rest-clock updates to swipe reset and removed layout reads from shut rows, unchanged workout
+  chips and the rest bar's mount. Kept workout list groups stable across ticks and moved the header
+  progress animation to a transform. Search ranks the matching rows, calculates typo distances
+  within the relevant band and waits for a pause before calculating similar exercises. The probe
+  also measures exercise-picker search and click to first paint for the picker and Stats overview.
+  Bundle, startup and Library search meet their targets. Workout tick p75 improved from 96–112 ms
+  in S0 to 72 ms in F3 and remains above the target.
 
 ## Handoff: work packages
 
