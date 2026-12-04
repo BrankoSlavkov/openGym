@@ -1,7 +1,7 @@
 // Connects the Solid router to the location store (location-store.ts), both ways: each location the
 // router settles on is published, and the store's navigate() goes through the router. Rendered once,
 // under <Router>, by the shell (and by tests that need real history).
-import { createEffect, createMemo, flush, untrack } from 'solid-js'
+import { createEffect, flush, untrack } from 'solid-js'
 import { useLocation, useNavigate } from '@solidjs/router'
 import type { createBridgeStore, NavigationType } from './location-store.ts'
 
@@ -45,12 +45,10 @@ export function RouterBridge(props: { store: BridgeStore }) {
     publish(pending ?? 'PUSH')
     pending = null
   })
-  // Everything else that moves the router (back, forward, a typed address, the first location) is
-  // a POP. Effects re-run on every new compute value, so a memo gives them a string that only
-  // changes when the place does; the router re-reading the same entry is not a navigation.
-  const place = createMemo(() => location.pathname + location.search + location.hash)
+  // Back and Forward can change the history state while the address stays the same.
+  // publish() deduplicates reads of the same entry.
   createEffect(
-    () => place(),
+    () => [location.pathname, location.search, location.hash, location.state],
     () => publish('POP'),
   )
   return null

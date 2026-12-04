@@ -8,18 +8,19 @@ export function findFlash(el: HTMLElement, find: string, via: string | null, toa
   const named = (label: string) =>
     [...el.querySelectorAll('.lrow')].find((r) => r.querySelector('.lrow-t')?.textContent === label) ||
     [...el.querySelectorAll('.btn')].find((b) => (b.textContent ?? '').trim() === label)
-  let tm: ReturnType<typeof setTimeout> | undefined
   const flash = (row: Element) => {
     row.classList.add('sp-flash')
     if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' })
-    tm = setTimeout(() => row.classList.remove('sp-flash'), 1900)
+    const timer = setTimeout(() => row.classList.remove('sp-flash'), 1900)
+    return () => {
+      clearTimeout(timer)
+      row.classList.remove('sp-flash')
+    }
   }
   const row = named(find)
-  if (row) {
-    flash(row)
-    return () => clearTimeout(tm)
-  }
+  if (row) return flash(row)
   let done = false
+  let stopFlash: (() => void) | undefined
   const mo: MutationObserver | null =
     typeof MutationObserver === 'function'
       ? new MutationObserver(() => {
@@ -28,7 +29,7 @@ export function findFlash(el: HTMLElement, find: string, via: string | null, toa
             done = true
             mo?.disconnect()
             clearTimeout(wait)
-            flash(r)
+            stopFlash = flash(r)
           }
         })
       : null
@@ -39,7 +40,7 @@ export function findFlash(el: HTMLElement, find: string, via: string | null, toa
     mo?.disconnect()
     const r = via && named(via)
     if (r) {
-      flash(r)
+      stopFlash = flash(r)
       toast('Turn on push notifications first.')
     }
   }, 1500)
@@ -47,6 +48,6 @@ export function findFlash(el: HTMLElement, find: string, via: string | null, toa
     done = true
     mo?.disconnect()
     clearTimeout(wait)
-    clearTimeout(tm)
+    stopFlash?.()
   }
 }

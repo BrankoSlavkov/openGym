@@ -1,7 +1,7 @@
 // The app's shell, in Solid (migration-plan.md, S4). It owns the router (@solidjs/router, hash
 // history) and draws the page itself rather than through an outlet: during an edge swipe back the
 // page underneath is drawn at its own location next to the current one.
-import { createEffect, createSignal, For, lazy, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createSignal, For, lazy, onCleanup, onSettled, Show, untrack } from 'solid-js'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { useCircuit } from './store/useCircuit.ts'
@@ -52,7 +52,7 @@ function Shell(props: { store: BridgeStore }) {
       ownedWrite: true,
     },
   )
-  props.store.subscribe(() => setSnap(props.store.getSnapshot()))
+  onCleanup(props.store.subscribe(() => setSnap(props.store.getSnapshot())))
   const pathname = () => snap().location.pathname
 
   const S = useStore.select((s) => s.S)
@@ -84,16 +84,31 @@ function Shell(props: { store: BridgeStore }) {
     },
   )
   onSettled(() => {
+    let active = true
     const idle = () => {
       loadToast()
-        .then(() => setToastWanted(true))
+        .then(() => {
+          if (active) setToastWanted(true)
+        })
         .catch(() => {})
       Promise.all([loadRestTimer(), loadCircuitPlayer()])
-        .then(() => setTimersWanted(true))
+        .then(() => {
+          if (active) setTimersWanted(true)
+        })
         .catch(() => {})
     }
-    if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(idle, { timeout: 4000 })
-    else setTimeout(idle, 1500)
+    if (typeof globalThis.requestIdleCallback === 'function') {
+      const id = globalThis.requestIdleCallback(idle, { timeout: 4000 })
+      return () => {
+        active = false
+        globalThis.cancelIdleCallback(id)
+      }
+    }
+    const timer = setTimeout(idle, 1500)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
   })
 
   createAppPrefs()

@@ -5,9 +5,8 @@
 // store: the shell publishes each location into it, and navigate() goes back through the shell's
 // router. Tests use a memory store instead, with no router at all.
 //
-// Only navigations made through navigate(), and the browser's back and forward, move the app. A
-// raw history.pushState / replaceState (a sheet's own entry in Modals.tsx, Stats writing
-// ?section=) does not: the router only follows hashchange.
+// The app follows navigate(), hash changes and Back/Forward between page entries. Raw
+// history.pushState / replaceState calls by sheets and Stats do not notify the router.
 
 export type NavigationType = 'POP' | 'PUSH' | 'REPLACE'
 
