@@ -95,7 +95,7 @@ export default function PhotoCompare(props: PhotoCompareProps) {
         props.toast?.('This device could not draw the picture.')
         return
       }
-      await (save ? saveImage : shareImage)(blob, `opengym-progress-${a.d}-${b.d}.png`, 'Progress photos', props.toast)
+      await (save ? saveImage : shareImage)(blob, `repledger-progress-${a.d}-${b.d}.png`, 'Progress photos', props.toast)
     } finally {
       setSharing(false)
     }

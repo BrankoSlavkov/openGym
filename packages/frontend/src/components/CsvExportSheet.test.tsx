@@ -103,7 +103,7 @@ describe('CsvExportSheet', () => {
     const expected = bodyCSV(useStore.getState().S, { from: null, to: null })
     interact(() => button('Body weight & measurements (CSV)').click())
     await flush()
-    expect(filename).toBe('opengym-body-' + todayISO() + '.csv')
+    expect(filename).toBe('repledger-body-' + todayISO() + '.csv')
     const blob = objectURL.mock.calls[0]?.[0]
     expect(blob instanceof Blob && (await blob.text())).toContain('weight_kg')
     expect(blob instanceof Blob && (await blob.text())).toBe(expected)

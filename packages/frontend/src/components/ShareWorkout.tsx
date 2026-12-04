@@ -171,7 +171,7 @@ export default function ShareWorkout(props: { w: Workout; close?: () => void }) 
     }
     const done = await how(
       blob,
-      `opengym-workout-${day()}${pref().template === 'sticker' ? '-sticker' : ''}.png`,
+      `repledger-workout-${day()}${pref().template === 'sticker' ? '-sticker' : ''}.png`,
       props.w.name || 'RepLedger',
       toast,
     )

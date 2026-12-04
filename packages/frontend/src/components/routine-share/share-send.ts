@@ -27,7 +27,7 @@ export async function shareLink(url: string, text: string, title: string) {
 export async function shareAsPlanFile(st: AppState, routine: Routine) {
   const bundle = buildPlanBundle({ ...st, routines: [routine], week: {}, programmes: {} }, routine.name || '')
   const json = JSON.stringify(bundle, null, 2)
-  const name = 'opengym-routine-' + todayISO() + '.json'
+  const name = 'repledger-routine-' + todayISO() + '.json'
 
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a')

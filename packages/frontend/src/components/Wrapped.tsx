@@ -30,7 +30,7 @@ export default function Wrapped() {
     shareCardSheet({
       title: 'Share this card',
       toast: (m) => useUI.getState().toast(m),
-      name: `opengym-${month || w.year()}-${c.id}.png`,
+      name: `repledger-${month || w.year()}-${c.id}.png`,
       shareTitle: `Your ${month ? monthLabel(month) : String(w.year())} in RepLedger`,
       render: (pref) => wrappedCardImage(c, { ...pref, year: label, body }),
     })

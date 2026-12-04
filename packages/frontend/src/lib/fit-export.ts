@@ -601,7 +601,7 @@ export const workoutFit = (w: Workout, options?: FitOptions) => encodeFit(workou
 /** "opengym-2026-10-09-1830.fit": the day and the start time, so two sessions a day stay apart. */
 export function fitFileName(w: Workout) {
   const d = new Date(workoutAt(w))
-  if (!Number.isFinite(d.getTime())) return 'opengym-workout.fit'
+  if (!Number.isFinite(d.getTime())) return 'repledger-workout.fit'
   const p = (n: number) => String(n).padStart(2, '0')
-  return `opengym-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.fit`
+  return `repledger-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.fit`
 }

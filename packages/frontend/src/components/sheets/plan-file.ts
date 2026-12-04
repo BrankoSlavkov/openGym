@@ -17,7 +17,7 @@ export async function exportPlanFile() {
     user = useStore.getState().user
   const bundle = buildPlanBundle(st, user?.name ? `${user.name}’s plan` : '')
   const json = JSON.stringify(bundle, null, 2)
-  const name = 'opengym-plan-' + todayISO() + '.json'
+  const name = 'repledger-plan-' + todayISO() + '.json'
 
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a')
@@ -33,7 +33,7 @@ export async function exportProgrammeFile(id: string) {
   const bundle = buildProgrammeBundle(S(), id)
   if (!bundle) return
   const json = JSON.stringify(bundle, null, 2)
-  const name = 'opengym-programme-' + todayISO() + '.json'
+  const name = 'repledger-programme-' + todayISO() + '.json'
 
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a')

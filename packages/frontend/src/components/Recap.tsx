@@ -109,7 +109,7 @@ function RecapSheet(props: { period: RecapPeriod; close: () => void }) {
     shareCardSheet({
       title,
       toast: (m) => useUI.getState().toast(m),
-      name: `opengym-${recap.kind}-${recap.from}.png`,
+      name: `repledger-${recap.kind}-${recap.from}.png`,
       shareTitle: title,
       render: (pref) => recapCardImage(words, pref),
     })

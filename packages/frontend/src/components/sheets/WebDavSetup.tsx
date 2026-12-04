@@ -84,7 +84,7 @@ export function WebDavSetup(props: SheetProps & { cfg?: ConfigView | null }) {
         autocapitalize="off"
         autocorrect="off"
         spellcheck={false}
-        placeholder="https://cloud.example.com/remote.php/dav/files/me/openGym/"
+        placeholder="https://cloud.example.com/remote.php/dav/files/me/RepLedger/"
         value={url()}
         onInput={(e) => setUrl(e.currentTarget.value)}
       />
