@@ -201,13 +201,13 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| (none left since E3b: `VIEWS` in `react-views.tsx` is empty; `Page.solid.tsx` still has the `<ReactIsland>` branch and `Sheet.solid.tsx` the `ReactNodeIsland` for React sheet renders, both unused by app code) | | F1 |
+| (none: F1 deleted `ReactIsland`, `SolidIsland`, `react-views.tsx` and `react-parts.ts`) | | done (F1) |
 
 ## Part 3: in order again (F1 to F4)
 
 | Step | Work | Status |
 |---|---|---|
-| F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | |
+| F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | done 2026-12-03 (Claude) |
 | F2 | Rename `*.solid.tsx` to `*.tsx`; `jsxImportSource: @solidjs/web` in tsconfig; drop pragmas and migration-only checks. | |
 | F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | |
@@ -1268,6 +1268,40 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `ConfirmSheet`, `sheets.tsx`'s React side, the React halves of `create-store.ts`, `useUI.ts`, `sheets/shared/store.ts`,
   `solid-sheet.ts`, `use-sheet-keyboard.ts`, `tour.ts`/`tour-offer.ts`, `wakelock.ts`, `exercise-details.ts`,
   `number-field-props.ts`, `query-client.ts` and React Query, the React half of `test-mount.ts`, `router/testing.tsx`.
+- 2026-12-03, F1 (Claude): React is gone. `package.json` drops `react`, `react-dom`, `@types/react`,
+  `@types/react-dom`, `@tanstack/react-query` and `@vitejs/plugin-react` (lockfile updated, nothing added; zustand was
+  already gone since S3). `vite.config.ts` runs only the Solid plugin, on every `.tsx`; `tsconfig.json` has
+  `jsx: preserve` with `jsxImportSource: @solidjs/web`, so the pragmas are optional now (kept for F2). The store
+  (`create-store.ts`) keeps `getState`/`setState`/`subscribe` and Solid `select`; a bound store is no longer callable
+  as a hook. Sheets: `SheetEntry` carries only `view` (the Solid content), `openSheet(view, opts)`; `openSolidSheet`
+  stays as a thin alias so the ~40 callers did not change; the sheet mocks in tests take the view as first argument.
+  React Query: `lib/query-client.ts` is now a small plain cache with what the app used (in-flight dedupe,
+  `staleTime`/`gcTime`, `invalidateQueries`, `clear()` aborting reads in flight for `query-session.ts`); Orval
+  generates only `generated/fetch.ts` (the `react-query` target and `generated/api.ts` are gone; `scripts/api-client.ts`
+  checks for `fetch.ts`); `refreshConfig` and `shared-api.ts` call the fetch client through it. `test-mount.ts` is
+  Solid only: `render` takes a view (or null), `interact` flushes, `interactAsync` awaits and flushes over a few
+  microtask turns. `lib/glyphs.ts` reads icon names from a plain `components/icon-names.ts` (held equal to the Solid
+  Icon's by `Icon.solid.test.tsx`). `lib/menu-items.ts` `menuItemsOf` reads the row type off the menu, so `vp lint`'s
+  type checker (tsgo) infers Solid menus like tsc does (it gave `unknown` before, also in `Plan.rotation.solid.test.tsx`).
+  Deleted: `shell/react-views.tsx`, `shell/react-parts.ts` (`bindUI`), `shell/SolidIsland.tsx`,
+  `solid/ReactIsland.solid.tsx` (+ test, `react-island-fixture.tsx`), `components/ErrorBoundary.tsx`,
+  `router/hooks.tsx`, `router/testing.tsx`, React `components/ui.tsx`, `Button.tsx`, `Stepper.tsx`, `Icon.tsx`,
+  `EmptyState.tsx`, `StreakCalendar.tsx`, `sheets/MenuSheet.tsx`, `sheets/ConfirmSheet.tsx`, `sheets/WorkoutRow.tsx`,
+  `lib/use-sheet-keyboard.ts`, `lib/use-list-reorder.ts`, `lib/use-daily-webdav.ts`, `components/number-field-props.ts`,
+  `react-css-vars.d.ts`, `test-env.d.ts`; the React hooks in `tour.ts`, `tour-offer.ts`, `wakelock.ts`,
+  `exercise-details.ts`. Tests: React-only cases dropped where a Solid test already had them (`ui.test.tsx`,
+  `sheets.workout-media.test.tsx`, the two React-content cases in `Modals.drag/focus`); moved to Solid:
+  `a11y-list-names`, `edge-swipe-back.coexist`, `StreakCalendar.rule`, `ui.row-vlong` (as `*.solid.test.tsx`),
+  `router/location-store.test.ts` (the plain half of `hooks.test.tsx`), `reveal-chip.test.ts` and
+  `solid/tappable.test.ts` (from `use-sheet-keyboard.test.ts`), numWidthCh and the keyboard-click case into
+  `ui.solid.test.tsx`/`Stepper.solid.test.tsx`; dead `vi.mock('router/hooks.tsx')` blocks removed. Full suite green
+  (`--maxWorkers=2`, default timeouts). Initial JS 473.5 KB gzip (558.3 at E3b); `bundle-budget.json` initialJs
+  818000 → 500000. Not checked by hand in `vp dev`. For F2: `scripts/solid-check.ts` still names
+  `ReactIsland.solid.tsx` in `ISLAND_LOADERS` and bans React imports (both migration-only); `sheets.tsx` holds no JSX
+  any more (could be `.ts`); `openSolidSheet` could become `openSheet` at its callers; `CONVERTING.md` still describes
+  islands. `scripts/codemods/test-mount.ts` stays for tests ported from upstream (React). For F4: React, Zustand or
+  TanStack Router named in CLAUDE.md lines 25, 81, 112, 183; CONTRIBUTING.md lines 9, 36, 39; FORK.md lines 60, 98,
+  173 to 189 (the routing section still describes `router/hooks.tsx`); AGENTS.md line 7.
 
 ## Handoff: work packages
 
