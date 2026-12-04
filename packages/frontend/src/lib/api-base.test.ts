@@ -26,7 +26,7 @@ describe('the app knows where it is served from', () => {
   })
 
   it('drops a stale deep path rather than inventing a base from it', () => {
-    // nginx sends these back to the app root before React boots; this is the belt and braces.
+    // nginx sends these back to the app root before the app starts.
     expect(at('/myGym/plan/r/x')).toBe('/myGym/plan/r/')
     expect(at('/plan')).toBe('/')
   })

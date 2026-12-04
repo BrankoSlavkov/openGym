@@ -1,5 +1,5 @@
 // What the community library shows, offers to share and copies in (docs/dev/SHARED-LIBRARY-API.md).
-// Pure: no React, no network. The Community screen asks it which of your own things can be shared
+// The Community screen uses these pure functions to decide which of your own things can be shared
 // (ownItems), builds what goes to the server, and merges an import into a store draft
 // (applyImport), where the copy gets an `origin` that says who made it and when. A copy is yours:
 // it is never changed again by the original, and stays when the original stops being shared.
@@ -46,20 +46,6 @@ const TYPES = [
   },
 ]
 export const TYPE = Object.fromEntries(TYPES.map((x) => [x.id, x]))
-/** The words of each kind: [tab, one]. */
-export const typeWords = () => ({
-  exercise: ['Exercises', 'Exercise'],
-  plan: ['Plans', 'Plan'],
-  sound: ['Sounds', 'Sound'],
-  equipment: ['Gyms', 'Gym'],
-  tip: ['Tips', 'Tip'],
-  look: ['Looks', 'Look'],
-  measures: ['Measurements', 'Measurement set'],
-  photo: ['Photos', 'Photo'],
-  progress: ['Progress', 'Progress photo'],
-  formvideo: ['Form checks', 'Form check'],
-})
-
 /** The tabs this server offers (the profile picture is a switch, not a tab). */
 export const browseTypes = (lib?: { types?: readonly string[] | null } | null | undefined) => TYPES.filter((x) => (lib?.types || []).includes(x.id))
 

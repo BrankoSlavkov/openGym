@@ -18,7 +18,7 @@ import type { EntryTarget, RoutineSlot, SetRow } from './domain-types.ts'
 /** One phase of a rep. */
 export type TempoPhase = 'down' | 'bottom' | 'up' | 'top'
 /** A parsed tempo: seconds per phase, and the phases written as X. */
-export type ParsedTempo = Record<TempoPhase, number> & { x: TempoPhase[] }
+type ParsedTempo = Record<TempoPhase, number> & { x: TempoPhase[] }
 /** One step of the guide's script. */
 export interface TempoStep {
   rep: number

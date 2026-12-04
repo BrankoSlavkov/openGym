@@ -1,7 +1,5 @@
-// The chip row at the top of a running workout, in Solid (migration-plan.md, E1; the React one,
-// WorkoutChips.tsx, went in E3b). One numbered chip per exercise, a
-// superset as one chip, filled in as far as its work sets are ticked; the current one wears the
-// accent ring. A tap jumps there; what "there" means is the view's call (onPick).
+// Each exercise or superset gets a numbered chip that fills as sets are ticked. The current
+// chip has an accent ring. Tapping a chip calls onPick to jump to it.
 //
 // The row has one fixed height whatever happens in it, and scrolls sideways on its own (the
 // .chips strip rules in index.css), never the page.

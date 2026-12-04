@@ -1,6 +1,4 @@
-// What the body map draws (migration-plan.md, D5a), shared by BodyMap.tsx (React) and
-// BodyMap.tsx (Solid): the geometry, fetched once for every map of either kind, each view's
-// shapes and which of them is a muscle's button.
+// The body map geometry is fetched once. Each view chooses which shapes are muscle buttons.
 import type { RoutineSlot } from '../lib/domain-types.ts'
 import type { BodyGeometry, BodyView } from '../lib/body-geometry.ts'
 import { regionLevel } from '../lib/body-geometry-level.ts'
@@ -10,7 +8,7 @@ import { INERT, loadOfRoutine, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
 export type Selection = string | readonly string[] | null
 
 /** Fixed steps for an absolute scale (the recovery views). */
-export type LoadThresholds = readonly { at: number; level: number; exclusive?: boolean }[]
+type LoadThresholds = readonly { at: number; level: number; exclusive?: boolean }[]
 
 export interface BodyMapOptions {
   load?: Record<string, number>
@@ -46,7 +44,7 @@ export const muscleClass = (
   selected: Selection | undefined,
 ) => 'bm-m l' + regionLevel(levels, slug, view) + (isSel(selected, slug) ? ' sel' : '')
 
-export interface MuscleShape {
+interface MuscleShape {
   key: string
   slug: string
   d: string

@@ -66,7 +66,7 @@ export interface CardSwipeState {
   workKey?: unknown
 }
 
-export interface CardSwipeHost {
+interface CardSwipeHost {
   surface: () => HTMLElement | null
   card: () => HTMLElement | null
   /** The neighbour's preview, drawn while a direction is set. */
@@ -77,7 +77,7 @@ export interface CardSwipeHost {
 }
 
 /** The fields the gesture reads of a pointer event, native or a framework's own. */
-export type SwipePointerEvent = Pick<
+type SwipePointerEvent = Pick<
   PointerEvent,
   'pointerId' | 'pointerType' | 'clientX' | 'clientY' | 'timeStamp' | 'target'
 >
@@ -161,8 +161,8 @@ export function createCardSwipe(host: CardSwipeHost) {
     },
 
     // touchmove is attached by hand and not passive, so a locked sideways swipe keeps the page from
-    // scrolling under it on browsers that do not honour touch-action (React's touch handlers are
-    // passive). Before the lock it does nothing, so the page scrolls as usual.
+    // scrolling under it on browsers that do not honour touch-action. Before the lock it does
+    // nothing, so the page scrolls as usual.
     attach(el: HTMLElement): () => void {
       const onTouchMove = (e: TouchEvent) => {
         if (gesture?.locked && e.cancelable) e.preventDefault()
@@ -291,5 +291,3 @@ export function createCardSwipe(host: CardSwipeHost) {
     },
   }
 }
-
-export type CardSwipe = ReturnType<typeof createCardSwipe>

@@ -22,11 +22,11 @@ import type { AppState, CueLines, CueMoment, CueStyle } from './domain-types.ts'
 export const MOMENTS: CueMoment[] = ['restStart', 'tenLeft', 'restOver', 'lastSet', 'record']
 export const STYLE_IDS: CueStyle[] = ['plain', 'calm', 'drill', 'hype', 'deadpan', 'own']
 /** The styles that are a pack of lines (every style but 'own'). */
-export type PackStyle = Exclude<CueStyle, 'own'>
+type PackStyle = Exclude<CueStyle, 'own'>
 export const isMoment = (v: unknown): v is CueMoment => (MOMENTS as unknown[]).includes(v)
 const isStyle = (v: unknown): v is CueStyle => (STYLE_IDS as unknown[]).includes(v)
 /** The profile fields the voice reads. */
-export type VoiceSource = Pick<AppState, 'cueStyle' | 'cueLines'> | null | undefined
+type VoiceSource = Pick<AppState, 'cueStyle' | 'cueLines'> | null | undefined
 export const LINES_MAX = 8
 export const LINE_MAX = 120
 

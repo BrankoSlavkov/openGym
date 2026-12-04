@@ -12,7 +12,7 @@ export type Drag = Reorder & { dy: number }
 
 /** What a handle's events carry that the gesture uses: a DOM event. */
 type Handle = Pick<HTMLElement, 'setPointerCapture' | 'releasePointerCapture'>
-export type ReorderPointer = {
+type ReorderPointer = {
   button: number
   pointerId: number
   clientY: number
@@ -20,7 +20,7 @@ export type ReorderPointer = {
   preventDefault: () => void
   stopPropagation: () => void
 }
-export type ReorderKey = { key: string; preventDefault: () => void }
+type ReorderKey = { key: string; preventDefault: () => void }
 type Gesture = Reorder & { id: number; el: Handle; y0: number; rects: DOMRect[] }
 
 /** The distance from one row to the next, gap included: how far a passed row slides. */
@@ -141,5 +141,3 @@ export function listReorderController({
 
   return { handle, drop }
 }
-
-export type ListReorderController = ReturnType<typeof listReorderController>

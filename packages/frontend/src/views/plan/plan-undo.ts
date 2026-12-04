@@ -13,7 +13,7 @@ import type { UndoChangeMarks } from '../../lib/sync-merge.ts'
 /** What deleteRoutineWithUndo keeps for its Undo: the routine's snapshot and what the removal moved. */
 type DeletedRoutine = NonNullable<ReturnType<typeof routineSnapshot>> & { marks?: UndoChangeMarks }
 /** What takeOutOfLoop keeps for its Undo (undoTakeOut). */
-export interface TakenOut {
+interface TakenOut {
   id: string
   at: number
   label: string
@@ -38,7 +38,7 @@ export function deleteRoutineWithUndo(id: string) {
   useUI.getState().toast(`“${snap.routine.name}” gone.`, { action: 'Undo', onAction: () => undoDeleteRoutine(snap) })
   return true
 }
-export function undoDeleteRoutine(snap: DeletedRoutine) {
+function undoDeleteRoutine(snap: DeletedRoutine) {
   let ok = false
   useStore.getState().update((s) => {
     ok = restoreRoutine(s, snap)
@@ -85,7 +85,7 @@ export function takeOutOfLoop(
 }
 // What the loop looked like right after a removal: the saved loop, the pass and the mode switch.
 const loopMark = (S: AppState) => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
-export function undoTakeOut({ id, at, label, snap, mark, marks }: TakenOut) {
+function undoTakeOut({ id, at, label, snap, mark, marks }: TakenOut) {
   if (id !== REST && !useStore.getState().S.routines.some((r) => r.id === id)) {
     useUI.getState().toast('Too late, that one’s gone')
     return false

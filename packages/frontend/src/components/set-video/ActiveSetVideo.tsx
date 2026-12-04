@@ -1,5 +1,4 @@
-// The player under a set of the session in progress, with Film again and Remove, in Solid
-// (migration-plan.md, E1; the React one is in SetVideo.tsx).
+// The player under a set in the running session, with Film again and Remove.
 import { useStore } from '../../store/useStore.ts'
 import type { MediaRef } from '../../lib/domain-types.ts'
 import { detachSetVideo, type SetPlace } from '../../lib/set-videos.ts'

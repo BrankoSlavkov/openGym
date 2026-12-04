@@ -300,7 +300,7 @@ const DEFAULTS = {
   balanceOverrides: {},
 } satisfies AppState
 /** The fields every copy in the store holds: DEF is overlaid onto whatever was loaded. */
-export type DefaultKey = keyof typeof DEFAULTS
+type DefaultKey = keyof typeof DEFAULTS
 /**
  * The profile document as the store holds it (`S`): an AppState overlaid onto DEF, so the fields
  * DEF names are always there (with DEF's own null where that is the default).
@@ -309,17 +309,17 @@ export type ProfileState = AppState & { [K in DefaultKey]-?: Exclude<AppState[K]
 export const DEF: Pick<ProfileState, DefaultKey> = DEFAULTS
 
 /** The signed-in account, as /api/me answers it (always with its id). `guest` is read by the
- * library screens (lib/shared-api.ts) and is never set for an account signed in here. */
+ * community library screens and is never set for an account signed in here. */
 export type StoreUser = SessionUser & { id: string; guest?: boolean }
 
 /** Where a copy stands with the server: the revision it descends from, its `_ts` then, the write id. */
-export interface SyncBase {
+interface SyncBase {
   rev: number
   ts: number
   wid?: string
 }
-export type SyncStatus = 'local' | 'auth' | 'offline' | 'error' | 'held' | 'pending' | 'ok'
-export interface SyncError {
+type SyncStatus = 'local' | 'auth' | 'offline' | 'error' | 'held' | 'pending' | 'ok'
+interface SyncError {
   status: number
   code: string
 }
@@ -335,7 +335,7 @@ export interface SyncInfo {
   status: SyncStatus
 }
 /** What this device holds that the server has not seen (unsyncedChanges). */
-export interface UnsyncedChanges {
+interface UnsyncedChanges {
   owed: boolean
   count: number | null
   media?: number
@@ -357,15 +357,15 @@ export interface StashEntry {
   adopt?: true
 }
 export type KeptChange = Pick<StashEntry, 'server' | 'uid' | 'name' | 'at'>
-export interface AdoptResult {
+interface AdoptResult {
   adopted: boolean
   added: boolean
   merged?: boolean
   stale?: boolean
 }
 /** What a sign-in asks about this device's own entries: true adds them to the profile. */
-export type AdoptAsk = (extras: ReturnType<typeof localExtras>) => unknown
-export interface AdoptOptions {
+type AdoptAsk = (extras: ReturnType<typeof localExtras>) => unknown
+interface AdoptOptions {
   alwaysAsk?: boolean
 }
 /** importConflict's answer: the workouts a backup import would drop, and the copy it read. */

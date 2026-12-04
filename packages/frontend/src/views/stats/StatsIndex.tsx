@@ -10,7 +10,7 @@ import { Segmented } from '../../components/ui.ts'
 const sectionOfHash = () => /[?&]section=([a-z]+)/.exec(window.location.hash || '')?.[1] || ''
 
 /** One part of Stats the index jumps to. */
-export interface StatsSection {
+interface StatsSection {
   value: string
   label: string
 }

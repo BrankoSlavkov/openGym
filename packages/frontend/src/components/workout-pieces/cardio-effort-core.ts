@@ -1,9 +1,8 @@
-// How hard a cardio set felt, on its row (QOL Q5): the words and tint of the chip, for the React
-// (CardioEffortChip.tsx) chips (migration-plan.md, E1).
+// Labels and colours for the cardio effort chip.
 import { fmtNum } from '../../lib/format.ts'
 import { effortColor } from '../../lib/effort.ts'
 
-export interface CardioEffortView {
+interface CardioEffortView {
   rated: boolean
   tint: string | null
   text: string

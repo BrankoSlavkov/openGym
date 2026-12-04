@@ -3,7 +3,7 @@
 import { Row } from './ui.ts'
 import DateField from './DateField.tsx'
 
-export interface ReportRangeDatesProps {
+interface ReportRangeDatesProps {
   from: string
   to: string
   today: string

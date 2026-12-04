@@ -11,7 +11,7 @@ import { isPageId, pageOf, pageVisible } from './settings-pages.ts'
 import { routeCtx } from './settings/settings-ctx.ts'
 import SettingsScreen from './settings/SettingsScreen.tsx'
 
-/** Back to the root once drawn (as react-router's <Navigate replace> did, after paint). */
+/** Replaces this route with the Settings root after drawing. */
 function ToRoot() {
   onSettled(() => {
     let active = true

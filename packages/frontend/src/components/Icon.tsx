@@ -1,6 +1,5 @@
-// Icons in Solid (migration-plan.md, S8): Lucide (@lucide/solid) under the app's own icon names
-// (icon-lucide.ts), with the app's sizing: `icn` class, 1em square, stroke from --icon-stroke,
-// so an icon inherits the text colour and size of whatever it sits in, like the React Icon.
+// Draws Lucide icons under the app icon names in icon-lucide.ts. The icon inherits text colour
+// and uses 1em sizing with the stroke from --icon-stroke.
 //
 //   <Icon name="flame" />            inherits font-size through `1em` sizing
 //   <Icon name="flame" size={28} />  an explicit pixel size

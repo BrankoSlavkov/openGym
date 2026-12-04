@@ -21,7 +21,7 @@ import {
   type LeaveServerOptions,
 } from './connection-core.ts'
 
-export interface OwedSheetProps extends LeaveServerOptions {
+interface OwedSheetProps extends LeaveServerOptions {
   kind: LeaveKind
   count?: number | null
   media?: number

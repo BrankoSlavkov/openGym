@@ -24,7 +24,7 @@ export interface StoreApi<T> {
   subscribe: (listener: (state: T, previousState: T) => void) => () => void
 }
 
-export type StateCreator<T> = (set: StoreApi<T>['setState'], get: StoreApi<T>['getState'], api: StoreApi<T>) => T
+type StateCreator<T> = (set: StoreApi<T>['setState'], get: StoreApi<T>['getState'], api: StoreApi<T>) => T
 
 /** A store with no framework attached: what zustand/vanilla's createStore made. */
 export function createStore<T>(createState: StateCreator<T>): StoreApi<T> {

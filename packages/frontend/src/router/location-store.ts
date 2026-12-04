@@ -11,7 +11,7 @@
 
 export type NavigationType = 'POP' | 'PUSH' | 'REPLACE'
 
-/** A location in react-router's shape. `state` is what navigate(to, { state }) passed. */
+/** The current route and any `state` supplied to navigate(to, { state }). */
 export interface AppLocation {
   pathname: string
   search: string
@@ -122,10 +122,10 @@ export function createMemoryLocationStore(entries: string[] = ['/']) {
   return store
 }
 
-/** The app's store until the shell sets its own (a React tree drawn before the shell: a test). */
+/** The default location store, also used by tests that mount a view without the shell. */
 let appStore: LocationStore = createBridgeStore({ pathname: '/', search: '', hash: '', state: null, key: 'default' })
 
-/** The shell's store: what every React island reads when no provider is above it. */
+/** The shared location store for the shell and its views. */
 export function setAppLocationStore(store: LocationStore) {
   appStore = store
 }

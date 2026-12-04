@@ -3,14 +3,14 @@ import { apiBlob } from '../lib/api.ts'
 import { todayISO } from '../lib/format.ts'
 import { dataAction, dataKey, dataQuery, readFresh, sessionSignal } from './session.ts'
 
-export const getTrainerOverview = dataQuery('/api/trainer/overview', (signal) => api.trainerOverview({ signal }))
-export const getTrainerMembers = dataQuery('/api/trainer/members', (signal, today: string) =>
+const getTrainerOverview = dataQuery('/api/trainer/overview', (signal) => api.trainerOverview({ signal }))
+const getTrainerMembers = dataQuery('/api/trainer/members', (signal, today: string) =>
   api.trainerMembers({ today }, { signal }),
 )
-export const getTrainerMember = dataQuery('/api/trainer/member', (signal, id: string, today: string, before?: string) =>
+const getTrainerMember = dataQuery('/api/trainer/member', (signal, id: string, today: string, before?: string) =>
   api.trainerMember({ id, before, today }, { signal }),
 )
-export const getGymOverview = dataQuery('/api/gym/overview', (signal, id: string, today: string) =>
+const getGymOverview = dataQuery('/api/gym/overview', (signal, id: string, today: string) =>
   api.gymOverview({ id, today }, { signal }),
 )
 

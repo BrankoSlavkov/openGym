@@ -11,7 +11,7 @@ import DateField, { type DateFieldProps } from './DateField.tsx'
 import { pickDate, dateValue } from './DateField.test-util.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { mountAnySheet } from './sheets/top-sheet.test-util.ts'
+import { mountTopSheet } from './sheets/top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 function mount(view: () => JSX.Element) {
@@ -27,7 +27,7 @@ function openPicker(host: HTMLDivElement, i = 0) {
   interact(() => {
     host.querySelectorAll<HTMLElement>('[data-datefield]')[i].click()
   })
-  return mountAnySheet(mounted)
+  return mountTopSheet(mounted)
 }
 type HarnessProps = Omit<DateFieldProps, 'value' | 'onChange'> & { initial: string; onChange?: (value: string) => void }
 function Harness(props: HarnessProps) {

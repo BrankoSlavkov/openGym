@@ -4,7 +4,7 @@ import * as api from '../generated/fetch.ts'
 import { dataAction, dataQuery, sessionSignal } from './session.ts'
 
 export const getConfig = dataQuery('/api/config', (signal) => api.getConfig({ signal }))
-export const getAccount = dataQuery('/api/me', (signal) => api.getMe({ signal }))
+const getAccount = dataQuery('/api/me', (signal) => api.getMe({ signal }))
 export const getAdminOidc = dataQuery('/api/admin/oidc', (signal) => api.adminOidc({ signal }))
 
 // Owner proof may contain the current password. Keep it in the request only.

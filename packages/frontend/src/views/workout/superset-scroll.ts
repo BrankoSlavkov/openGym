@@ -1,7 +1,5 @@
 // Supersets: after a tick moves the marker from one member to the next, the next member's row (Cards)
-// or block (the list) comes into view. Shared by React's useSupersetScroll and the Solid
-// createSupersetScroll; the screen calls this whenever the marker, the superset, the layout or the
-// number of exercises changes.
+// or block (the list) comes into view.
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 import { afterScrollRestore, scrollRestorePending } from '../../components/modals/scroll-restore.ts'
 import type { Box } from './box.ts'

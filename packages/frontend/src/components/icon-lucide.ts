@@ -1,7 +1,5 @@
-// openGym's icon names on Lucide (@lucide/solid), for Solid code (migration-plan.md, S8). The names are
-// the app's own (the React Icon's), so converted call sites keep <Icon name="flame" />. Each Lucide
-// icon is imported by its own path, so only these end up in the bundle. A name Lucide has no
-// counterpart for keeps openGym's drawing (CUSTOM_ICONS). A new icon: add its Lucide name here.
+// Maps app icon names to Lucide. Import each icon by its own path so only those used here
+// reach the bundle. CUSTOM_ICONS supplies app drawings for names without a Lucide match.
 import type { Component } from 'solid-js'
 import type { LucideProps } from '@lucide/solid'
 import LArrowDown from '@lucide/solid/icons/arrow-down'

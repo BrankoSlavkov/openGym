@@ -4,7 +4,6 @@
 // waits for a quiet moment: the nudge moves the row, and a tick tapped while it moves lands where
 // the circle was a moment ago, so the tap is lost (iOS UI test, CI 10-13: the first set ticked a
 // second after the workout opened never ticked). HINT_QUIET_MS without a touch first.
-// Shared by React's useSwipeHint and the Solid createSwipeHint.
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { supersetUnits, unitOf } from '../../lib/history.ts'

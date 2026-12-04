@@ -1,5 +1,5 @@
 // What the Settings root and its search need to know about this profile and this device, and the
-// value each root row shows beside its title (migration-plan.md, D4; was in the React Settings.tsx).
+// value each root row shows beside its title.
 // Plain functions over a store snapshot, so the Solid screen computes them in memos.
 import { recordHintsOn } from '../../lib/set-records.ts'
 import { DEF, type StoreState } from '../../store/useStore.ts'

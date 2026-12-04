@@ -49,7 +49,7 @@ function splitView(view: BodyView, rules?: SplitRules): BodyView {
   return { ...view, p, blend }
 }
 
-export function splitBody(paths: BodyGeometry = PATHS): BodyGeometry {
+function splitBody(paths: BodyGeometry = PATHS): BodyGeometry {
   const out: BodyGeometry = {}
   for (const [body, views] of Object.entries(paths)) {
     out[body] = {

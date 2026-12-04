@@ -1,6 +1,5 @@
-// The kg/lb switch over a per-unit list (migration-plan.md, B1; the React useListUnit went with the
-// last React list editor in B3). `st()` is the profile read as the picked unit's list; the switch shows
-// only while some exercise uses the other unit (or the other one is picked).
+// The kg/lb switch for a per-unit list. `st()` is the profile's list in the selected unit.
+// The switch shows when an exercise uses the other unit or that unit is picked.
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { profileUnit } from '../../../lib/ex-unit.ts'

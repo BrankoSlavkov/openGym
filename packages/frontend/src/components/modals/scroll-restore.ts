@@ -14,7 +14,7 @@
 // scrollTo: there is no ordering left to get wrong.
 import { keyboardOpen } from '../../lib/viewport-guard.ts'
 
-export const RESTORE_MS = 350
+const RESTORE_MS = 350
 let restoreUntil = 0
 // Real closes, counted, so the last re-assert can tell whether it belongs to the latest one. That,
 // not the clock, ends the sequence: with Date.now() coarsened (privacy.resistFingerprinting rounds

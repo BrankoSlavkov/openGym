@@ -17,7 +17,7 @@ import { relativeBasis, relativeChart, relativeModel } from './relative-strength
 import { rangeStart } from './shared.ts'
 import { STATS_FIELDS } from './stats-fields.ts'
 
-export type ExMetric = 'top' | 'sets' | 'e1rm' | 'effort' | 'max' | 'bodyweight'
+type ExMetric = 'top' | 'sets' | 'e1rm' | 'effort' | 'max' | 'bodyweight'
 
 export function createExerciseProgress(profile: Accessor<ProfileState>, effortOn: Accessor<boolean>) {
   const [exId, setExId] = createSignal<string | null>(null)

@@ -2,7 +2,6 @@
 // The Solid exercise picture (migration-plan.md, C2): the built-in animation, its size setting in the
 // workout, a failed load handing over to the still and then the tile, the YouTube cards from the
 // notes and a custom exercise's media, and the thumbnail's fallback tile.
-// The React Media keeps its own tests (Media.test.tsx, Media.thumb.test.tsx).
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal } from 'solid-js'
 import { happyDOMControls } from '../browser.test-util.ts'

@@ -9,7 +9,7 @@ import { mergeStates } from '../../lib/sync-merge.ts'
 import { bwSheet } from './BwSheet.tsx'
 import { weighInsSheet } from './WeighInsSheet.tsx'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet as mountSheet } from './top-sheet.test-util.ts'
 
 const clone = (
   v:
@@ -92,7 +92,7 @@ const clone = (
     | { d: string; w: number; t: number }[],
 ) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
-const mountTopSheet = () => mountAnySheet(mounted)
+const mountTopSheet = () => mountSheet(mounted)
 const button = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const days = () => useStore.getState().S.bodyweight.map((b) => b.d)

@@ -1,5 +1,4 @@
-// A built-in exercise's animation, in Solid (migration-plan.md, C2; the React one is BuiltinMedia in
-// Media.tsx, the rules in media-core.ts). Big and autoplaying; a tap toggles to the still frame.
+// A built-in exercise's animation. Tap to toggle to the still frame.
 // `compact` shrinks it (superset cards). `minimizable` (workout view) adds a persistent minimize or
 // expand control, saved to settings (issue #12); gifSize 'off' draws nothing, like an exercise
 // without media. A source that will not load hands over to the next, then the still, then a neutral

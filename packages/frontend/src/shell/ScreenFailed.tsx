@@ -1,6 +1,5 @@
-// A Solid screen that threw (migration-plan.md, S8): the same last line of defence as the React
-// screens' ErrorBoundary (components/ErrorBoundary.tsx). Contained to its page, so the tab bar is
-// still a way out; the running workout, persisted, can be discarded when it is what keeps failing.
+// A screen error stays within its page so the tab bar remains usable. A persisted workout can be
+// discarded if it keeps the screen from loading.
 import * as stylex from '@stylexjs/stylex'
 import { onSettled, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'

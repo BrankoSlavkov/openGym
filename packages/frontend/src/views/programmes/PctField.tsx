@@ -8,7 +8,7 @@ import { NumberField } from '../../components/ui.ts'
 import { styles } from '../Programmes.styles.ts'
 
 export default function PctField(props: { pct: number | null; onChange: (pct: number | null) => void; label: string }) {
-  // Seeded once, like the React field's useState(pct): the draft is what the finger typed.
+  // Seed the draft once so edits survive updates to the saved value.
   const [v, setV] = createSignal<number | null>(untrack(() => props.pct))
   return (
     <span

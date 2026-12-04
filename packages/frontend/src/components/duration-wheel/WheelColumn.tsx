@@ -1,6 +1,5 @@
-// One column of the scroll-wheel picker, in Solid (migration-plan.md, A4). The scrolling, settling,
-// ticking and the drum look are duration-wheel-core.ts, shared with the React wheel; this is the
-// markup and the spinbutton keys around it.
+// One scroll-wheel column with spinbutton keyboard controls. duration-wheel-core.ts handles
+// scrolling, settling and ticks.
 import { createEffect, createSignal, For, onSettled, Show, untrack } from 'solid-js'
 // stylex.attrs directly for the scroller: sx()'s StyleXStyles type rejects its perspective value.
 import * as stylex from '@stylexjs/stylex'
@@ -8,7 +7,7 @@ import { sx } from '../../solid/sx.ts'
 import { styles } from '../DurationWheel.styles.ts'
 import { attachWheel, keyRow, type WheelController } from '../duration-wheel-core.ts'
 
-export interface WheelColumnProps {
+interface WheelColumnProps {
   count: number
   index: number
   onPick: (index: number) => void

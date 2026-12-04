@@ -1,7 +1,6 @@
 // Hardware keys (issue #133, lib/workout-keys.ts): Space or Enter ticks the next set, ← and →
 // switch exercise. The listeners are added once and read the screen as it is now through `ctx`, so
-// toggle() and navigateUnit() always see the session of the moment. Shared by React's
-// useWorkoutKeys and the Solid createWorkoutKeys.
+// toggle() and navigateUnit() always see the session of the moment.
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import type { modeOf } from '../../lib/history.ts'
@@ -29,7 +28,7 @@ export interface WorkoutKeysCtx {
 }
 
 /** What a key press does on the workout screen; true when the screen took it. */
-export function workoutKeyHandler(ctx: () => WorkoutKeysCtx, tabbed: Box<boolean>) {
+function workoutKeyHandler(ctx: () => WorkoutKeysCtx, tabbed: Box<boolean>) {
   // In the list the "current" exercise can be off screen. A key that moves it brings it into
   // view the way opening the list does; ticking and tapping never scroll it.
   const showCurrent = () => {

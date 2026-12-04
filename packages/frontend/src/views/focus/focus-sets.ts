@@ -51,7 +51,7 @@ export function autoSetAt(ui: { countIn?: CountIn | null; work?: WorkTimer | nul
   return o && o.idx === entryIdx ? o.i : null
 }
 
-export interface SequenceItem {
+interface SequenceItem {
   entryIdx: number
   setIdx: number
 }

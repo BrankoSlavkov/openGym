@@ -14,7 +14,7 @@ export const TOKEN_CATEGORIES = [
 ] as const
 export const TOKEN_DAYS = [7, 30, 90, 365, 0]
 
-export type TokenCategory = (typeof TOKEN_CATEGORIES)[number]
+type TokenCategory = (typeof TOKEN_CATEGORIES)[number]
 /** The icon and tint of each category's row. */
 export const TOKEN_ICON = {
   workouts: 'dumbbell',

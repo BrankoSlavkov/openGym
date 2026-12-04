@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// The router seam: @solidjs/router with the app's hash history, published to the location store
-// the React views read. What the app relies on from the router it had before.
+// The router bridge publishes hash history to the app's location store.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createAppRouter } from './app-routes.ts'
 import { appHashHistory } from './app-history.ts'

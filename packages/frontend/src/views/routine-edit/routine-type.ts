@@ -8,8 +8,8 @@ export interface GroupMeta {
   circuit?: CircuitConfig | null
 }
 // The circuit modes a routine type can be (CircuitConfig.mode); 'runwalk' and 'regular' are not.
-export const CIRCUIT_MODES: readonly string[] = ['circuit', 'amrap', 'emom', 'intervals']
-export const isCircuitMode = (v: string): v is CircuitConfig['mode'] => CIRCUIT_MODES.includes(v)
+const CIRCUIT_MODES: readonly string[] = ['circuit', 'amrap', 'emom', 'intervals']
+const isCircuitMode = (v: string): v is CircuitConfig['mode'] => CIRCUIT_MODES.includes(v)
 export const MODE_HINT_BY_NAME: Record<string, string | undefined> = MODE_HINT
 // A routine type's name in the Routine type picker.
 export const typeName = (v: string) =>

@@ -6,7 +6,7 @@
 import { revealAboveKeyboard } from './keyboard-viewport.ts'
 
 /* How far the keyboard reaches up the layout viewport, and the height left above it. */
-export function sheetKeyboardInsets(win: Pick<Window, 'innerHeight' | 'visualViewport'>) {
+function sheetKeyboardInsets(win: Pick<Window, 'innerHeight' | 'visualViewport'>) {
   const viewport = win.visualViewport
   const vh = Math.max(0, viewport?.height || win.innerHeight)
   const visualBottom = (viewport?.offsetTop || 0) + vh
@@ -40,7 +40,7 @@ export function syncSheetKeyboard(input: Element | null | undefined, reveal = fa
 
 /* The sheet element outlives the input when the sheet swaps content, so leave it the way we
    found it rather than pinning a stale keyboard inset on it. */
-export function clearSheetKeyboard(input: Element | null | undefined) {
+function clearSheetKeyboard(input: Element | null | undefined) {
   const sheet = input?.closest<HTMLElement>('.sheet')
   sheet?.style.removeProperty('--picker-keyboard-bottom')
   sheet?.style.removeProperty('--picker-visual-height')

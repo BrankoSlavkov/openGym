@@ -84,7 +84,7 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
-  // The sheet host is Solid: a root of its own beside the React view.
+  // The sheet host is Solid: a root of its own beside the workout view.
   sheetHost = document.createElement('div')
   document.body.appendChild(sheetHost)
   sheetRoot = mountRoot(sheetHost)

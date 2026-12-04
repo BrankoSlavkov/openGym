@@ -127,7 +127,7 @@ describe('AdminCoach — removing the stored credential (irreversible: the key i
   })
 
   // The button wore `danger` as a bare prop, which Button handed to the DOM as an attribute:
-  // no red, and a React warning on every render.
+  // the warning button lost its danger styling.
   it('the Remove button itself is red, like every other destructive button', async () => {
     await mount()
     expect(requiredTestValue(btn('Remove')).classList.contains('danger')).toBe(true)

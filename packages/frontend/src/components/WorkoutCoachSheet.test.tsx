@@ -57,7 +57,7 @@ const S = () => useStore.getState().S
 const entry = (i: number) => requiredTestValue(S().active?.entries[i])
 const button = (text: string) => t.byText(new RegExp(text), host)
 const open = async (reason?: string) => {
-  workoutCoachSheet(1, reason) // the React workout's way in: the lazy opener
+  workoutCoachSheet(1, reason) // the same lazy opener the workout uses
   await t.settle()
   host = mountTopSheet(mounted)
   await t.settle()

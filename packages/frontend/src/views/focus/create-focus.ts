@@ -1,6 +1,6 @@
 // The state behind the Solid Focus view (FocusView.tsx): the set on screen and what the card
 // reads of it, a memo each, so a tap redraws what it changed and an edit elsewhere in the profile
-// walks no history. The rules are the plain modules beside it, shared with the React view.
+// walks no history. The rules are the plain modules beside it.
 import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import type { ActiveEntry, SetRow } from '../../lib/domain-types.ts'
 import type { SetNumField } from '../workout-block-types.ts'

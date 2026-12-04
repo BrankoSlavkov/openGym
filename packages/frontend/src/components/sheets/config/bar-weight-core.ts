@@ -1,6 +1,4 @@
-// The plate-loading editor's rules and words, for BarWeightEditor.tsx (migration-plan.md, B3;
-// the React editor went in B7). What the
-// editor reads and writes (lib/plates.ts, lib/bar.ts) is unchanged; this only keeps one copy of it.
+// The plate-loading editor uses the rules in lib/plates.ts and lib/bar.ts.
 import { storedBar } from '../../../lib/ex-unit.ts'
 import { isBodyweightEq } from '../../../lib/exercises.ts'
 import { fmtNum } from '../../../lib/format.ts'
@@ -28,7 +26,7 @@ export const loadCtx = (ex: Ex, cfg?: SlotCfg | null) => ({ ...(cfg || {}), id: 
 // a dumbbell's cfg-less 'none' is what a dumbbell row derives, and storing it would freeze
 // 'none' onto the exercise everywhere, override the 'single' an added-weight entry derives,
 // and leave no pick that takes the key off again.
-export function loadKindDefaults(ex: Ex, cfg?: SlotCfg | null): LoadKind[] {
+function loadKindDefaults(ex: Ex, cfg?: SlotCfg | null): LoadKind[] {
   const ctx = loadCtx(ex, cfg)
   return cfg
     ? [loadKindFor(null, ctx)]
@@ -80,7 +78,7 @@ export const loadKindNote = (kind: LoadKind) =>
       ? 'One stack: a belt, a landmine, a plate-loaded machine, a sled.'
       : 'No plate line under the sets.'
 
-export interface BarNoteInput {
+interface BarNoteInput {
   noBar: boolean
   bar: boolean
   explicit: boolean

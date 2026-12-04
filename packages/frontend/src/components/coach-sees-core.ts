@@ -6,7 +6,7 @@ import { emptyCoach } from '../lib/coach.ts'
 import { useStore } from '../store/useStore.ts'
 import type { GetConfig200 } from '../generated/models/index.ts'
 
-export type OptionalCategory = (typeof OPTIONAL_CATEGORIES)[number]['id']
+type OptionalCategory = (typeof OPTIONAL_CATEGORIES)[number]['id']
 const OPTIONAL_IDS = OPTIONAL_CATEGORIES.map((c) => c.id)
 
 /** Whether web research can be offered here, and if not, why not (null when it can). */

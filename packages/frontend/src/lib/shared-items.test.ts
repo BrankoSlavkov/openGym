@@ -12,7 +12,7 @@ import {
   hasCopy,
   newerThanCopy,
 } from './shared-items.ts'
-import { libraryOf, libraryOn, sharedError, LIBRARY_CONSENT } from './shared-api.ts'
+import { libraryOf, libraryOn, sharedError, LIBRARY_CONSENT } from './shared-library.ts'
 
 const H = (c: string) => c.repeat(64)
 const wav = { kind: 'audio' as const, hash: H('a'), mime: 'audio/wav' as const, size: 1000, width: 1, height: 1, dur: 2, at: 1 }

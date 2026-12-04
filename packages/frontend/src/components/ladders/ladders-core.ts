@@ -25,7 +25,7 @@ export const ladderName = (l: LadderDef): string => (l.own ? (l.name ?? '') : NA
 export const ladderKey = (l: LadderDef) => (l.own ? 'own:' : '') + l.id
 
 /** A rung as it starts in a routine: three sets climbing from 5 to 12 reps on the ladder rule. */
-export const rungEntry = (id: ExerciseId): RoutineSlot => ({
+const rungEntry = (id: ExerciseId): RoutineSlot => ({
   id,
   sets: 3,
   reps: LADDER_TOP,

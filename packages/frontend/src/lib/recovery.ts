@@ -24,7 +24,7 @@ interface LegacyBodyweight {
 /** A set row as the fatigue model reads it (unit stamps included). */
 export type FatigueSet = SetRow & UnitStamps
 /** A drop, one side of a side set, or a set itself: anything with a load and reps. */
-export type FatigueRow = (SetRow | SetDrop | SetSide) & UnitStamps
+type FatigueRow = (SetRow | SetDrop | SetSide) & UnitStamps
 /** A logged entry as the fatigue model reads it. */
 export type FatigueEntry = Omit<WorkoutEntry, 'sets' | 'target'> &
   UnitStamps & {
@@ -38,13 +38,13 @@ export type FatigueWorkout = Omit<Workout, 'entries'> &
   LegacyBodyweight & { entries?: readonly FatigueEntry[] | null }
 
 /** Sport outside the gym, already in hard-set equivalents per muscle (lib/activities.ts activityStimuli). */
-export interface ActivityStimulus {
+interface ActivityStimulus {
   timestamp?: number
   sets?: Record<string, number>
 }
 
 /** The profile context fatigue and effort estimates read (all supplied at the UI boundary). */
-export interface FatigueOptions extends UnitStamps {
+interface FatigueOptions extends UnitStamps {
   profileUnit?: unknown
   /** The profile body weight, canonical kg. */
   bodyweightKg?: unknown
@@ -55,13 +55,13 @@ export interface FatigueOptions extends UnitStamps {
 }
 
 /** A set's reps in reserve and where it came from. */
-export interface ResolvedRir {
+interface ResolvedRir {
   rir: number
   source: 'logged' | 'estimated'
 }
 
 /** Exercise id to the 90-day best 1RM estimate in kg. */
-export type ExerciseAnchors = Map<string | undefined, number>
+type ExerciseAnchors = Map<string | undefined, number>
 
 interface FatigueEvent {
   slug: string
@@ -91,7 +91,7 @@ export const FATIGUE_SCAN_MS = 30 * 24 * 60 * 60 * 1000
 // stimulus scan never emit stimulus themselves - they only inform these two.
 const FATIGUE_RIR_WINDOW_MS = 90 * 24 * 60 * 60 * 1000
 const FATIGUE_ACUTE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
-export const FATIGUE_CHRONIC_WINDOW_MS = 28 * 24 * 60 * 60 * 1000
+const FATIGUE_CHRONIC_WINDOW_MS = 28 * 24 * 60 * 60 * 1000
 // A far-from-failure set still moves blood and practices the lift: it costs no less
 // than this fraction of a hard set.
 export const FATIGUE_RIR_FLOOR_WEIGHT = 0.3

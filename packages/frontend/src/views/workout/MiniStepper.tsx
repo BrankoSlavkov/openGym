@@ -1,5 +1,3 @@
-// A smaller stepper for a drop's weight/reps or a burst's reps, in Solid (MiniStepper.tsx is the
-// React one): editing what the plan (or a live "+ Drop"/"+ Burst" tap) already put on the row.
 // `say(what)` names it for a screen reader: say() is "Set 2: Drop 1: Reps", say('Decrease')
 // "Set 2: Drop 1: Reps: Decrease", with the exercise after it where several are on screen (P4).
 import Icon from '../../components/Icon.tsx'

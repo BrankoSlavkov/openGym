@@ -8,7 +8,7 @@ import { setSheetsWith, type SetMenuParts } from './set-sheets-core.ts'
 import { setMenuWith } from './set-menu-core.ts'
 import type { BlockCtx } from './block-ctx.ts'
 
-export const setMenuParts: SetMenuParts<JSXElement> = {
+const setMenuParts: SetMenuParts<JSXElement> = {
   menuSheet,
   tempoSheet,
   durationSheet,

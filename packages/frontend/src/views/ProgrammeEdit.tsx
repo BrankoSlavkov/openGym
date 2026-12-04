@@ -80,7 +80,7 @@ function Editor(props: { id: string }) {
       <div class="hdr">
         <Back />
         <div style={{ flex: '1', margin: '0 12px', 'min-width': '0' }}>
-          {/* The name as it was when the screen opened (React's defaultValue): typing is not re-set. */}
+          {/* The name as it was when the screen opened: typing is not re-set. */}
           <input
             class="input"
             value={untrack(() => p().name)}

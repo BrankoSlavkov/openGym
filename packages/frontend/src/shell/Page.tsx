@@ -30,7 +30,7 @@ import { VIEWS } from './views.ts'
 const ScreenFailed = lazy(() => import('./ScreenFailed.tsx').then((m) => ({ default: m.ScreenFailed })))
 import type { pageMotion } from '../lib/page-motion.ts'
 
-export interface PageProps {
+interface PageProps {
   path: string
   under: boolean
   scrollY: number
@@ -77,7 +77,7 @@ export function Page(props: PageProps) {
   )
 }
 
-/** Goes to `to` once drawn (as react-router's <Navigate> did, after paint). */
+/** Navigates to `to` after the page is drawn. */
 function Redirect(props: { to: string }) {
   onSettled(() => {
     const to = untrack(() => props.to)

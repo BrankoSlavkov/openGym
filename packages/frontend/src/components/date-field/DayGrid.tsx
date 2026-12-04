@@ -5,7 +5,7 @@ import { createMemo, For, Repeat } from 'solid-js'
 import { DAYS, fmtDate, MONTHS_LONG, weekDayOffset, weekOrder } from '../../lib/format.ts'
 import { dayOut, isoOf } from '../date-field-core.ts'
 
-export interface DayGridProps {
+interface DayGridProps {
   y: number
   m: number
   ws: number

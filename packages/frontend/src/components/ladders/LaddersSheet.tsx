@@ -1,4 +1,4 @@
-// Skill ladders (lib/ladders.ts), in Solid (migration-plan.md, E1; the React Ladders.tsx is gone):
+// Skill ladders are bodyweight exercise chains from easier to harder.
 // bodyweight chains from easier to harder. Exercises → Ladders lists each one with the rungs you
 // reached, and Train it puts the next rung into a routine on the Skill ladder rule
 // (lib/progression.ts), which names the rung after it once every set hits the top. Your own chains

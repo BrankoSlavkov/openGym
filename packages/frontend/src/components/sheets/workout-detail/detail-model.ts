@@ -17,7 +17,7 @@ import { savedEntryRecords, liveRecordsOn } from '../../../lib/set-records.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from '../../../lib/workout-model.ts'
 import type { SetRow, Workout, WorkoutEntry } from '../../../lib/domain-types.ts'
 
-export interface DetailSet {
+interface DetailSet {
   key: number
   text: string
   trend: { cls: string; label: string; glyph: string } | null

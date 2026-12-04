@@ -289,7 +289,7 @@ const GIF_BASE = ENV.VITE_GIF_BASE || 'exercise-media/clip/'
 // setting (figureOf); the exercise, its id and everything logged against it stay the same either
 // way, so switching back and forth is only ever a different picture. An exercise drawn once shows
 // that drawing whatever the setting.
-export type Figure = 'female' | 'male'
+type Figure = 'female' | 'male'
 export const figureOf = (S?: Pick<AppState, 'exFigure' | 'body'> | null | undefined): Figure =>
   S?.exFigure === 'female' || S?.exFigure === 'male' ? S.exFigure : S?.body === 'female' ? 'female' : 'male'
 const drawing = (ex: ExerciseLike, figure?: string | null | undefined) =>

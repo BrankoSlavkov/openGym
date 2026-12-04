@@ -1,6 +1,4 @@
-// The grid of a logged workout's photos and videos with its Add tile, on the finish screen and in the
-// workout's detail sheet, in Solid (migration-plan.md, E1; the React WorkoutMedia.tsx is gone). The
-// rules are workout-media-core.ts. `hint` adds the one-line explanation shown on the finish screen
+// The media grid and Add tile in the finish and workout detail sheets. `hint` adds an explanation
 // while there is nothing yet. Nothing at all while there is nothing to show and nothing could be
 // added (a server that does not keep them, a browser that cannot store them).
 import { createMemo, For, Show } from 'solid-js'

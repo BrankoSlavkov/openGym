@@ -1,4 +1,4 @@
-// The callbacks the workout hands each exercise (the React screen's blockProps), shared by the
+// The callbacks the workout hands each exercise, shared by the
 // Cards, List and Focus layouts. Every prop is a getter, so the block reads it again as the session
 // changes; a callback binds the entry's index when it is read and reads the session when it runs.
 import { useStore } from '../../store/useStore.ts'
@@ -39,7 +39,7 @@ export function createBlockProps(w: WorkoutState, act: WorkoutActions) {
   // What a callback does, for the exercise at x. blockProps hands each one out as a getter that
   // binds the index it is read at: the block reads them in its context memo, so the current card
   // gets new ones as `cur` moves, while a sheet opened earlier (an effort picker, a set or exercise
-  // menu) keeps the exercise it was opened on, as the React screen's per-render closures did.
+  // menu) keeps the exercise it was opened on.
   const actions = (x: number) => ({
     onSwap: () => swapExercise(x),
     onSwapBackup: (id: string) => {

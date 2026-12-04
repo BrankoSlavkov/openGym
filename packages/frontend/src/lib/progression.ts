@@ -56,7 +56,7 @@ type Why = NonNullable<Prescription['why']>
 /** A plan's numbers as stamped on an entry (`entry.planned`), with a carry's distance and triple's ceiling. */
 export type PlanStamp = PlannedSlot & { m?: number; setsMax?: number }
 /** One past session as a policy reads it (readSession), plus where it came from (sessionsFor). */
-export interface SessionRead {
+interface SessionRead {
   mode: ExerciseMode
   target: SlotCfg
   goal: number
@@ -267,7 +267,7 @@ const positiveGridAround = (ideal: number, step: number, maxWeight: number, stri
 // `owned`, when given, is the sorted list of weights the lifter can load (a dumbbell inventory,
 // lib/dumbbells.js): candidates come from it instead of from the step's grid.
 /** One candidate load and reps of an Epley deload. */
-export interface DeloadCandidate {
+interface DeloadCandidate {
   weight: number
   reps: number
   epley: number

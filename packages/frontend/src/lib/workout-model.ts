@@ -438,7 +438,7 @@ export function normalizeMode(value: unknown, fallback: unknown = 'reps'): Exerc
 }
 
 /** Whatever a mode can be read from: a set row, a routine slot or target, a legacy result row. */
-export interface ModeSource {
+interface ModeSource {
   mode?: unknown
   unit?: unknown
   min?: unknown
@@ -495,7 +495,7 @@ export function modeForSet(
 
 /** Resolve a single mode for an entry; mixed work-row modes intentionally return null. */
 /** An entry as modeForEntry reads it: its rows and its target, or a slot that is its own target. */
-export interface ModeEntry extends ModeSource {
+interface ModeEntry extends ModeSource {
   target?: ModeSource | null
   sets?: SetRow[]
 }

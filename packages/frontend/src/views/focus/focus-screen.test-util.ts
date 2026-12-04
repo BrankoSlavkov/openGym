@@ -1,7 +1,5 @@
-// The Solid Focus view as the workout will draw it (migration-plan.md, D9 and E): the current
-// exercise of the store's session, wired to the workout's own functions (views/workout/), so a tap
-// logs, rests and moves on exactly as in the app. The React screen closes over each render's
-// session; here the callbacks read it when they run.
+// Draws Focus on the store's current exercise with the workout's own functions. Callbacks read
+// the session when they run, so a tap logs the set, starts a rest and advances as in the app.
 import { createComponent, createMemo, createSignal, merge } from 'solid-js'
 import { vi } from 'vite-plus/test'
 import { supersetUnits, unitOf } from '../../lib/history.ts'

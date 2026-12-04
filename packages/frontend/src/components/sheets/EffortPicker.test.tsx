@@ -50,8 +50,6 @@ const buttonSaying = (host: HTMLDivElement, text: string) =>
 const field = (host: HTMLDivElement) => host.querySelector('input')
 const tap = (el: HTMLElement | null | undefined) =>
   interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
-// React tracks the input's value through the prototype setter, so a bare el.value never reaches
-// onChange. Same helper the weight-input and custom-target sheet tests use.
 const type = (host: HTMLDivElement, value: string) =>
   interact(() => {
     const el = field(host)

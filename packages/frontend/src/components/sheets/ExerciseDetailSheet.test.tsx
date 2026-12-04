@@ -1,8 +1,5 @@
 // @vitest-environment happy-dom
-// The exercise detail sheet: the star (issue #6), the tags (#359), a long name, what a dumbbell
-// weight means (#474), and a custom exercise stored without its flag (#378 / #358) still offering
-// Edit and Delete. (Moved from sheets.favourites, sheets.library-qa, sheets.dbload and
-// sheets.custom-edit tests; their React sheets' cases stay there.)
+// Covers starring, tags, long names, dumbbell load labels and editing legacy custom exercises.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { EXDB, EXIDX, registerCustom } from '../../lib/exercises.ts'
 import type { CustomExercise } from '../../lib/domain-types.ts'
@@ -11,11 +8,11 @@ import { useUI } from '../../store/useUI.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
 import { detailTags } from './detail/detail-tags.ts'
-import { buttonIn, mountAnySheet, unmountAll } from './top-sheet.test-util.ts'
+import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 const starOf = (host: HTMLDivElement) => host.querySelector<HTMLElement>('.fav-btn')!
 const segButton = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll<HTMLElement>('.seg button')].find((b) => b.textContent.trim() === text)!

@@ -7,7 +7,7 @@ import { fmtDate } from '../../../lib/format.ts'
 import { workoutMediaOf } from '../../../lib/media-refs.ts'
 import Button from '../../Button.tsx'
 
-export interface SameDayChoiceProps {
+interface SameDayChoiceProps {
   iso: string
   existing: Workout[]
   onReplace: (id: string | null) => void

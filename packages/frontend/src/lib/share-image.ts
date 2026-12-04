@@ -1,9 +1,9 @@
 // How a picture leaves the app: drawn on a canvas made here, then the browser's share sheet
 // where it can share files, or a download. Nothing is uploaded.
 
-export type Measure = (text: unknown, weight: string | number, size: number) => number
+type Measure = (text: unknown, weight: string | number, size: number) => number
 /** A canvas made here, its 2D context, and a text measure on it. */
-export interface MadeCanvas {
+interface MadeCanvas {
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
   measure: Measure

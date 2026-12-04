@@ -37,7 +37,7 @@ export function exerciseList(S: ProfileState) {
   return { ids, options: ids.map((id) => ({ value: id, label: label(id) })), metricDataOf, matcherOf, speedUnit }
 }
 
-export type ExerciseList = ReturnType<typeof exerciseList>
+type ExerciseList = ReturnType<typeof exerciseList>
 
 /** The chosen exercise (`XS`: its history as it sees it) read once: what it counts, every point, its best. */
 export function readExercise(XS: AppState, curEx: string | null, { metricDataOf, speedUnit }: ExerciseList) {
@@ -140,7 +140,7 @@ export function readExercise(XS: AppState, curEx: string | null, { metricDataOf,
   }
 }
 
-export type ExerciseRead = ReturnType<typeof readExercise>
+type ExerciseRead = ReturnType<typeof readExercise>
 type Kind = Parameters<typeof toScale>[0]
 
 /** The top-set line; its dots carry the effort of the day. */

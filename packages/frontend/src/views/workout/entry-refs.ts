@@ -1,7 +1,6 @@
 // Superset flow: center the actionable row when completing a set moves to the partner or back to
 // the first exercise of the next round. Entry-bound maps keep repeated exercise IDs distinct, while
-// each rendered set index identifies the existing row within that entry. Shared by React's
-// useEntryRefs and the Solid createEntryRefs.
+// each rendered set index identifies the existing row within that entry.
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 import type { Box } from './box.ts'
 

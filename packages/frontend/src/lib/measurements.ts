@@ -23,15 +23,15 @@ export interface MeasurementField {
   custom?: boolean
   unit?: CustomMeasurementUnit
 }
-export type BuiltinMeasurementField = MeasurementField & { key: MeasurementKey }
+type BuiltinMeasurementField = MeasurementField & { key: MeasurementKey }
 /** Any value read back as a check-in (a stored entry, a backup row): every field unchecked. */
-export type MeasurementInput = { d?: unknown; t?: unknown; note?: unknown; other?: unknown; [key: string]: unknown }
+type MeasurementInput = { d?: unknown; t?: unknown; note?: unknown; other?: unknown; [key: string]: unknown }
 type MeasurementState = Pick<AppState, 'measurements' | 'measurementEnabled' | 'customMeasurements' | 'measureUnit' | 'unit'>
 /** Something carrying a unit to read (a custom field, a stored reading). */
 type HasUnit = { unit?: unknown } | null | undefined
 type UnitField = { key?: string; unit?: unknown } | null | undefined
 type BloodPressure = { sys: number | null; dia: number | null; pulse: number | null }
-export interface MeasurementPoint {
+interface MeasurementPoint {
   t: number
   d: string
   y: number
@@ -242,11 +242,11 @@ export function normalizeMeasurementsState<T extends MeasurementState>(state: T)
     .map((e) => normalizeMeasurementEntry(e, state.customMeasurements))
     .sort((a, b) => a.d.localeCompare(b.d) || a.t - b.t)
 
-  // One entry per date is what the logging form enforces and what every reader assumes — the
+  // One entry per date is what the logging form enforces and what every reader assumes. The
   // history keys on the date, editing looks up by it and deleting filters by it. State that
   // never went through the form (an imported backup, a sync from another client) can still
   // carry two rows for a day, so they are folded here rather than left to surface as a
-  // duplicate React key and an edit that silently drops the other row.
+  // duplicate row key and an edit that silently drops the other row.
   const byDate = new Map<string, FullEntry>()
   for (const entry of entries) {
     const prev = byDate.get(entry.d)

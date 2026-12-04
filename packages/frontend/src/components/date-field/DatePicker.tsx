@@ -1,6 +1,5 @@
-// The month grid DateField opens (migration-plan.md, B2; the React one is in DateField.tsx, the
-// arithmetic in date-field-core.ts): days or, from the title, months; arrow keys, Page Up/Down and
-// Home/End move the focused day; "Today" when today is in range.
+// DateField opens this day grid. The title switches to months and the keyboard moves focus.
+// Today appears while that date is in range.
 import { createEffect, createSignal, Show, untrack } from 'solid-js'
 import { MONTHS_LONG, todayISO, weekStartOf } from '../../lib/format.ts'
 import { useStore } from '../../store/useStore.ts'

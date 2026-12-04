@@ -60,9 +60,9 @@ export interface StoredMedia {
   rejected: boolean
 }
 
-export type CanPlayType = (type: string) => string
+type CanPlayType = (type: string) => string
 
-export interface MediaStoreOptions {
+interface MediaStoreOptions {
   fallback?: () => MediaBackend
   now?: () => number
   objectURL?: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>

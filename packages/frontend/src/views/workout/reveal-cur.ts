@@ -2,13 +2,12 @@
 // next thing to do, so if it now sits under the header or low on the screen with little more than
 // its title showing, it glides up under the header. Where it is already in reach the page stays
 // put. Run after a closing sheet has put the page back (the effort picker ticks the set as it
-// closes). The screen calls this whenever the marker moves; React's useRevealCur and the Solid
-// createRevealCur share it.
+// closes). The screen calls this whenever the marker moves.
 import { afterScrollRestore } from '../../components/modals/scroll-restore.ts'
 import type { Box } from './box.ts'
 import type { unitScroller } from './scroll-to-unit.ts'
 
-export interface RevealCurInput {
+interface RevealCurInput {
   /** Set by the tick that finished a unit; taken (cleared) here. */
   revealCur: Box<boolean>
   listMode: boolean

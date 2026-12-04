@@ -5,7 +5,7 @@ import type { Box } from './box.ts'
 import { scrollToCurrentUnit, watchVisibleUnit } from './list-scroll.ts'
 import type { unitScroller } from './scroll-to-unit.ts'
 
-export interface ListScrollInput {
+interface ListScrollInput {
   workoutId: () => string
   cur: () => number
   listMode: () => boolean

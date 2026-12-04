@@ -69,9 +69,9 @@ import type {
  */
 export type SlotCfg = EntryTarget
 /** A workout or the session in progress, as the readers here take either. */
-export type AnyWorkout = Workout | ActiveSession
+type AnyWorkout = Workout | ActiveSession
 /** An entry of either. */
-export type AnyEntry = WorkoutEntry | ActiveEntry
+type AnyEntry = WorkoutEntry | ActiveEntry
 
 const entryOf = (value?: WorkoutEntry | null | undefined): WorkoutEntry =>
   value && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -170,7 +170,7 @@ export function fmtSec(sec: unknown): string {
 // RPE bottoms out at 6, since the scale is only meaningful for working sets and anything
 // lighter is a warm-up nobody rates.
 /** A per-set effort scale: its field, header, stepper step and range. */
-export interface EffortDef {
+interface EffortDef {
   f: 'rir' | 'rpe'
   hd: string
   step: number
@@ -472,7 +472,7 @@ export function cleanupSg(ex: SupersetMember[]): void {
 // separated part of the list is deliberately not included: the display semantics are adjacent
 // entries sharing one id, not every entry that happens to carry that id.
 /** Anything that can sit in a superset: a routine slot or a session entry. */
-export type SgItem = { sg?: string | null }
+type SgItem = { sg?: string | null }
 function contiguousSgGroup(items: readonly (SgItem | null | undefined)[], idx: number): number[] {
   const sg = items[idx]?.sg
   if (!sg) return [idx]
@@ -590,7 +590,7 @@ export const lastAcrossRoutines = (S?: Pick<AppState, 'lastFrom'> | null | undef
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
  */
 /** The last counting session of an exercise (lastEntryFor). */
-export interface LastEntry {
+interface LastEntry {
   d: ISODate | undefined
   /** The done work sets, in order. */
   sets: SetRow[]
@@ -1058,7 +1058,8 @@ function seedSideFromLast(row: SetRow, prev: SetRow, planReps: boolean): SetRow 
  * drops sitting underneath it. `grid` puts each drop on a loadable weight (nextDropWeight).
  */
 /** Whether a planned drop-set drops on the last work set only (`on: 'last'`) rather than on every one. */
-export const dropsOnLast = (x?: SlotCfg['intensifier'] | null | undefined): boolean => !!x && x.type === 'dropset' && x.on === 'last'
+const dropsOnLast = (x?: SlotCfg['intensifier'] | null | undefined): boolean =>
+  !!x && x.type === 'dropset' && x.on === 'last'
 
 export function applyIntensifierPlan(sets: SetRow[], cfg?: SlotCfg | null | undefined, grid?: DropGrid): SetRow[] {
   return applyFailurePlan(shapeRows(sets, cfg, grid), cfg)

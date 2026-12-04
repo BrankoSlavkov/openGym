@@ -138,7 +138,7 @@ export const PAGES: Record<PageId, SettingsPage> = {
 export const isPageId = (id: string | null | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id)
 /** The page with this id, when there is one. */
 export const pageOf = (id: string | null | undefined): SettingsPage | undefined => (isPageId(id) ? PAGES[id] : undefined)
-export const PAGE_IDS: PageId[] = Object.keys(PAGES).filter(isPageId)
+const PAGE_IDS: PageId[] = Object.keys(PAGES).filter(isPageId)
 
 // The root, top to bottom, under headings (#1105): what you change week to week, what you set once,
 // what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.
@@ -190,7 +190,7 @@ const MODULE_KW: Record<ModuleId, string> = {
   motivation: 'motivation streak challenges badges trophies recap wrapped year share gamification',
   coach: 'ai coach llm assistant review suggestions',
 }
-export const SEARCH: SettingsEntry[] = [
+const SEARCH: SettingsEntry[] = [
   // Modules
   ...MODULES.map((m): SettingsEntry => ({
     page: 'modules',

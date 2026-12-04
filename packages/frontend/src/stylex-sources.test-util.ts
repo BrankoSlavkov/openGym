@@ -8,7 +8,7 @@ const SKIP = new Set(['generated', 'exercise-desc', 'instr', 'locales'])
 
 /** Atomic StyleX sources. Selector styles are checked through their compiled stylesheet. */
 /** One StyleX source: its path under src/ and its text with comments stripped. */
-export interface StylexSource {
+interface StylexSource {
   file: string
   src: string
 }

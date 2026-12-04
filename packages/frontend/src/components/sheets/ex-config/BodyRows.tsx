@@ -1,5 +1,5 @@
 // The exercise config sheet's switches (issues #31/#32/#33, migration-plan.md B7): bodyweight, per
-// side, bands, last set to failure, pyramid sets and the tempo. The band chips are still React (E).
+// side, bands, last set to failure, pyramid sets and the tempo.
 import { Show } from 'solid-js'
 import { fmtNum } from '../../../lib/format.ts'
 import { sideReps } from '../../../lib/history.ts'

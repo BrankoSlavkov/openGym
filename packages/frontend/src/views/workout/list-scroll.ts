@@ -11,7 +11,7 @@
 // for now runs after theirs.
 //
 // While the list is open, the chips at the top light up the exercise at the top of the screen
-// (watchVisibleUnit). Shared by React's useListScroll and the Solid createListScroll.
+// (watchVisibleUnit)
 import type { Box } from './box.ts'
 import type { unitScroller } from './scroll-to-unit.ts'
 

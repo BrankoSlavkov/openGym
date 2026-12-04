@@ -1,7 +1,5 @@
-// Holding the workout list still while finished tiles fold (#642), for the React
-// (WorkoutScrollAnchor.tsx) anchors
-// (migration-plan.md, E1). `takeAnchor` measures the old DOM just before the collapse lands, and
-// `restoreAnchor` puts the page back just after, including while the Layout sheet locks the body.
+// Keeps the workout list steady while finished tiles fold. `takeAnchor` measures before the
+// collapse. `restoreAnchor` puts the page back, including while the Layout sheet locks the body.
 
 export type AnchorSnapshot = { anchor: HTMLElement; top: number; fold?: boolean } | null
 

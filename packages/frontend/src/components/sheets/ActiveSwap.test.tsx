@@ -8,7 +8,7 @@ import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import type { CatalogueExercise } from '../../lib/domain-types.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { buttonIn, mountAnySheet } from './top-sheet.test-util.ts'
+import { buttonIn, mountTopSheet } from './top-sheet.test-util.ts'
 import { fillConfig, pickInPicker, tap } from '../../views/sheet-flow.test-util.ts'
 
 beforeAll(() => loadSheets())
@@ -96,7 +96,7 @@ const BAR = EXDB.filter((e) => e.eq === 'barbell' && e.bp === 'chest').slice(0, 
 const ids = BAR.map((exercise) => exercise.id)
 const mounted: TestRoot[] = []
 
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 
 function entry(id: string, done = false) {
   return {

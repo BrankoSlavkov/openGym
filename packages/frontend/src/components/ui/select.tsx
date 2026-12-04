@@ -1,4 +1,4 @@
-// Pickers (Solid; the React ones are in ui.tsx). They replace <select>, whose system list ignores
+// Pickers. They replace <select>, whose system list ignores
 // the app's theme (a white sheet in dark mode) and shows only a bare label: our own sheet with a
 // check on the current value, which is also how iOS handles a long option list.
 import { createEffect, createMemo, createSignal, For, Show, type Element as JSXElement } from 'solid-js'

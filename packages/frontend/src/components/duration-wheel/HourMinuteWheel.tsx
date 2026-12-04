@@ -9,7 +9,7 @@ import { durationText } from '../../lib/duration.ts'
 import { pad2 } from '../duration-wheel-core.ts'
 import WheelColumn from './WheelColumn.tsx'
 
-export interface HourMinuteWheelProps {
+interface HourMinuteWheelProps {
   value?: number | string | null
   onChange: (minutes: number) => void
   min?: number

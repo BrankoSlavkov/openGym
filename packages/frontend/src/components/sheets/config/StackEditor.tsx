@@ -2,8 +2,7 @@
 // weights its pin really selects, for this exercise everywhere. With a list, progression, deloads,
 // warm-ups, drops and the + and − buttons land on these instead of on the increment, like the
 // dumbbell list (#376). Tap a weight to take it off, the field adds one, and the quick fill writes an
-// even stack to edit from. The steps are in weight-list-core.ts. (The React one went with the config
-// sheet, B7.)
+// even stack to edit from. The steps are in weight-list-core.ts.
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { exView } from '../../../lib/ex-unit.ts'

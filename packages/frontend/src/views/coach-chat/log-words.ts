@@ -12,7 +12,7 @@ export const kindLabel = (kind: string | undefined) =>
         : 'Suggestions'
 
 export const suggestions = (n: number) => (n === 1 ? `${n} suggestion` : `${n} suggestions`)
-export const acceptedIn = (e: LogView) => e.decisions.filter((d) => d.status === 'accepted').length
+const acceptedIn = (e: LogView) => e.decisions.filter((d) => d.status === 'accepted').length
 const scoreOf = (e: LogView) => (e.score != null ? ` · ${e.score}/10` : '')
 
 export const recapTitle = (e: LogView) =>

@@ -17,7 +17,7 @@ export interface IconProps extends Omit<ComponentProps<'svg'>, 'children' | 'cla
 }
 
 const svgClass = stylex.attrs(iconStyles.svg).class ?? ''
-// Not in Solid's svg types (an old IE/Edge attribute), kept as the React Icon has it.
+// Solid omits this SVG attribute from its types. It prevents extra tab stops in old IE and Edge.
 const LEGACY = { focusable: 'false' } as Record<string, string>
 
 /** An icon component over `lucide` (Lucide components) and `custom` (openGym's own drawings). */

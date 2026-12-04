@@ -1,6 +1,4 @@
-// The band chips under a set or a plan slot (lib/bands.ts), in Solid (migration-plan.md, E1; the
-// React BandChips in Bands.tsx went in E3b). One chip per band, a tap picks
-// or unpicks it; without any bands yet, one chip that opens the editor (BandsSheet.tsx).
+// One chip per band. Tap to pick or unpick it. When there are no bands, the chip opens BandsSheet.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { bandsOf } from '../lib/bands.ts'

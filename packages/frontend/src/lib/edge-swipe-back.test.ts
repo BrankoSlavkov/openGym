@@ -282,7 +282,7 @@ describe('the page underneath', () => {
     expect(requiredTestValue(back).onclick).toHaveBeenCalledTimes(1)
     expect(requiredTestValue(top).style.transform).toBe(`translateX(${W}px)`) // stays out: no flash back
     expect(events).not.toContainEqual({ path: null })
-    // Two frames on, React has replaced it; a page still there (the button went nowhere) is reset.
+    // Two frames on, the router has replaced it; a page still there (the button went nowhere) is reset.
     vi.advanceTimersByTime(100)
     expect(document.querySelector<HTMLElement>('.edge-back-shade')).toBeNull()
     expect(requiredTestValue(top).style.transform).toBe('')

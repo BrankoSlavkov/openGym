@@ -219,7 +219,7 @@ function workout(
 const frames: FrameRequestCallback[] = []
 
 function installDom() {
-  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  // A second mount in one test: the screen drawn before goes first.
   root?.unmount()
   dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn(function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
@@ -231,7 +231,7 @@ function installDom() {
     const i = id - 1
     if (i >= 0) frames.splice(i, 1, () => {})
   }
-  // linkedom has no layout; the sticky workout header reports the height a test gives it.
+  // The sticky workout header reports the height set by the test.
   Object.defineProperty(dom.HTMLElement.prototype, 'offsetHeight', {
     configurable: true,
     get() {
@@ -243,8 +243,7 @@ function installDom() {
   drawn = false
 }
 
-// React drew again on a second render call and read everything afresh; the Solid screen stays drawn
-// and re-reads the stores. The tests change the session in place, so it is handed over as a new
+// The mounted screen re-reads the stores. The tests change the session in place, so it is handed over as a new
 // object, the way the real store hands out a new state on every write.
 let drawn = false
 function drawWorkout() {
@@ -361,9 +360,8 @@ async function addExerciseThroughSheets(
   })
 }
 
-// The list's scroll-to-current waits for the next frame. linkedom has no requestAnimationFrame,
-// and leaning on the component's 0 ms fallback made this race under a loaded full-suite run — so
-// the DOM gets a frame queue the test drains itself, which is also the path a browser takes.
+// Scrolling to the current unit waits for the next frame. Drain the test's frame queue
+// explicitly so assertions do not race the timer fallback.
 async function flushFrame() {
   const due = frames.splice(0)
   await interactAsync(async () => {
@@ -3153,7 +3151,7 @@ it('shows the progression line on the card a swipe slides in, as the card itself
 
 // A swipe to the next card, held half way and then let go past the commit distance: the card it
 // slid in, and the card that landed. Compared as markup, but for the ids made up per element
-// (Solid's createUniqueId, `cl-…`; React's useId was `_r_…_`): the landed card is mounted anew, so each exercise's set-menu hint id is
+// (Solid's createUniqueId, `cl-…`): the landed card is mounted anew, so each exercise's set-menu hint id is
 // numbered afresh. Renumbered in order of first appearance, so which button points at which hint
 // is still compared.
 async function swipeToNext() {
@@ -3654,7 +3652,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     exercise('row', [false], { sg: 'pair' }),
     exercise('squat', [false]),
   ]
-  // linkedom has no layout: the header ends at 120 px, the unit with `key` starts at `top`, and
+  // The header ends at 120 px, the unit with `key` starts at `top`, and
   // every other unit sits above the screen.
   let realRect: (() => DOMRect) | null = null
   afterEach(() => {

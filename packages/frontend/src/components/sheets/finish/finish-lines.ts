@@ -25,7 +25,7 @@ const NEXT_WORD = {
   shorter: 'shorter',
 }
 
-export interface CompareLine {
+interface CompareLine {
   id: string
   name: string
   nameClass: string

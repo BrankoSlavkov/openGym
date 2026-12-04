@@ -7,7 +7,7 @@ import { Section, Row } from '../../components/ui.ts'
 import { PAGES, ROOT_GROUPS, onRoot, type PageId, type SettingsCtx } from '../settings-pages.ts'
 import type { Preview } from './settings-ctx.ts'
 
-export interface SettingsRootGroupsProps {
+interface SettingsRootGroupsProps {
   ctx: Accessor<SettingsCtx>
   preview: Accessor<Preview>
   adminCoach: boolean

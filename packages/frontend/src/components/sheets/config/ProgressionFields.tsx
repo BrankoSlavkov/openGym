@@ -28,7 +28,7 @@ import {
   withRule,
 } from './progression-core.ts'
 
-export interface ProgressionFieldsProps {
+interface ProgressionFieldsProps {
   ex: Ex
   mode: ExerciseMode
   c: ConfigDraft

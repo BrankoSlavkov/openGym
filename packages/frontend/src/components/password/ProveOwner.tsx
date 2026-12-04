@@ -23,7 +23,7 @@ import { errStyle } from './password-fields.ts'
 
 export type { OwnerProofBody }
 
-export interface ProveOwnerProps {
+interface ProveOwnerProps {
   /** The profile has a passkey. */
   passkey?: boolean
   /** Its password counts as proof. */

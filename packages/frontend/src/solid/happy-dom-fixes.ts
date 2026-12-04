@@ -9,7 +9,7 @@ type Ctor = { prototype: object }
 
 const OWNERS = ['Node', 'Element', 'DocumentFragment', 'CharacterData', 'Attr'] as const
 
-export function fixTextContent(g: Record<string, unknown> & { document?: unknown } = globalThis as never) {
+function fixTextContent(g: Record<string, unknown> & { document?: unknown } = globalThis as never) {
   if (typeof g.document === 'undefined') return
   for (const name of OWNERS) {
     const proto = (g[name] as Ctor | undefined)?.prototype

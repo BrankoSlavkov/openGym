@@ -14,7 +14,7 @@ import type { CalendarFeed } from '../generated/models/index.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
 
-export interface CalendarFeedOnProps {
+interface CalendarFeedOnProps {
   feed: CalendarFeed
   busy: boolean
   doneRow: JSXElement

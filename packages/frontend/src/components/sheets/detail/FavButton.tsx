@@ -1,6 +1,4 @@
-// The star beside an exercise's name on the detail and config sheets (Solid; the React one went in
-// B7), so a favourite can be made right where you meet the exercise.
-// migration-plan.md, B4.
+// The favourite toggle beside an exercise name on the detail and config sheets.
 import { useStore } from '../../../store/useStore.ts'
 import { isFav, toggleFav } from '../../../lib/favourites.ts'
 import Icon from '../../Icon.tsx'

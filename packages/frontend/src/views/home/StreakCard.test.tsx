@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 // Home's streak follows everything streakInfo reads. A sick, travel or injury note can carry the
-// streak over a missed week, up to a yearly cap (lib/streak.ts): both must redraw the card, which
-// had neither in its list of inputs, nor had the React Home before it.
+// streak over a missed week, up to a yearly cap (lib/streak.ts). Both must redraw the card.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { streakInfo } from '../../lib/streak.ts'

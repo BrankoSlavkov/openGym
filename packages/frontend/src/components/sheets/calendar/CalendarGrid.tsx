@@ -6,7 +6,7 @@ import { DAYS, fmtDate, weekOrder } from '../../../lib/format.ts'
 import { WeekMark } from '../../StreakCalendar.tsx'
 import type { Cell, DayCell } from './calendar-model.ts'
 
-export interface CalendarGridProps {
+interface CalendarGridProps {
   cells: Cell[]
   ws: number
   /** The streak is shown: an eighth column for the week marks. */

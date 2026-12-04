@@ -9,7 +9,7 @@ export type Activity = ReturnType<typeof activitiesOf>[number]
 
 // Distances in the profile's unit: km, or miles next to lb.
 const MI = 1.609344
-export const distText = (S: Pick<AppState, 'unit'> | null | undefined, km: number) =>
+const distText = (S: Pick<AppState, 'unit'> | null | undefined, km: number) =>
   S?.unit === 'lb' ? `${fmtNum(Math.round((km / MI) * 10) / 10)} mi` : `${fmtNum(Math.round(km * 10) / 10)} km`
 
 /** "12 Mar · 15 min · after legs" (the date only where the list is not already by day). */

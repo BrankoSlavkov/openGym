@@ -102,7 +102,7 @@ export default function RoutineEdit(props: Partial<ScreenProps>) {
             }
           >
             <div ref={reorder.listRef} class={'list routine-list' + (reorder.drag() ? ' is-reordering' : '')}>
-              {/* One row per place, as React's key={i}: update() copies the routine afresh on every
+              {/* One row per place because update() copies the routine afresh on every
                 change, so keying by the slot objects would rebuild every row on each edit. */}
               <For each={routine().ex} keyed={false}>
                 {(e, i) => (

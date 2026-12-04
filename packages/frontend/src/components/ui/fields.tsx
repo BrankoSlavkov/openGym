@@ -1,4 +1,4 @@
-// Text inputs (Solid; the React ones are in ui.tsx). `ref` passes through to the input, so a caller
+// Text inputs. `ref` passes through to the input, so a caller
 // can focus it or read its value.
 import { omit, Show } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'

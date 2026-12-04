@@ -1,7 +1,5 @@
-// One explorer for the Library and every catalogue picker, in Solid (migration-plan.md, C2; the React
-// one, MuscleExplorer.tsx, went with B6; the rules are
-// muscle-explorer-model.ts). Supplying `onPick` turns a result into a selection; without it the
-// explorer behaves like the normal Library.
+// The muscle explorer used by the Library and catalogue pickers. With `onPick`, tapping a
+// result selects it. Otherwise it opens the exercise detail.
 import { Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import type { Exercise } from '../lib/domain-types.ts'

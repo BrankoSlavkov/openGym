@@ -1,6 +1,6 @@
 // The sessions the Focus tests start and the taps they make (migration-plan.md, D9), over the
 // screen focus-screen.test-util.ts draws. Call cleanUp in afterEach.
-import { mountAnySheet, typeInto, unmountAll } from '../../components/sheets/top-sheet.test-util.ts'
+import { mountTopSheet, typeInto, unmountAll } from '../../components/sheets/top-sheet.test-util.ts'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
@@ -57,7 +57,7 @@ export const complete = () => tap(named('Complete set'))
 export const goTo = (cur: number) =>
   interact(() => useStore.getState().update((s) => void (s.active && (s.active.cur = cur))))
 
-export const openSheet = () => mountAnySheet(sheets)
+export const openSheet = () => mountTopSheet(sheets)
 /** Opens a menu and unfolds its More row. */
 export const openMenu = (name: 'More' | 'Set menu') => {
   tap(named(name))

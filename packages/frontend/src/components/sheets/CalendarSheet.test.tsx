@@ -6,11 +6,11 @@ import { useUI } from '../../store/useUI.ts'
 import { todayISO } from '../../lib/format.ts'
 import { calendarSheet } from './CalendarSheet.tsx'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 
 describe('Calendar canonical workout days', () => {
   let original: ProfileState

@@ -88,7 +88,7 @@ const wkey = (w: Workout) => (w?.id != null ? String(w.id) : `${w?.d}|${w?.start
 /**
  * Every note, newest first; notes without a day of their own (always-on, tips, gym pins) after the
  * dated ones. Each is { key, kind, text, d (or null), title?, exId?, wid?, gymId?, routineId?,
- * pinned?, media?, tag?, recKind? }. `key` is stable across renders, for React and for opening one.
+ * pinned?, media?, tag?, recKind? }. `key` is stable across renders and identifies which note to open.
  */
 export function collectNotes(S: JournalState): JournalNote[] {
   const dated: (JournalNote & { d: string })[] = []

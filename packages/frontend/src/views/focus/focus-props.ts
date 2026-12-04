@@ -1,4 +1,4 @@
-// What the workout hands Focus, React or Solid.
+// What the workout hands Focus.
 import type { BlockCallbacks } from '../workout-block-types.ts'
 
 export interface FocusViewProps extends Pick<

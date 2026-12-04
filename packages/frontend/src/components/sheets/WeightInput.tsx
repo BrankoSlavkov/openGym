@@ -10,7 +10,7 @@ import NumberField from '../ui/NumberField.tsx'
 import Slider from '../ui/Slider.tsx'
 import { clampWeight, W_LO, wHi } from './shared/body-weight.ts'
 
-export interface WeightInputProps {
+interface WeightInputProps {
   value: number
   setValue: (v: number) => void
   unit: WeightUnit

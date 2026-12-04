@@ -1,6 +1,5 @@
-// The sheet behind the workout header's body map (#670), in Solid (migration-plan.md, E1; the React
-// one is in SessionMuscles.tsx): the full map and done/planned sets per muscle. It reads the live
-// session itself, so a set ticked behind it (another device, another tab) shows up while it is open.
+// The full body map and done and planned set counts per muscle. The sheet reads the live
+// session so it updates if a set is ticked while the sheet is open.
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'

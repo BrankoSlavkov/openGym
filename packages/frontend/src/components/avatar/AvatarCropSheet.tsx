@@ -27,7 +27,7 @@ const toast = (m: string) => useUI.getState().toast(m)
 const VIEW = 264 // px, the crop viewport: fits a 320 px phone inside the sheet's padding
 
 /** The sentence for a picked file that cannot be a picture. */
-export function avatarErrorText(e: unknown) {
+function avatarErrorText(e: unknown) {
   if (e && typeof e === 'object' && 'code' in e && e.code === 'type')
     return 'That isn’t a photo. Try a JPEG, PNG, WebP or HEIC.'
   return mediaErrorText(e)

@@ -1,5 +1,4 @@
-// The small picture next to the exercise name when animations are set to Small, in Solid
-// (migration-plan.md, E1; the React one, WorkoutThumb.tsx, went in E3b).
+// The picture beside an exercise name when animations are set to Small.
 // A tap brings the full animation back; `dense`, the compact layout's smaller still, opens How to
 // do it instead.
 import { Show } from 'solid-js'

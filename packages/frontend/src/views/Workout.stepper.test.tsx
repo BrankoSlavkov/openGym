@@ -111,7 +111,7 @@ function workout(
 }
 
 function installDom() {
-  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  // A second mount in one test: the screen drawn before goes first.
   root?.unmount()
   dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn()

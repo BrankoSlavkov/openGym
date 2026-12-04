@@ -143,7 +143,7 @@ const lifted = (id: string, sg?: string | undefined) => ({
 })
 
 function installDom() {
-  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  // A second mount in one test: the screen drawn before goes first.
   root?.unmount()
   dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn()
@@ -232,14 +232,13 @@ describe('the superset card after a rating', () => {
     })
     return seen
   }
-  // Where every row stands on a 659 px screen (linkedom lays nothing out): 400 is in view, 889 is
+  // Where every row stands on a 659 px screen: 400 is in view, 889 is
   // below the fold.
   const rowsAt = (top: number) => {
     requiredTestValue(dom).innerHeight = 659
     requiredTestValue(dom).Element.prototype.getBoundingClientRect = () => rectFixture({ top, width: 390, height: 44 })
   }
-  // The height the bars at the top (--sat, --conn) measure at. linkedom lays nothing out, so the
-  // element Workout.tsx sizes by them reports what the test says.
+  // Set the measured height of the top bars (--sat, --conn).
   const topBars = (px: number) => {
     Object.defineProperty(requiredTestValue(dom).HTMLElement.prototype, 'offsetHeight', {
       configurable: true,

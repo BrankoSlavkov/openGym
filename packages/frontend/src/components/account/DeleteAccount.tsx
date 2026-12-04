@@ -20,7 +20,7 @@ import { deleteAccountError } from './delete-account-core.ts'
 import { DeleteNameStep } from './DeleteNameStep.tsx'
 
 /** The row's props: the backup exports Data & backup offers, and what runs once the account is gone. */
-export interface DeleteAccountRowProps {
+interface DeleteAccountRowProps {
   scope: AccountScope
   exportBackup: () => unknown
   exportBackupZip?: () => unknown

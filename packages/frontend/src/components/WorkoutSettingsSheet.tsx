@@ -1,7 +1,5 @@
-// The settings people touch at the gym, without leaving the workout (v1.3.11, the workout's ⋯ →
-// Workout settings), in Solid (migration-plan.md, E1; the React sheet, WorkoutSettingsSheet.tsx,
-// went in E3b). Every row writes the same S.* field as Settings, so a change here sticks for the next session too; the reads and writes are
-// workout-pieces/workout-settings-core.ts.
+// Settings available from the active workout menu. The rows write the same profile settings as
+// the Settings screen. See workout-pieces/workout-settings-core.ts.
 import { createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { effortOf } from '../lib/history.ts'

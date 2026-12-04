@@ -100,7 +100,7 @@ export default function PlanLoop(props: {
   const extraRoutines = (d: number) => props.dayRoutines(d).filter((r) => !seq().includes(r.id))
   const plannedDays = createMemo(() => props.order.filter((d) => extraRoutines(d).length))
   const editing = () => editLoop() && !external()
-  // One row per place; a loop with rests or repeats tells its places apart by index (as React's key).
+  // One row per place; a loop with rests or repeats tells its places apart by index.
   const rows = createMemo(() =>
     seq().map((id, i) => ({
       id,

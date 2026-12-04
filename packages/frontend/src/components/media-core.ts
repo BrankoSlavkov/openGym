@@ -1,7 +1,4 @@
-// What the exercise picture decides, for the React Media (Media.tsx) and the Solid one
-// (Media.tsx, Thumb.tsx) alike (migration-plan.md, C2): your own media on a built-in,
-// the YouTube cards under it, which animation source plays, what a failed load or a tap does, and the
-// clip autoplay. Framework-free; each side keeps its own state and calls these.
+// Selects exercise photos, animations and video links. Handles taps, failed loads and autoplay.
 import { gifSrc, isCustomEx, isVideoSrc, type ExerciseLike } from '../lib/exercises.ts'
 import type { AppState, Exercise } from '../lib/domain-types.ts'
 import { animationSources } from '../lib/animation-sources.ts'
@@ -12,7 +9,7 @@ import type { MediaExercise } from './custom-media-core.ts'
 /** What a thumbnail reads: a built-in's still, or a custom exercise's own media or link. */
 export type ThumbExercise = ExerciseLike & MediaExercise
 
-/** What the exercise picture is given, React or Solid. */
+/** What the exercise picture is given. */
 export interface MediaProps {
   ex: Exercise
   id?: string
@@ -62,7 +59,7 @@ export function mediaSource(ex: Exercise, body: string | null | undefined, play:
   const clip = hasAnimation(ex) && isVideoSrc(gif) ? gif : null
   return { anim, key, at, gif, clip, showGif: play.playing && play.failed == null && !anim.still }
 }
-export type MediaSource = ReturnType<typeof mediaSource>
+type MediaSource = ReturnType<typeof mediaSource>
 
 /** A source that will not load hands over to the next; the last one shows the still, then the tile. */
 export function afterMediaError(play: MediaPlay, src: MediaSource): MediaPlay {
@@ -77,8 +74,7 @@ export function afterMediaTap(play: MediaPlay, src: MediaSource): MediaPlay {
   return { ...play, playing: !play.playing }
 }
 
-// React sets `muted` as a property only, never as the attribute, and some mobile browsers allow
-// autoplay only for a video that carries the attribute: the loop sat on its first frame there. Set it
+// Some mobile browsers only autoplay videos with a muted attribute. Set it
 // before the first frame and start playback ourselves; a refusal leaves the still showing, which a tap
 // can still start.
 export function autoplayMuted(el: HTMLVideoElement | null) {

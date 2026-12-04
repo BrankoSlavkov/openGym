@@ -26,7 +26,6 @@ type DateRange = Pick<ReturnType<typeof reportRange>, 'from' | 'to'>
 type ReportRange = ReturnType<typeof reportRange>
 export type ReportOptions = Parameters<typeof reportRange>[1] & { range?: string }
 export type ReportData = ReturnType<typeof reportData>
-export type ReportTotals = ReturnType<typeof totalsOf>
 export type ReportBucket = { key: string; from: string; volume: number; sets: number; workouts: number }
 export type ReportCalendarDay = { d: string; n: number; volume: number; level: number }
 

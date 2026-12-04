@@ -1,5 +1,4 @@
-// The small badge under a set row with a form video, in Solid (migration-plan.md, E1; the React one is
-// in SetVideo.tsx): its length, and a tap that opens or closes the player right there.
+// Shows the length of a set video and toggles the player.
 import { Show } from 'solid-js'
 import type { MediaRef } from '../../lib/domain-types.ts'
 import { fmtClip } from '../../lib/media-refs.ts'

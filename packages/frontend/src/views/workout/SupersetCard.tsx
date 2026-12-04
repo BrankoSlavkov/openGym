@@ -11,7 +11,7 @@ import type { BlockCallbacks } from '../workout-block-types.ts'
 import ExerciseBlock from './ExerciseBlock.tsx'
 import type { EntrySlots } from './entry-slots.ts'
 
-export interface SupersetCardProps {
+interface SupersetCardProps {
   unit: readonly number[]
   title: string
   onUnpair: () => void

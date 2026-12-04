@@ -24,7 +24,7 @@ export const SAME = '≈'
 export const PAGE = 50
 
 /** What the picker is opened with; read once, they never change while it is open. */
-export interface PickerSetup {
+interface PickerSetup {
   like?: string | null
   backups?: readonly string[] | null
 }
@@ -142,7 +142,7 @@ export function createPicker(setup: PickerSetup) {
   const narrowed = createMemo(() => !!(searching() || bp() || eqOn() || byCat().on))
 
   // Close but not exact, under the results once you have scrolled to their end. Worked out a beat
-  // behind the typing (React's useDeferredValue): the list itself never waits for it.
+  // behind the typing: the list itself never waits for it.
   const [qLate, setQLate] = createSignal('')
   createEffect(q, (v) => {
     const t = setTimeout(() => setQLate(v), 0)

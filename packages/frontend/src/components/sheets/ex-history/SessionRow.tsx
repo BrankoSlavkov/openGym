@@ -12,7 +12,7 @@ import Icon from '../../Icon.tsx'
 import RecordBadge from '../../RecordBadge.tsx'
 import { sessionTail } from './history-view.ts'
 
-export interface SessionRowProps {
+interface SessionRowProps {
   s: HistorySession
   exId: string
   st: AppState

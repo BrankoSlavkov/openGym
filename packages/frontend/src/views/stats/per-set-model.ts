@@ -44,7 +44,7 @@ export function perSetModel(
   }
 }
 
-export type PerSet = NonNullable<ReturnType<typeof perSetModel>>
+type PerSet = NonNullable<ReturnType<typeof perSetModel>>
 
 /** The same sessions cut to the range; a set number with nothing left in it drops out of the legend. */
 export function perSetInRange(perSet: PerSet, from: number) {

@@ -7,7 +7,7 @@ import { dayApart, nextSessionIds } from '../../lib/day-sessions.ts'
 import { effectiveRoutines, effectiveRoutineIds } from '../../lib/history.ts'
 import { pinState } from '../../lib/queue.ts'
 
-export interface StartChoice {
+interface StartChoice {
   todayIds: string[]
   todayRoutines: Routine[]
   todayName: string

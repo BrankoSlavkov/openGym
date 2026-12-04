@@ -204,7 +204,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | (none: F1 deleted `ReactIsland`, `SolidIsland`, `react-views.tsx` and `react-parts.ts`) | | done (F1) |
 
-## Part 3: in order again (F1 to F4)
+## Part 3: in order again (F1 to F5)
 
 | Step | Work | Status |
 |---|---|---|
@@ -212,6 +212,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | F2 | Drop the migration suffix, the per-file JSX pragmas and the island checks. | done 2026-12-04 (Codex) |
 | F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | |
 | F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | done 2026-12-04 (Codex) |
+| F5 cleanup | Remove unreferenced frontend code and exports, outdated migration comments and unused dependencies. | done 2026-12-04 on the cleanup branch (Codex) |
 
 ## Log
 
@@ -1320,6 +1321,22 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `--maxWorkers=2` and default timeouts. API: 1,011 passed and one PostgreSQL test skipped.
   MCP: 8 files and 153 tests passed. Build and bundle budget passed at 473.4 KB gzip of
   initial JS (484,753 bytes of 500,000, down from 473.5 KB in F1).
+
+- 2026-12-04, F5 cleanup (Codex): checked reachability from the Vite and HTML entries,
+  worker, scripts and tests, including path strings and API and MCP consumers. Removed the unused
+  `BodyWeightNow.tsx` component, the `solid/smoke.tsx` migration probe and the superseded
+  `lib/shared-api.ts` wrapper with their three dedicated test files (`BodyWeightNow.test.tsx`,
+  `smoke.test.tsx`, `shared-api.cache.test.ts`). Retargeted the library helper tests to
+  `shared-library.ts`. Removed the duplicate sheet mount and two unused workout test helpers,
+  made file-local declarations private, and deleted unused types and functions. Removed
+  `scripts/codemods/test-mount.ts`; the upstream porting skill uses `src/test-mount.ts` directly.
+  Updated stale coexistence comments and removed the frontend's unused LinkeDOM dependency.
+  The full frontend suite passed with two workers and default timeouts: 814 files and 7,617
+  tests, down from 817 files and 7,625 tests. Both frontend type checks and the Solid rules
+  passed. The build used 484,704 bytes of gzipped
+  initial JS against the 500,000-byte budget. Lint reported 325 errors, down from 327, with
+  1,564 warnings in each run and no new errors. API: 1,011 passed and one PostgreSQL test skipped.
+  MCP: 8 files and 153 tests passed.
 
 ## Handoff: work packages
 

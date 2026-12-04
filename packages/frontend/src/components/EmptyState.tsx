@@ -1,4 +1,4 @@
-// An empty list's place (Solid; the React one is EmptyState.tsx): the sentence and the first action
+// An empty list's place: the sentence and the first action
 // together, centred where the list will appear, in a quiet frame the size of a first row or two.
 // `children` are the actions (Buttons); the first one is the way in.
 import { Show, type Element as JSXElement } from 'solid-js'

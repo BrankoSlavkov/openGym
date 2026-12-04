@@ -1,6 +1,4 @@
-// The openGym control set in Solid (migration-plan.md, A1): the Solid side of ui.tsx, one file per
-// control under ui/. Every input is built here rather than styled on top of a native widget, with
-// the same classes as the React controls so a converted screen looks the same.
+// Shared controls, with one file per control under ui/.
 //
 // Shared rules: every control is driven by (value, onChange), no internal source of truth; hit
 // targets are ≥44px; :active answers a touch; focus-visible draws a ring, a pointer never does.

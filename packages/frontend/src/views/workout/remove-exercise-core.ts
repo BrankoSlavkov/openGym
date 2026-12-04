@@ -13,7 +13,7 @@ export interface RemoveExerciseInput {
   focusPointerEpoch: { current: number }
 }
 
-export interface RemoveExerciseSheets {
+interface RemoveExerciseSheets {
   confirmSheet: (opts: {
     title: string
     message: string

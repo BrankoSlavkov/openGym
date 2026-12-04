@@ -1,6 +1,4 @@
-// The record marks of lib/set-records.ts in the workout, in Solid (migration-plan.md, E1; the React
-// ones, SetRecord.tsx, went in E3b). A record is said in words, not only
-// with the trophy, so each kind reads as the claim it is. The words are set-record-core.ts.
+// Record marks in the workout. The label names the kind of record alongside the trophy.
 import { createMemo, Show } from 'solid-js'
 import { recordHintText, type RecordHint } from '../lib/set-records.ts'
 import Icon from './Icon.tsx'

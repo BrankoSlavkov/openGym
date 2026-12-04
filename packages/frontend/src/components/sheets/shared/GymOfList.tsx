@@ -1,6 +1,5 @@
-// Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's: in Solid
-// (migration-plan.md, B1; the rules are in gym-list-core.ts; the React one went in B7). Shown
-// only with gyms set up; `exId` narrows the copy to that exercise's machine stack.
+// Select a gym or copy another gym's list. The control appears when gyms are configured.
+// `exId` limits the copy to that exercise's machine stack.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { activeGym, gymLabel } from '../../../lib/gym-inventory.ts'

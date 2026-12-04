@@ -15,7 +15,7 @@ import { normalizeMediaRef } from './media-refs.ts'
 import type { MediaRef } from './domain-types.ts'
 
 /** A sound ingested: the ref the state keeps, the WAV for the local store, its length in s. */
-export interface IngestedSound {
+interface IngestedSound {
   media: MediaRef | null
   blob: Blob
   dur: number
@@ -30,7 +30,7 @@ const offlineCtor = (): OfflineCtor | undefined =>
 
 export const RATE = 22050
 export const MAX_SEC = 30
-export const RAW_MAX_MB = 15
+const RAW_MAX_MB = 15
 export const PEAK = 0.9
 const THRESHOLD = 0.01 // about -40 dB: quieter than this at either end is trimmed
 const KEEP = 0.01 // s of quiet kept before the first and after the last sound
@@ -95,7 +95,7 @@ export function encodeWav(x: Float32Array, rate = RATE): Uint8Array<ArrayBuffer>
 }
 
 /** The picked file decoded, in mono at RATE. Uses an OfflineAudioContext, so nothing plays. */
-export async function decodeToMono(
+async function decodeToMono(
   file: Pick<Blob, 'arrayBuffer'>,
   { Offline = offlineCtor() }: { Offline?: OfflineCtor | undefined } = {},
 ): Promise<Float32Array> {

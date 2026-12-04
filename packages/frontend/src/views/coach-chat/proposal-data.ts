@@ -13,7 +13,7 @@ export const typed = (id: string | null | undefined) => (id && isCustomEx(EXIDX[
 // CoachProposalLike; anything malformed is carried over as an empty type or routine, which
 // validateProposal (lib/coach.ts) still refuses, exactly as it refused the original.
 export const isObject = (v: unknown): v is object => !!v && typeof v === 'object'
-export const reviewChangesOf = (changes: unknown): ReviewChange[] | undefined =>
+const reviewChangesOf = (changes: unknown): ReviewChange[] | undefined =>
   Array.isArray(changes)
     ? changes.map((c: unknown) => {
         const o = isObject(c) ? c : {}
@@ -58,9 +58,8 @@ export const debriefWorkoutOf = (w: unknown): { id?: string; name?: string; d?: 
 export const fieldOf = (o: object, k: string): unknown =>
   k in o ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined
 export const strOf = (v: unknown) => (typeof v === 'string' ? v : undefined)
-export const numOf = (v: unknown) => (typeof v === 'number' ? v : undefined)
-export const strsOf = (v: unknown) =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined
+const numOf = (v: unknown) => (typeof v === 'number' ? v : undefined)
+const strsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
 /** A decision of a logged review or adapt: the change as it was, and what became of it. */
 export type LoggedDecision = ReviewChange & Omit<AdaptChange, 'before'>
 export const decisionOf = (d: unknown): LoggedDecision => {

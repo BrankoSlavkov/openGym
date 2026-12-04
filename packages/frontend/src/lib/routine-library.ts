@@ -74,7 +74,7 @@ export async function communityEntries({ url = indexUrl(), fetchImpl = fetch, no
   }
 }
 
-export const allEntries = async (opts?: LibraryOptions) => [...builtinIndex(), ...(await communityEntries(opts))]
+const allEntries = async (opts?: LibraryOptions) => [...builtinIndex(), ...(await communityEntries(opts))]
 
 /** The entries a question goes along with, in the shape the Coach reads (compactEntry). */
 export async function routineHits(S: AppState | null | undefined, text: string, opts?: LibraryOptions) {

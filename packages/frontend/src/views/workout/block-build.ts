@@ -1,6 +1,3 @@
-// Everything one exercise block reads (block-ctx.ts), worked out from the profile in one place for
-// the React block (ExerciseBlock.tsx) and the Solid one (ExerciseBlock.tsx). What differs per
-// framework comes in: the UI slices, the block's own state, and the sheets its menus open.
 import type { UIState } from '../../store/useUI.ts'
 import type { AppState, SetRow } from '../../lib/domain-types.ts'
 import type { SetPlace } from '../../lib/set-videos.ts'
@@ -25,7 +22,7 @@ import { blockColumns } from './set-columns.ts'
 import { blockEdits } from './block-edits.ts'
 import type { ExerciseBlockProps, BlockCtx } from './block-ctx.ts'
 
-export interface BlockInput {
+interface BlockInput {
   props: ExerciseBlockProps
   /** The profile as stored (S). */
   live: AppState

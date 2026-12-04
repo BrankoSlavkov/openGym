@@ -24,7 +24,7 @@ import { exConfigSheet, exercisePicker } from './sheets-lazy.ts'
 import type { Ex } from './shared/store.ts'
 
 type BackupConfigs = NonNullable<RoutineSlot['subCfg']>
-export interface BackupsOptions {
+interface BackupsOptions {
   ex: Ex
   slot?: Partial<RoutineSlot> | null
   routine?: Routine | null

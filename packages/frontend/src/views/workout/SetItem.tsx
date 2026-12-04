@@ -32,7 +32,6 @@ export default function SetItem(props: { ctx: BlockCtx; s: SetRow; i: number }) 
   const note = () => setNoteOf(props.s)
   const video = () => (c().videosOn ? info().video : null)
   const recs = () => c().recs?.[props.i]
-  // React calls a ref with null when its row goes; the list's row refs (onSetRowRef) expect that.
   onCleanup(() => untrack(() => props.ctx.onSetRowRef?.(props.i, null)))
   return (
     <div>

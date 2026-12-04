@@ -1,6 +1,5 @@
 // A routine that is one circuit and nothing else (Plan → routine → Routine type) opens on its
 // player, ready to start: that is the whole point of it. Once per workout, and only before any set.
-// React's useCircuitAutoOpen and the Solid createCircuitAutoOpen call this when the workout changes.
 import { useStore } from '../../store/useStore.ts'
 import { supersetUnits } from '../../lib/history.ts'
 import { circuitOf } from '../../lib/circuit.ts'

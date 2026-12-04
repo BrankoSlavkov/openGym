@@ -1,6 +1,4 @@
-// The in-workout settings sheet's reads and writes (v1.3.11), for the React
-// (WorkoutSettingsSheet.tsx) sheets
-// (migration-plan.md, E1). Every write is the same S.* field as Settings → Workout and Settings →
+// Reads and writes settings from the workout sheet. It updates the same fields as Settings → Workout and
 // Timer alerts, so a change here sticks for the next session too. The one exception is Layout: the
 // running session may carry its own layout from the ⋯ menu (S.active.workoutView), and choosing one
 // here clears that, or the saved choice would not show until the next workout.

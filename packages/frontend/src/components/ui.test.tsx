@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-// The Solid controls (ui.ts) against the same cases as the React ones (ui.test.tsx).
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { NumberField, numWidthCh, Row, Slider, SLIDER_GRAB_PX, Switch } from './ui.ts'

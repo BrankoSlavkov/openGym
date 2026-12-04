@@ -1,6 +1,3 @@
-// What the full layouts show between an exercise's name and its sets, in Solid (ExerciseInfo.tsx is
-// the React one; what it says is exercise-info-core.ts): tags, notes, the plan, last time and the
-// progression line. The compact view leaves all of it out.
 import { createMemo, Show } from 'solid-js'
 import AutoRunRow from '../../components/AutoRunButton.tsx'
 import { EXIDX } from '../../lib/exercises.ts'

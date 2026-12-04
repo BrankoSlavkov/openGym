@@ -9,7 +9,7 @@ import { makePkce, authUrl, readCallback, exchangeCode } from '../../../api/coac
 const PENDING = 'og_openrouter_pending'
 
 /** What finishWebSignIn resolves to. */
-export type WebSignInResult = { ok: true; back: string | undefined } | { ok: false; error: string }
+type WebSignInResult = { ok: true; back: string | undefined } | { ok: false; error: string }
 const MAX_AGE_MS = 10 * 60000
 
 const store = () => {

@@ -10,7 +10,7 @@ import { settingsCtx, settingsPreview } from './settings-ctx.ts'
 import SettingsPage from './SettingsPage.tsx'
 import SettingsRoot from './SettingsRoot.tsx'
 
-export interface SettingsScreenProps {
+interface SettingsScreenProps {
   /** The open page; null for the root. */
   page: PageId | null
   /** A row a search hit asked for, scrolled to and flashed. */
@@ -34,7 +34,7 @@ function Root(props: { entryKey: string | null }) {
 }
 
 export default function SettingsScreen(props: SettingsScreenProps) {
-  // Each page, and the root, is drawn afresh when the page changes (React's key={page}).
+  // Each page, and the root, is drawn afresh when the page changes.
   return (
     <For each={[props.page ?? 'root']}>
       {(id) => (

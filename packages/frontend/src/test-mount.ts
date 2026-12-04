@@ -44,7 +44,7 @@ export function mountRoot(host: Container): TestRoot {
 const isThenable = (r: unknown): r is PromiseLike<unknown> =>
   r !== null && typeof r === 'object' && typeof (r as { then?: unknown }).then === 'function'
 
-/** A few microtask turns with Solid's queue flushed after each: what React's async act waited. */
+/** A few microtask turns with Solid's queue flushed after each. */
 async function settle() {
   for (let i = 0; i < 3; i++) {
     await Promise.resolve()

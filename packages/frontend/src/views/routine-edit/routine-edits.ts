@@ -1,5 +1,5 @@
 // Every change the routine editor makes, for the routine `id`, without a framework. Each one reads
-// the routine as it is in the store when it runs (what the React editor's last render had seen),
+// the routine as it is in the store when it runs,
 // and writes through useStore's update, as before. Editing has no "save": each change persists at once.
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'

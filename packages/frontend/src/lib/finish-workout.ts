@@ -1,5 +1,5 @@
 // The persisted boundary for a finished session. Keep this pure so compatibility tests can
-// exercise the exact shape the UI writes without mounting React or mutating store state.
+// exercise the exact shape the UI writes without mounting the UI or mutating store state.
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
@@ -13,7 +13,7 @@ import type { ActiveEntry, ActiveSession, AppState, BuiltEntry, ExerciseId, Musc
 /** A finished entry: id and rows always written. */
 export type FinishedEntry = WorkoutEntry & { sets: SetRow[] }
 /** A finished workout (buildCompletedWorkout). */
-export type FinishedWorkout = Workout & { end: number; entries: FinishedEntry[]; routineIds: string[]; prs: ExerciseId[] }
+type FinishedWorkout = Workout & { end: number; entries: FinishedEntry[]; routineIds: string[]; prs: ExerciseId[] }
 
 type FinishOptions = {
   end?: number

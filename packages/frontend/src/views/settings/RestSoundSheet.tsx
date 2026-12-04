@@ -12,7 +12,7 @@ import { restKindSheet } from './RestKindSheet.tsx'
 // Settings → Sound (#306): every end-of-rest sound, each played as it is picked so you hear it
 // before the next rest does. The sheet stays open for the next one; Done closes it. Stored as
 // S.restSound, with S.classicChime kept for an app from before (lib/rest-sounds.js restSoundOf).
-export function pickRestSound(id: RestSoundId, slot: SoundSlot = 'rest') {
+function pickRestSound(id: RestSoundId, slot: SoundSlot = 'rest') {
   unlock(true)
   useStore.getState().update((s) => {
     setSlot(s, slot, id)

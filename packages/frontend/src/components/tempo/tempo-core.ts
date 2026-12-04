@@ -20,10 +20,10 @@ export const DIGIT_LABEL: Record<TempoPhase, string> = {
   up: 'Lift (s)',
   top: 'Squeeze at the top (s)',
 }
-export const COUNT_IN = 3
+const COUNT_IN = 3
 
 export type Digits = Record<TempoPhase, number>
-export interface EditorState {
+interface EditorState {
   p: Digits
   explosive: boolean
 }
@@ -81,7 +81,7 @@ export function startGuide(steps: readonly TempoStep[], soundOn: boolean, buzzOn
   }
 }
 
-export interface GuideView {
+interface GuideView {
   countIn: number | null
   at: Extract<TempoAt, { done: false }> | null
   done: boolean

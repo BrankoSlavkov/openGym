@@ -4,7 +4,7 @@ import { createEffect, createMemo, createSignal, onSettled, Show, type Element a
 import { sameItems } from '../solid/create-deps-memo.ts'
 import { createCardSwipe, type CardSwipeState, type SwipeDirection } from './swipe-cards-core.ts'
 
-export interface SwipeCardsProps extends CardSwipeState {
+interface SwipeCardsProps extends CardSwipeState {
   children?: JSXElement
   /** The neighbour's card, called once per direction while a swipe shows it. */
   renderPreview: (direction: SwipeDirection) => JSXElement

@@ -1,6 +1,5 @@
 // The Cards and Focus layouts (ActiveWorkout.tsx): one exercise or superset at a time, swiped
-// between (SwipeCards). The card and Focus stay drawn between exercises and follow the current one,
-// as React kept its components and handed them the new index.
+// between (SwipeCards). The card and Focus stay drawn between exercises and follow the current one.
 import { Match, Show, Switch, merge } from 'solid-js'
 import SwipeCards from '../../components/SwipeCards.tsx'
 import CircuitCard from '../../components/CircuitCard.tsx'
@@ -15,7 +14,7 @@ import type { ExerciseChip } from '../../lib/exercise-chips.ts'
 import type { WorkoutState } from './create-workout-state.ts'
 import { supersetTitle } from './workout-screen-core.ts'
 
-export interface WorkoutCardsProps {
+interface WorkoutCardsProps {
   w: WorkoutState
   /** A tap on a chip (pick-chip.ts). */
   onPickChip: (chip: ExerciseChip) => void

@@ -11,7 +11,7 @@ import Icon from './Icon.tsx'
 import Button from './Button.tsx'
 import { SearchField } from './ui/fields.tsx'
 
-export interface MachinePickerOptions {
+interface MachinePickerOptions {
   gymName?: string
   /** The kind ids ticked when the sheet opens. */
   initial: readonly string[]

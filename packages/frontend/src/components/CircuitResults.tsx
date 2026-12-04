@@ -1,6 +1,4 @@
-// A saved workout's circuits (history detail, the finish summary), in Solid (migration-plan.md, A4;
-// the React CircuitResults in CircuitCard.tsx went in E3b): what each one scored, its
-// round times, and how that compares with the same circuit the time before.
+// A saved circuit's scores, round times and comparison with the previous run of that circuit.
 import { createMemo, For, Show } from 'solid-js'
 import { sx } from '../solid/sx.ts'
 import { styles } from './CircuitCard.styles.ts'

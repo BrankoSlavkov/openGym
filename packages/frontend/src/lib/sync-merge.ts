@@ -1074,7 +1074,7 @@ function applyEdits(out: JsonMap, n: JsonMap, o: JsonMap): Record<string, number
 // `prefer` names the side whose settings, plan and per-exercise config win regardless of `_ts`:
 // on sign-in the server's profile is the truth and the device only contributes the entries it
 // logged while signed out. Without it the newer copy decides, as for a conflict between devices.
-export interface MergeOptions {
+interface MergeOptions {
   prefer?: 'a' | 'b' | null
 }
 export function mergeStates(a0: AppState, b0: AppState | null | undefined, opts?: MergeOptions): AppState
