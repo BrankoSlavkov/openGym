@@ -17,7 +17,8 @@ export function exerciseInfo(ctx: BlockCtx) {
     const k = entry.sets.findIndex((x) => !x.done && !isWarmupRow(x))
     return k >= 0 ? k : entry.sets.length - 1
   })()
-  const bestHist = bestWeightFor(H, entry.id, meaning)
+  // The record baseline has already asked for this exact historical best.
+  const bestHist = cardio ? 0 : (ctx.recBase?.weight ?? bestWeightFor(H, entry.id, meaning))
   const bestKept = H.exWeights?.[entry.id]?.w || 0
   const plan = entry.plan
   return {

@@ -22,13 +22,17 @@ import SetsCard from './SetsCard.tsx'
 import { setMenu } from './set-sheets.tsx'
 import { exerciseMenuOptions } from './exercise-menu-core.ts'
 import { buildBlockCtx } from './block-build.ts'
+import { sameBlockState } from './block-state.ts'
 import type { BlockCtx, ExerciseBlockProps } from './block-ctx.ts'
 
 const menuSheets = { exerciseDetailSheet, exerciseNoteSheet, barWeightSheet, exerciseHistorySheet }
 const openMore = (ctx: BlockCtx) => menuSheet(exerciseMenuOptions(ctx, menuSheets))
 
 export default function ExerciseBlock(props: ExerciseBlockProps) {
-  const live = useStore.select((s) => s.S)
+  const profile = useStore.select((s) => s.S)
+  const blockState = createMemo(() => ({ profile: profile(), index: props.entryIdx }), {
+    equals: (a, b) => a.index === b.index && sameBlockState(a.profile, b.profile, b.index),
+  })
   const update = useStore.select((s) => s.update)
   const working = useUI.select((s) => s.work)
   const restEnds = useUI.select((s) => s.timer?.endsAt)
@@ -40,14 +44,14 @@ export default function ExerciseBlock(props: ExerciseBlockProps) {
   // The set whose form video plays under its row, by index; one at a time. Rows are keyed by
   // index: one added or removed above would put the player under another set, so the choice
   // holds only while the row count it was made at stays.
-  const rowCount = createMemo(() => live().active?.entries[props.entryIdx]?.sets?.length)
+  const rowCount = createMemo(() => blockState().profile.active?.entries[props.entryIdx]?.sets?.length)
   const [video, setVideo] = createSignal<{ at: number | null; rows: number | undefined }>({ at: null, rows: undefined })
   const videoAt = createMemo(() => (video().rows === rowCount() ? video().at : null))
   const setVideoAt = (at: number | null) => setVideo({ at, rows: untrack(rowCount) })
   const ctx = createMemo(() =>
     buildBlockCtx({
-      props: { ...props },
-      live: live(),
+      props,
+      live: blockState().profile,
       update: update(),
       working: working(),
       get restEnds() {

@@ -1,3 +1,4 @@
+import { merge } from 'solid-js'
 import type { UIState } from '../../store/useUI.ts'
 import type { AppState, SetRow } from '../../lib/domain-types.ts'
 import type { SetPlace } from '../../lib/set-videos.ts'
@@ -111,8 +112,7 @@ export function buildBlockCtx(input: BlockInput): BlockCtx | null {
     const at = setSpanAt(entry.sets, i)[0]
     void input.filmSetSheet({ entry: entryIdx, set: at }, `Film ${setTitle(entry.sets[at], at)}`)
   }
-  const ctx: BlockCtx = {
-    ...props,
+  const ctx: BlockCtx = merge(props, {
     ...edits,
     ...cols,
     ...plates,
@@ -153,7 +153,7 @@ export function buildBlockCtx(input: BlockInput): BlockCtx | null {
     swipeOn: !!wc.swipeSets,
     filmSet,
     openMore: () => input.openMore(ctx),
-    openSetMenu: (s, i) => input.openSetMenu(ctx, s, i),
-  }
+    openSetMenu: (s: SetRow, i: number) => input.openSetMenu(ctx, s, i),
+  })
   return ctx
 }
