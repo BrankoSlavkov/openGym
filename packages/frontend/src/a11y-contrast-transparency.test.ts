@@ -23,7 +23,10 @@ const rule = (css: string, sel: string) => {
   const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return css.match(new RegExp(`(?:^|[}\\s])${esc}\\s*\\{([^}]*)\\}`))?.[1] || ''
 }
-const token = (decls: string|undefined, name: string) => requiredTestValue(decls).match(new RegExp(`${name}:\\s*([^;}]+)`))?.[1]?.trim()
+const token = (decls: string | undefined, name: string) =>
+  requiredTestValue(decls)
+    .match(new RegExp(`${name}:\\s*([^;}]+)`))?.[1]
+    ?.trim()
 
 const hex = (h: string) => {
   h = h.replace('#', '')
@@ -47,7 +50,8 @@ const ratio = (a: number[], b: number[]) => {
     y = lum(b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
-const over = ({ rgb, a }: { rgb: number[]; a: number }, bg: number[]) => rgb.map((c: number, i: number) => c * a + bg[i] * (1 - a))
+const over = ({ rgb, a }: { rgb: number[]; a: number }, bg: number[]) =>
+  rgb.map((c: number, i: number) => c * a + bg[i] * (1 - a))
 
 describe('Increase Contrast (#707)', () => {
   const css = read('index.css')
@@ -126,10 +130,12 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
   const dark = rule(css, ':root'),
     light = rule(css, ':root[data-theme="light"]')
   const mix = (a: number[], b: number[], p: number) => a.map((c: number, i: number) => c * p + b[i] * (1 - p))
-  const text = (c: string|undefined, bg: number[]) => ratio(over(rgba(requiredTestValue(c)), bg), bg)
+  const text = (c: string | undefined, bg: number[]) => ratio(over(rgba(requiredTestValue(c)), bg), bg)
 
   it('dialog small note (--label-dim) reads on the dialog fill', () => {
-    expect(text(token(dark, '--label-dim'), hex(requiredTestValue(token(dark, '--surface-raised'))))).toBeGreaterThanOrEqual(4.5)
+    expect(
+      text(token(dark, '--label-dim'), hex(requiredTestValue(token(dark, '--surface-raised')))),
+    ).toBeGreaterThanOrEqual(4.5)
   })
 
   it('light "Sign in" ink reads on its 16% tint', () => {
@@ -153,7 +159,9 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
   })
 
   it('search placeholders read on the grey field', () => {
-    expect(text(token(dark, '--label-2'), hex(requiredTestValue(token(dark, '--surface-2'))))).toBeGreaterThanOrEqual(4.5)
+    expect(text(token(dark, '--label-2'), hex(requiredTestValue(token(dark, '--surface-2'))))).toBeGreaterThanOrEqual(
+      4.5,
+    )
     const v = rule(
       css,
       ':root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder',
@@ -185,10 +193,10 @@ describe('status colours as words use their ink shade (light theme, QA 1.4.5)', 
     expect(rule(read('index.css'), '#tabbar button.start.rec span')).toContain('color:var(--orange-ink)')
   })
   it("Home's Resume tag and the balance check's verdicts", () => {
-    const home = src('views/home/TodayRow.solid.tsx')
+    const home = src('views/home/TodayRow.tsx')
     expect(home).toMatch(/const orangeTag = \{ color: 'var\(--orange-ink\)'/)
     expect(home).toMatch(/class="tag" style=\{orangeTag\}/)
-    const sb = src('views/structural-balance/BalanceRow.solid.tsx')
+    const sb = src('views/structural-balance/BalanceRow.tsx')
     for (const ink of ['--green-ink', '--gold-ink', '--red-ink']) expect(sb).toContain(`var(${ink})`)
     expect(sb).not.toMatch(/balanced: 'var\(--green\)'/)
   })

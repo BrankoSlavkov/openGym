@@ -8,28 +8,22 @@ import { requiredTestValue } from './test-required.ts'
 // such an entry (exOr's "Unknown exercise" placeholder, or the bare id) instead of throwing, and
 // nothing may drop or rewrite it: once the app updates, the same id is a real exercise again.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore, restoredStateFor, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { EXIDX, exOr } from './lib/exercises.ts'
 import { mergeStates } from './lib/sync-merge.ts'
 import { todayISO } from './lib/format.ts'
-import {
-  beginWorkout,
-  exerciseDetailSheet,
-  exerciseHistorySheet,
-  workoutDetailSheet,
-  finishWorkout,
-} from './sheets.tsx'
+import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailSheet, finishWorkout } from './sheets.ts'
 import { createComponent } from 'solid-js'
-import Home from './views/Home.solid.tsx'
-import Plan from './views/Plan.solid.tsx'
-import RoutineEdit from './views/RoutineEdit.solid.tsx'
+import Home from './views/Home.tsx'
+import Plan from './views/Plan.tsx'
+import RoutineEdit from './views/RoutineEdit.tsx'
 import { workoutView } from './views/workout/workout-screen.test-util.ts'
-import History from './views/History.solid.tsx'
-import Stats from './views/Stats.solid.tsx'
-import Library from './views/Library.solid.tsx'
-import StructuralBalance from './views/StructuralBalance.solid.tsx'
+import History from './views/History.tsx'
+import Stats from './views/Stats.tsx'
+import Library from './views/Library.tsx'
+import StructuralBalance from './views/StructuralBalance.tsx'
 import type { AppState } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -46,7 +40,84 @@ vi.mock('./lib/api.ts', async (importOriginal) => ({
   beacon: vi.fn(),
 }))
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 // An id no catalogue of this build knows: v1.3.11 shipped this test with '4321', which v1.4.0 made a
 // real exercise, so it has to be one past every id the pack can have.
 const UNK = '99999'
@@ -54,7 +125,14 @@ const SQUAT = '0043' // barbell full squat, one this build does know
 const DAY = 86400000
 
 const done = (w: number, r: number) => ({ w, r, done: true })
-const past = (n: number, entries: { id: string; target: { id: string; mode: string; sets: number; reps: number }; sets: { w: number; r: number; done: boolean }[] }[]) => ({
+const past = (
+  n: number,
+  entries: {
+    id: string
+    target: { id: string; mode: string; sets: number; reps: number }
+    sets: { w: number; r: number; done: boolean }[]
+  }[],
+) => ({
   id: 'w' + n,
   d: new Date(Date.now() - n * 7 * DAY).toISOString().slice(0, 10),
   start: Date.now() - n * 7 * DAY,
@@ -85,7 +163,15 @@ const activeEntries = () => [
   },
 ]
 
-function seed(view: string = 'cards', extra: { rotation?: { id: string; sequence: string[]; label: string; }; queue?: { ids: string[]; since: number; startsOn: string; label: string; rotationId: string; }; scheduleMode?: string; active?: null } = {}) {
+function seed(
+  view: string = 'cards',
+  extra: {
+    rotation?: { id: string; sequence: string[]; label: string }
+    queue?: { ids: string[]; since: number; startsOn: string; label: string; rotationId: string }
+    scheduleMode?: string
+    active?: null
+  } = {},
+) {
   const S = clone(DEF)
   Object.assign(S, {
     unit: 'kg',
@@ -125,22 +211,36 @@ function seed(view: string = 'cards', extra: { rotation?: { id: string; sequence
 }
 
 // Every place the seed put the id, read back from whatever copy is handed in.
-function expectKept(S: AppState|null, { active = true } = {}) {
-  expect(requiredTestValue(requiredTestValue(requiredTestValue(S).routines).find((r: { id: string }) => r.id === 'r1')).ex.map((e) => e.id)).toEqual([UNK, SQUAT])
+function expectKept(S: AppState | null, { active = true } = {}) {
+  expect(
+    requiredTestValue(
+      requiredTestValue(requiredTestValue(S).routines).find((r: { id: string }) => r.id === 'r1'),
+    ).ex.map((e) => e.id),
+  ).toEqual([UNK, SQUAT])
   expect(requiredTestValue(requiredTestValue(S).week)[1]).toEqual(['r1'])
   expect(requiredTestValue(S).favEx).toEqual([UNK, SQUAT])
   expect(requiredTestValue(requiredTestValue(S).exWeights)[UNK]?.w).toBeGreaterThan(0) // finishing a session moves it on, never away
   expect(requiredTestValue(requiredTestValue(S).exNotes)[UNK]).toBe('seat 4')
   expect(requiredTestValue(requiredTestValue(S).barWeights)[UNK]).toBe(15)
   for (const id of ['w1', 'w2'])
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(S).workouts).find((w: { id?: string | null }) => w.id === id)).entries).map((e) => e.id)).toEqual([UNK, SQUAT])
-  expect(requiredTestValue(requiredTestValue(requiredTestValue(S).workouts).find((w: { id?: string | null }) => w.id === 'w1')).prs).toEqual([UNK])
+    expect(
+      requiredTestValue(
+        requiredTestValue(
+          requiredTestValue(requiredTestValue(S).workouts).find((w: { id?: string | null }) => w.id === id),
+        ).entries,
+      ).map((e) => e.id),
+    ).toEqual([UNK, SQUAT])
+  expect(
+    requiredTestValue(
+      requiredTestValue(requiredTestValue(S).workouts).find((w: { id?: string | null }) => w.id === 'w1'),
+    ).prs,
+  ).toEqual([UNK])
   if (active) expect(requiredTestValue(requiredTestValue(S).active).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
 }
 
 const mounted: TestRoot[] = []
 // Home, the Library, History, the routine editor and the workout are Solid (C1, C2, D8, E3b): drawn as Solid views.
-function renderSolid(view: import('./test-mount.ts').SolidView) {
+function renderView(view: import('./test-mount.ts').TestView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -148,15 +248,14 @@ function renderSolid(view: import('./test-mount.ts').SolidView) {
   interact(() => root.render(view))
   return host
 }
-const renderHome = () => renderSolid(() => createComponent(Home, {}))
+const renderHome = () => renderView(() => createComponent(Home, {}))
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
-  return renderSolid(sheetNode(requiredTestValue(sheet)) as import('./test-mount.ts').SolidView)
+  return renderView(sheetNode(requiredTestValue(sheet)) as import('./test-mount.ts').TestView)
 }
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null, timer: null, work: null })
   document.body.innerHTML = ''
@@ -176,11 +275,11 @@ describe('exercise ids this build does not know', () => {
   it('Home, the plan, the routine editor and the Library draw it', () => {
     seed()
     expect(renderHome().textContent).toContain('Push')
-    renderSolid(() => createComponent(Plan, {}))
-    const edit = renderSolid(() => createComponent(RoutineEdit, { pathname: '/plan/r/r1', params: { id: 'r1' } }))
+    renderView(() => createComponent(Plan, {}))
+    const edit = renderView(() => createComponent(RoutineEdit, { pathname: '/plan/r/r1', params: { id: 'r1' } }))
     expect(edit.textContent).toContain('Unknown exercise')
-    renderSolid(() => createComponent(Library, {}))
-    renderSolid(() => createComponent(StructuralBalance, {}))
+    renderView(() => createComponent(Library, {}))
+    renderView(() => createComponent(StructuralBalance, {}))
     expectKept(useStore.getState().S)
   })
 
@@ -191,14 +290,14 @@ describe('exercise ids this build does not know', () => {
       scheduleMode: 'rotation',
     })
     renderHome()
-    renderSolid(() => createComponent(Plan, {}))
+    renderView(() => createComponent(Plan, {}))
     expectKept(useStore.getState().S)
   })
 
   for (const view of ['cards', 'list', 'compact', 'focus']) {
     it(`the running workout draws it in the ${view} view`, () => {
       seed(view)
-      const host = renderSolid(workoutView())
+      const host = renderView(workoutView())
       expect(host.textContent).toContain('Unknown exercise')
       expectKept(useStore.getState().S)
     })
@@ -206,7 +305,7 @@ describe('exercise ids this build does not know', () => {
 
   it('History, a past workout, its exercise history and detail draw it', () => {
     seed()
-    renderSolid(() => createComponent(History, {}))
+    renderView(() => createComponent(History, {}))
     workoutDetailSheet(useStore.getState().S.workouts[0])
     expect(mountTopSheet().textContent).toContain(UNK) // a past record names it by its id
     exerciseHistorySheet(UNK)
@@ -218,7 +317,7 @@ describe('exercise ids this build does not know', () => {
 
   it('Stats draws it, and its exercise picker leaves out the id it has no name for', () => {
     seed()
-    const host = renderSolid(() => createComponent(Stats, {}))
+    const host = renderView(() => createComponent(Stats, {}))
     // Exercise progress opens on the known lift: an id with no name to show is left out of
     // the picker (stats/exercise-progress-model.ts), not charted as a bare number.
     expect(host.textContent).toContain('Barbell Full Squat · 100 kg')
@@ -230,7 +329,7 @@ describe('exercise ids this build does not know', () => {
     interact(() => beginWorkout(['r1'], null))
     const A = useStore.getState().S.active
     expect(requiredTestValue(A).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
-    renderSolid(workoutView())
+    renderView(workoutView())
     interact(() =>
       useStore.getState().update((s) => {
         requiredTestValue(s.active).entries.forEach((e) =>
@@ -243,7 +342,11 @@ describe('exercise ids this build does not know', () => {
     interact(() => finishWorkout())
     const S = useStore.getState().S
     expect(S.active).toBeNull()
-    expect(requiredTestValue(requiredTestValue(S.workouts.find((w) => w.id === requiredTestValue(A).id)).entries).map((e) => e.id)).toEqual([UNK, SQUAT])
+    expect(
+      requiredTestValue(requiredTestValue(S.workouts.find((w) => w.id === requiredTestValue(A).id)).entries).map(
+        (e) => e.id,
+      ),
+    ).toEqual([UNK, SQUAT])
     expectKept(S, { active: false })
   })
 

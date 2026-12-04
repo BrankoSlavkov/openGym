@@ -1,5 +1,5 @@
 // The starter plans' names and the loader (migration-plan.md, B8; was part of StarterPlan.tsx): a plain
-// module the chooser sheet (StarterPlan.solid.tsx) and sheets.tsx share.
+// module the chooser sheet (StarterPlan.tsx) and sheets.ts share.
 import { profileEquipment } from '../../lib/equipment.ts'
 import { profileMachines } from '../../lib/machine-kinds.ts'
 import { DAYN } from '../../lib/format.ts'

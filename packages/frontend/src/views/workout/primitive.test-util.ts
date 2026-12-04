@@ -1,4 +1,4 @@
-// Mounts a workout primitive (create*.solid.ts) in a Solid root the way a component calls it, for
+// Mounts a workout primitive (create*.ts) in a Solid root the way a component calls it, for
 // its happy-dom test; returns what unmounts it.
 import { flush } from 'solid-js'
 import { render } from '@solidjs/web'

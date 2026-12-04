@@ -31,7 +31,11 @@ import {
   tourBack,
 } from './tour.ts'
 
-const fresh = { workouts: [] as import('./domain-types.ts').Workout[], routines: [] as import('./domain-types.ts').Routine[], active: null }
+const fresh = {
+  workouts: [] as import('./domain-types.ts').Workout[],
+  routines: [] as import('./domain-types.ts').Routine[],
+  active: null,
+}
 beforeEach(() => {
   localStorage.clear()
   closeTour()
@@ -99,7 +103,7 @@ describe('steps', () => {
     expect(backup.some((s) => s.open || s.tap || s.free || s.sandbox)).toBe(false)
   })
   // v1.4.4: date & time, duration, sharing and Delete moved behind the detail sheet's one
-  // "Workout options" row (sheets.tsx WorkoutDetail), so the stop points at that row now.
+  // "Workout options" row (sheets.ts WorkoutDetail), so the stop points at that row now.
   it('walks the workout sheet top to bottom: Edit, the note, then the Workout options row', () => {
     const sheet = tourSteps({}, 'edit').filter((s) => s.back === 'e-row')
     expect(sheet.map((s) => [s.id, s.anchor])).toEqual([

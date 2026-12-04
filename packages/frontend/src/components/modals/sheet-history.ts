@@ -1,5 +1,5 @@
 // Every opened sheet gets a history entry, so Android's back dismisses it instead of leaving the
-// page (issue #63). Framework-free; the sheet host (components/Modals.solid.tsx) calls `count`
+// page (issue #63). Framework-free; the sheet host (components/Modals.tsx) calls `count`
 // when the number of sheets changes and `pop` on popstate. Moved from Modals.tsx in A2.
 //
 // The pushed-entry count and each sheet's live entry are kept explicitly: the sheet count cannot

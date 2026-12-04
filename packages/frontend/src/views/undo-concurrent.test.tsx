@@ -15,7 +15,7 @@ vi.mock('../lib/sound.ts', () => ({
   unlock: vi.fn(),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
-vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -29,7 +29,7 @@ import type { AppState } from '../lib/domain-types.ts'
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 const S = () => useStore.getState().S
 const undo = () => useUI.getState().runToastAction()
-const change = <T extends AppState,>(prev: T, fn: (state: T) => void, wall: number | undefined) => {
+const change = <T extends AppState>(prev: T, fn: (state: T) => void, wall: number | undefined) => {
   const next = clone(prev)
   fn(next)
   next._ts = stampChange(prev, next, wall)
@@ -56,7 +56,7 @@ const shared = () => {
     T0 - 9_000,
   )
 }
-const both = (x: AppState|null|undefined, y: AppState|null|undefined) => [mergeStates(x, y), mergeStates(y, x)]
+const both = (x: AppState | null | undefined, y: AppState | null | undefined) => [mergeStates(x, y), mergeStates(y, x)]
 // The device's clock, set per step: with the real one, steps a fast machine runs in the same
 // millisecond got equal stamps (Node 22 on CI), and the order these tests are about was a tie.
 const T1 = Date.now()
@@ -90,14 +90,27 @@ describe('Undo of an exercise swiped out of a routine', () => {
     const here = S()
     expect(here.routines[0].ex.map((e) => e.id)).toEqual(['0025', '0198', '0586'])
     for (const m of both(here, other)) {
-      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual(['0025x3', '0198x3', '0586x6'])
+      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual([
+        '0025x3',
+        '0198x3',
+        '0586x6',
+      ])
       // and every copy settles on it, the one still holding the removal included
       for (const n of both(m, removed))
-        expect(requiredTestValue(requiredTestValue(n).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual(['0025x3', '0198x3', '0586x6'])
+        expect(requiredTestValue(requiredTestValue(n).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual([
+          '0025x3',
+          '0198x3',
+          '0586x6',
+        ])
       for (const n of both(m, here))
-        expect(requiredTestValue(requiredTestValue(n).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual(['0025x3', '0198x3', '0586x6'])
+        expect(requiredTestValue(requiredTestValue(n).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual([
+          '0025x3',
+          '0198x3',
+          '0586x6',
+        ])
     }
-    for (const m of both(mergeStates(here, removed), other)) expect(requiredTestValue(requiredTestValue(m).routines)[0].ex[2].sets).toBe(6)
+    for (const m of both(mergeStates(here, removed), other))
+      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex[2].sets).toBe(6)
   })
   it('a change made after the other device saw the removal still loses to the Undo', () => {
     clockAt(T1)
@@ -113,7 +126,11 @@ describe('Undo of an exercise swiped out of a routine', () => {
     clockAt(T1 + 2000)
     undo()
     for (const m of both(S(), other))
-      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual(['0025x3', '0198x3', '0586x3'])
+      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual([
+        '0025x3',
+        '0198x3',
+        '0586x3',
+      ])
   })
   it('a change on the removal stamped the same as the Undo loses to it on every device', () => {
     // both clocks behind, so both lifted to one past the removal's stamp (stampChange)
@@ -130,7 +147,11 @@ describe('Undo of an exercise swiped out of a routine', () => {
     undo()
     expect(S().routines[0]._ts).toBe(other.routines[0]._ts)
     for (const m of both(S(), other))
-      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual(['0025x3', '0198x3', '0586x3'])
+      expect(requiredTestValue(requiredTestValue(m).routines)[0].ex.map((e) => `${e.id}x${e.sets}`)).toEqual([
+        '0025x3',
+        '0198x3',
+        '0586x3',
+      ])
   })
   it('an Undo after another edit of the routine puts the exercise back without claiming the rest', () => {
     removeRoutineExercise('a', 0)
@@ -192,7 +213,10 @@ describe('Undo of a routine swiped out of the loop', () => {
 describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on the account', () => {
   // v1.3.9's merge keeps a routine whole, the version with the later `_ts`, and stamps nothing
   // but `_ts` (lib/sync-merge.js of v1.3.9).
-  const v139Merge = (local: AppState & { routines: NonNullable<AppState['routines']> }, server: AppState & { routines: NonNullable<AppState['routines']> }) => {
+  const v139Merge = (
+    local: AppState & { routines: NonNullable<AppState['routines']> },
+    server: AppState & { routines: NonNullable<AppState['routines']> },
+  ) => {
     const n = (server._ts || 0) > (local._ts || 0) ? server : local,
       o = n === local ? server : local
     const out = clone(n)
@@ -219,7 +243,9 @@ describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on t
     expect(requiredTestValue(pushed.routines.find((r: { id: string }) => r.id === 'b')).name).toBe('Pull heavy')
     for (const m of both(S(), pushed)) {
       expect(requiredTestValue(requiredTestValue(m).routines).map((r) => r.id)).toEqual(['a', 'b', 'c'])
-      expect(requiredTestValue(requiredTestValue(requiredTestValue(m).routines).find((r) => r.id === 'b')).name).toBe('Pull heavy')
+      expect(requiredTestValue(requiredTestValue(requiredTestValue(m).routines).find((r) => r.id === 'b')).name).toBe(
+        'Pull heavy',
+      )
       expect(requiredTestValue(requiredTestValue(m).week)[3]).toEqual(['b'])
     }
   })
@@ -247,7 +273,9 @@ describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on t
     expect(requiredTestValue(pushed.routines.find((r: { id: string }) => r.id === 'b')).name).toBe('Pull heavy')
     for (const m of both(S(), pushed)) {
       expect(requiredTestValue(requiredTestValue(m).routines).map((r) => r.id)).toEqual(['a', 'b', 'c'])
-      expect(requiredTestValue(requiredTestValue(requiredTestValue(m).routines).find((r) => r.id === 'b')).name).toBe('Pull heavy')
+      expect(requiredTestValue(requiredTestValue(requiredTestValue(m).routines).find((r) => r.id === 'b')).name).toBe(
+        'Pull heavy',
+      )
       expect(requiredTestValue(requiredTestValue(m).week)[3]).toEqual(['b'])
     }
   })
@@ -265,7 +293,8 @@ describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on t
     for (const m of both(S(), other)) {
       expect(requiredTestValue(requiredTestValue(m).week)[3]).toEqual(['b', 'c'])
       expect(requiredTestValue(requiredTestValue(m).week)[1]).toEqual(['a', 'b'])
-      for (const n of both(m, removed)) expect(requiredTestValue(requiredTestValue(n).routines).map((r) => r.id)).toEqual(['a', 'b', 'c'])
+      for (const n of both(m, removed))
+        expect(requiredTestValue(requiredTestValue(n).routines).map((r) => r.id)).toEqual(['a', 'b', 'c'])
     }
   })
 })

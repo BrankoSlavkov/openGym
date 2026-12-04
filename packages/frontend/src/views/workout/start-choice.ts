@@ -1,4 +1,4 @@
-// What the start chooser offers (StartChooser.solid.tsx, no session running): today's plan and the
+// What the start chooser offers (StartChooser.tsx, no session running): today's plan and the
 // other routines. A day trained separately (#908) offers its next session not done yet, as the tab
 // bar's Start does; the combined plan would start every routine of the day as one workout.
 import type { Routine } from '../../lib/domain-types.ts'

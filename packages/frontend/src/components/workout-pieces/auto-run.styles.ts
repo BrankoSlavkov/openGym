@@ -1,4 +1,4 @@
-// The Auto button's look, for the Solid (AutoRunButton.solid.tsx) rows.
+// The Auto button's look, for the Solid (AutoRunButton.tsx) rows.
 import * as stylex from '@stylexjs/stylex'
 
 export const styles = stylex.create({

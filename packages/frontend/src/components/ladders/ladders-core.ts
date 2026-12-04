@@ -1,5 +1,5 @@
 // Skill ladders (lib/ladders.ts): what the ladder sheets do with them, framework-free
-// (migration-plan.md, E1; the sheets are ladders/*.solid.tsx). Bodyweight chains from easier to
+// (migration-plan.md, E1; the sheets are ladders/*.tsx). Bodyweight chains from easier to
 // harder; Train it puts the next rung into a routine on the Skill ladder rule (lib/progression.ts),
 // which names the rung after it once every set hits the top.
 import { useStore } from '../../store/useStore.ts'

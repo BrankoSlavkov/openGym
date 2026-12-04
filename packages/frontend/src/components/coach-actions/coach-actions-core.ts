@@ -1,6 +1,6 @@
 // What the Coach offered to do in a chat answer (api/coach/core/ask-actions.ts), read from the
 // stored chat line and worded for its card, and the pages a web-researched answer used (was in
-// CoachActions.tsx). ActionCards.solid.tsx and Sources.solid.tsx draw them; a tap is run-action.ts.
+// CoachActions.tsx). ActionCards.tsx and Sources.tsx draw them; a tap is run-action.ts.
 import { EXIDX } from '../../lib/exercises.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 

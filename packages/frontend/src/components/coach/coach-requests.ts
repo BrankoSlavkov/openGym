@@ -1,7 +1,7 @@
 // What the Coach chat and the mid-workout sheet ask the server (migration-plan.md, D6; was
 // lib/coach-api.ts): the status, every kind of job, resolving a proposal and the comparison with
 // others, through src/data/. Every job goes through the data layer's one door, which asks the
-// data-sharing question first (data/coach.solid.ts ensureCoachConsent); what a job carries of the
+// data-sharing question first (data/coach.ts ensureCoachConsent); what a job carries of the
 // running workout is read after that answer, not before. The started job is noted for the chat
 // (lib/coach-awaited.ts).
 //
@@ -36,8 +36,8 @@ import {
   requestCoachReview,
   resolveCoachPending,
   setCoachCohortShare,
-} from '../../data/index.solid.ts'
-import { askAiConsent } from '../CoachConsentSheet.solid.tsx'
+} from '../../data/index.ts'
+import { askAiConsent } from '../CoachConsentSheet.tsx'
 
 export { sendPlan as requestPlan } from '../../views/coach-intake/plan-request.ts'
 

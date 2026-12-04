@@ -15,12 +15,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => false }))
+vi.mock('../sheets.ts', () => ({ askAddDeviceData: async () => false }))
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore, type ProfileState } from './useStore.ts'
 import type { Workout } from '../lib/domain-types.ts'
-
 
 const workout = (id: string, d = '2026-10-01') => ({ id, d, start: 1, end: 2, entries: [] })
 const ids = (xs: Workout[] | undefined) => (xs || []).map((x) => x.id)
@@ -52,7 +51,7 @@ const refuse = (c: PendingCall | undefined, error: unknown) => {
 }
 const conflict = (state: ProfileState, rev: number) =>
   Object.assign(new Error('conflict'), { status: 409, data: { error: 'conflict', state, rev } })
-const putsSince = (i: number|undefined) =>
+const putsSince = (i: number | undefined) =>
   calls
     .slice(i)
     .filter((c) => c.method === 'PUT')
@@ -93,7 +92,9 @@ async function switchToB() {
 }
 const marker = (): { rev?: number; wid?: string } | null => JSON.parse(localStorage.getItem('gym_sync') || 'null')
 const stashFor = (uid: string) =>
-  Object.values<import('./useStore.ts').StashEntry>(JSON.parse(localStorage.getItem('gym_stash') || '{}')).find((e) => e.uid === uid)
+  Object.values<import('./useStore.ts').StashEntry>(JSON.parse(localStorage.getItem('gym_stash') || '{}')).find(
+    (e) => e.uid === uid,
+  )
 const noneOfA = (S: ProfileState) => ids(S.workouts).filter((id) => String(id).startsWith('a'))
 
 beforeEach(() => {
@@ -130,7 +131,11 @@ describe('a push answered after another account signed in', () => {
     void useStore.getState().pushState()
     await flush()
     const putA = call('PUT')
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(putA).body).state).workouts.map((w: import("../lib/domain-types.ts").Workout) => w.id)).toContain('a-new')
+    expect(
+      requiredTestValue(requiredTestValue(requiredTestValue(putA).body).state).workouts.map(
+        (w: import('../lib/domain-types.ts').Workout) => w.id,
+      ),
+    ).toContain('a-new')
 
     const b = await switchToB()
     await b.settle()
@@ -179,10 +184,9 @@ describe('a push answered after another account signed in', () => {
 
     const st = useStore.getState()
     expect(noneOfA(st.S)).toEqual([])
-    expect(ids(st.S.workouts).sort((a: unknown, b: unknown) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
-      'b-new',
-      'b1',
-    ])
+    expect(
+      ids(st.S.workouts).sort((a: unknown, b: unknown) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual(['b-new', 'b1'])
     const sent = putsSince(from)
     expect(sent.length).toBeGreaterThan(0)
     for (const body of sent) expect(noneOfA(requiredTestValue(requiredTestValue(body).state))).toEqual([])
@@ -387,7 +391,9 @@ describe('one account, nothing switched: sync as before', () => {
     const retry = call('PUT')
     expect(requiredTestValue(requiredTestValue(retry).body).baseRev).toBe(5)
     expect(
-      ids(requiredTestValue(requiredTestValue(requiredTestValue(retry).body).state).workouts).sort((a: unknown, b: unknown) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+      ids(requiredTestValue(requiredTestValue(requiredTestValue(retry).body).state).workouts).sort(
+        (a: unknown, b: unknown) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0),
+      ),
     ).toEqual(['a-new', 'a-other', 'a1'])
     answer(retry, { ok: true, rev: 6 })
     await push

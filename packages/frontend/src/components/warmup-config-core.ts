@@ -1,7 +1,7 @@
 // The warm-up part of an exercise's settings (#156, #525), framework-free: the five choices, what
 // picking one does to the slot, the preview line and the note under it. The rules live in
 // lib/warmup-ramp.ts; this only edits the slot's `warmup`, `warmupRows` and the older `warmupSets`
-// count. Drawn by WarmupConfig.solid.tsx (migration-plan.md, B7; was WarmupConfig.tsx).
+// count. Drawn by WarmupConfig.tsx (migration-plan.md, B7; was WarmupConfig.tsx).
 import { fmtNum } from '../lib/format.ts'
 import type { AppState, EntryTarget, OwnWarmupRow, WarmupMode, WeightUnit } from '../lib/domain-types.ts'
 import { barFloor } from '../lib/history.ts'

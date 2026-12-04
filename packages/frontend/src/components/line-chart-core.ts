@@ -1,5 +1,5 @@
 // The line chart's drawing math (migration-plan.md, D5a). Everything the SVG shows is worked out here
-// from the points and options; LineChart.solid.tsx only lays it out. The pointer and
+// from the points and options; LineChart.tsx only lays it out. The pointer and
 // the tooltip are line-chart-hover.ts.
 //
 // points: [{ t: ms, y: num, d?: iso, m?: 0..1, note?: str }] sorted by t.

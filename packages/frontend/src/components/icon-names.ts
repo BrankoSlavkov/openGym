@@ -1,6 +1,6 @@
-// Every icon name the app draws (components/Icon.solid.tsx, Lucide under the app's names), as a
+// Every icon name the app draws (components/Icon.tsx, Lucide under the app's names), as a
 // plain list: lib/glyphs.ts checks a routine's icon against it without loading the icons.
-// Icon.solid.test.tsx holds it equal to the Solid Icon's names.
+// Icon.test.tsx holds it equal to the Solid Icon's names.
 export const ICON_NAMES: readonly string[] = [
   'abs',
   'arm',

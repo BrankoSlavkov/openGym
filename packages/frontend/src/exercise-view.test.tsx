@@ -6,17 +6,16 @@ import { requiredTestValue } from './test-required.ts'
 // never touches the button sees exactly what it saw before.
 import appCss from 'virtual:opengym-selector-css'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.solid.tsx'
+import { exercisePicker } from './sheets.ts'
+import Library from './views/Library.tsx'
 import { createComponent } from 'solid-js'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
-
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const view = () => useStore.getState().S.exerciseView
@@ -35,11 +34,13 @@ function renderTop() {
 }
 const toggle = (host: HTMLDivElement) => host.querySelector<HTMLButtonElement>('button[aria-label="Cards"]')
 // The button belongs to the search row, next to the field — never in a header (see the next test).
-const besideSearch = (btn: HTMLElement|null) =>
-  requiredTestValue(requiredTestValue(btn).parentElement).classList.contains('search-row') && !!requiredTestValue(requiredTestValue(btn).parentElement).querySelector<HTMLInputElement>('.search input')
+const besideSearch = (btn: HTMLElement | null) =>
+  requiredTestValue(requiredTestValue(btn).parentElement).classList.contains('search-row') &&
+  !!requiredTestValue(requiredTestValue(btn).parentElement).querySelector<HTMLInputElement>('.search input')
 const isCards = (host: ParentNode) => $(host, '.list').classList.contains('ex-grid')
 const pickMuscle = (host: ParentNode) => interact(() => $(host, '.chip[aria-pressed]').click())
-const setView = (v: NonNullable<import('./store/useStore.ts').ProfileState['exerciseView']>) => useStore.setState((s) => ({ S: { ...s.S, exerciseView: v } }))
+const setView = (v: NonNullable<import('./store/useStore.ts').ProfileState['exerciseView']>) =>
+  useStore.setState((s) => ({ S: { ...s.S, exerciseView: v } }))
 
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
@@ -91,7 +92,9 @@ describe('exercise list or cards', () => {
     void interact(() => requiredTestValue(toggle(host)).click())
     expect(view()).toBe('cards')
     expect(isCards(host)).toBe(true)
-    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'By muscle')).click())
+    interact(() =>
+      requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'By muscle')).click(),
+    )
     void pickMuscle(host)
     expect(isCards(host)).toBe(true)
     expect(besideSearch(toggle(host))).toBe(true)
@@ -100,7 +103,7 @@ describe('exercise list or cards', () => {
     expect(isCards(host)).toBe(false)
   })
 
-  // The Muscles page's case is in views/Muscles.solid.test.tsx (the page is Solid).
+  // The Muscles page's case is in views/Muscles.test.tsx (the page is Solid).
 
   // The desktop layout turns every #app list into two columns and forces every sheet list back
   // into one column, both on an id selector — the grid has to win over each of them.

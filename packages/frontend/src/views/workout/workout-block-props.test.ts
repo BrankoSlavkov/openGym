@@ -4,9 +4,9 @@
 // rest runs out and the cards move on to B. A fresh read follows the card.
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createRoot, createSignal, flush } from 'solid-js'
-import { createBlockProps } from './workout-block-props.solid.ts'
-import type { WorkoutState } from './create-workout-state.solid.ts'
-import type { WorkoutActions } from './create-workout-actions.solid.ts'
+import { createBlockProps } from './workout-block-props.ts'
+import type { WorkoutState } from './create-workout-state.ts'
+import type { WorkoutActions } from './create-workout-actions.ts'
 
 function setup() {
   const [cur, setCur] = createSignal(0)

@@ -1,4 +1,4 @@
-// The styles of "Use your subscription" (views/Assistants.solid.tsx and views/assistants/), moved
+// The styles of "Use your subscription" (views/Assistants.tsx and views/assistants/), moved
 // unchanged from Assistants.tsx (was in coach.css).
 import * as stylex from '@stylexjs/stylex'
 

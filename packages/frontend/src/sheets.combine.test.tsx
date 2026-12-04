@@ -1,18 +1,115 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { beginWorkout } from './sheets.tsx'
+import { beginWorkout } from './sheets.ts'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { interact } from './test-mount.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter((e) => e.bp !== 'cardio')
   .slice(0, 3)
   .map((e) => e.id)
 
-function install(routines: ({ id: string; name: string; emoji: string; prog: string; ex: { id: string; sets: number; reps: number; weight: number }[]; excludeFromProgression?: undefined }|{ id: string; name: string; emoji: string; excludeFromProgression: boolean; ex: { id: string; sets: number; reps: number; weight: number }[]; prog?: undefined })[], week = {}) {
+function install(
+  routines: (
+    | {
+        id: string
+        name: string
+        emoji: string
+        prog: string
+        ex: { id: string; sets: number; reps: number; weight: number }[]
+        excludeFromProgression?: undefined
+      }
+    | {
+        id: string
+        name: string
+        emoji: string
+        excludeFromProgression: boolean
+        ex: { id: string; sets: number; reps: number; weight: number }[]
+        prog?: undefined
+      }
+  )[],
+  week = {},
+) {
   const S = clone(DEF)
   S.routines = routines
   S.week = week

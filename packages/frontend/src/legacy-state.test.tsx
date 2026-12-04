@@ -6,7 +6,7 @@ import { requiredTestValue } from './test-required.ts'
  * with no mode, cardio as minutes and speed, `exWeights` as { w, d }. The app overlays that on
  * today's DEF and every reader copes with the old shapes on its own; nothing migrates it in one
  * place. So this file holds a v1.0.0 state built from that release's own writers
- * (sheets.tsx doFinishWorkout, Plan.tsx, RoutineEdit.tsx at the tag; Plan.solid.tsx now) and checks what the user
+ * (sheets.ts doFinishWorkout, Plan.tsx, RoutineEdit.tsx at the tag; Plan.tsx now) and checks what the user
  * would notice: the history is there and readable, the numbers are the same, the plan still
  * starts the right routine, and the next save, a sync and a backup keep all of it.
  */
@@ -97,9 +97,9 @@ const V1_STATE = {
 let useStore: typeof import('./store/useStore.ts').useStore
 let DEF: typeof import('./store/useStore.ts').DEF
 let H: typeof import('./lib/history.ts')
-let Stats: typeof import('./views/Stats.solid.tsx').default
-let Plan: typeof import('./views/Plan.solid.tsx').default
-let History: typeof import('./views/History.solid.tsx').default
+let Stats: typeof import('./views/Stats.tsx').default
+let Plan: typeof import('./views/Plan.tsx').default
+let History: typeof import('./views/History.tsx').default
 const mounted: TestRoot[] = []
 // The store reads the saved copy when it is first imported, as on an app start: once, for all.
 beforeAll(async () => {
@@ -107,9 +107,9 @@ beforeAll(async () => {
   localStorage.setItem('gym_state_v1', JSON.stringify(V1_STATE))
   ;({ useStore, DEF } = await import('./store/useStore.ts'))
   H = await import('./lib/history.ts')
-  History = (await import('./views/History.solid.tsx')).default
-  Stats = (await import('./views/Stats.solid.tsx')).default
-  Plan = (await import('./views/Plan.solid.tsx')).default
+  History = (await import('./views/History.tsx')).default
+  Stats = (await import('./views/Stats.tsx')).default
+  Plan = (await import('./views/Plan.tsx')).default
 }, 120000)
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -130,7 +130,8 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
     expect(S.bodyweight.map((b: { w: number }) => b.w)).toEqual([81.2, 80.4, 79.9])
     expect(S.restSec).toBe(120)
     // Settings v1.0.0 did not have come from today's defaults rather than being missing.
-    for (const k of (['customEx', 'measurements', 'favEx', 'gymCards'] as const)) expect(S[k]).toEqual((DEF as Partial<import('./store/useStore.ts').ProfileState>)[k])
+    for (const k of ['customEx', 'measurements', 'favEx', 'gymCards'] as const)
+      expect(S[k]).toEqual((DEF as Partial<import('./store/useStore.ts').ProfileState>)[k])
   })
 
   it('counts the same: volume, sets done, best weight and the last sets of each lift', () => {

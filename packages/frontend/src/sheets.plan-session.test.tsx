@@ -5,39 +5,128 @@ import { requiredTestValue } from './test-required.ts'
 // editor saves it → beginWorkout again. Nothing here calls the prescription directly: the rows are
 // what the workout screen would render.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
-import { beginWorkout, finishWorkout } from './sheets.tsx'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
+import { beginWorkout, finishWorkout } from './sheets.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { isWarmupRow, type RowLike } from './lib/workout-model.ts'
 import { interact } from './test-mount.ts'
 
 const BENCH = '0025'
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const upd = (fn: (state: ProfileState) => void) => interact(() => useStore.getState().update(fn))
-const rowsOf = (rid: string|undefined) =>
-  requiredTestValue(S()
-    .active).entries.filter((e) => e.rid === rid && e.id === BENCH)
-    .map((e) => requiredTestValue(e.sets).filter((s) => !isWarmupRow(s)).map((s) => `${s.w}x${s.r}`))[0]
+const rowsOf = (rid: string | undefined) =>
+  requiredTestValue(S().active)
+    .entries.filter((e) => e.rid === rid && e.id === BENCH)
+    .map((e) =>
+      requiredTestValue(e.sets)
+        .filter((s) => !isWarmupRow(s))
+        .map((s) => `${s.w}x${s.r}`),
+    )[0]
 
-function install(routines: { id: string; name: string; emoji: string; ex: { id: string; sets: number; reps: number; weight: number; mode: string }[] }[], extra = {}) {
+function install(
+  routines: {
+    id: string
+    name: string
+    emoji: string
+    ex: { id: string; sets: number; reps: number; weight: number; mode: string }[]
+  }[],
+  extra = {},
+) {
   const st = clone(DEF)
   Object.assign(st, { routines, week: { 1: ['A'] }, active: null, workouts: [], weighIn: false }, extra)
   useStore.setState({ S: st, user: null })
 }
 
-function startOn(day: string, rids: string|readonly string[]|null|undefined) {
+function startOn(day: string, rids: string | readonly string[] | null | undefined) {
   vi.setSystemTime(new Date(day + 'T17:00:00'))
   interact(() => beginWorkout(rids, null))
 }
 
 // Tick every row, optionally typing a rep count first (what the stepper would write), and finish.
-function trainActive(day: string, typedReps?: number|null|undefined) {
+function trainActive(day: string, typedReps?: number | null | undefined) {
   vi.setSystemTime(new Date(day + 'T18:00:00'))
   upd((s) =>
     requiredTestValue(s.active).entries.forEach((e) =>
-      requiredTestValue(e.sets).forEach((x: RowLike|null|undefined) => {
+      requiredTestValue(e.sets).forEach((x: RowLike | null | undefined) => {
         if (!isWarmupRow(x) && typedReps != null) requiredTestValue(x).r = typedReps
         requiredTestValue(x).done = true
       }),
@@ -47,9 +136,8 @@ function trainActive(day: string, typedReps?: number|null|undefined) {
   useUI.setState({ sheets: [] })
 }
 
-
 // The workout sheets open from the lazy Solid chunk (B5).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   localStorage.clear()

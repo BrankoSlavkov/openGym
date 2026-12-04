@@ -1,4 +1,4 @@
-// The routine list's long-press drag without a framework, installed by create-routine-reorder.solid.ts
+// The routine list's long-press drag without a framework, installed by create-routine-reorder.ts
 // while the list has rows. A long press (a mouse on the grip: at once) lifts the row's superset unit,
 // which follows the finger over a drop line while the list scrolls near its edges; letting go inside
 // the list commits one move (`st.onDrop`). A changed routine, a second pointer, Escape, a blur or a

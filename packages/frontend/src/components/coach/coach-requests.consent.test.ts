@@ -24,14 +24,14 @@ vi.mock('../../store/useStore.ts', () => ({
   useStore: { getState: () => ({ S: { coach: {} } }), subscribe: () => () => {} },
 }))
 vi.mock('../../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
-vi.mock('../CoachConsentSheet.solid.tsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
+vi.mock('../CoachConsentSheet.tsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
 vi.mock('../../lib/coach-demo.ts', () => ({
   demoDisclosure: vi.fn(() => ({ provider: 'demo' })),
   demoReview: vi.fn(async () => ({ job: { id: 'demo-1' } })),
 }))
 
 const { api } = await import('../../lib/api.ts')
-const { askAiConsent } = await import('../CoachConsentSheet.solid.tsx')
+const { askAiConsent } = await import('../CoachConsentSheet.tsx')
 const demo = await import('../../lib/coach-demo.ts')
 const { requestReview, requestPlan, refinePlan, requestDebrief } = await import('./coach-requests.ts')
 const { isDeclined } = await import('../../lib/coach-errors.ts')

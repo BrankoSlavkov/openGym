@@ -1,5 +1,5 @@
-// The sign-in question's words (migration-plan.md, B1: plain, so sheets.tsx exports them without
-// loading the Solid sheets; askAddDeviceData in AddDeviceData.solid.ts asks it).
+// The sign-in question's words (migration-plan.md, B1: plain, so sheets.ts exports them without
+// loading the Solid sheets; askAddDeviceData in AddDeviceData.ts asks it).
 
 // "1 workouts and 1 weigh-ins" read wrong: a count of one takes the singular, per noun. Four
 // whole sentences rather than two spliced counts, so every language keeps its own word order.

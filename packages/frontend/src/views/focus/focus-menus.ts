@@ -1,5 +1,5 @@
 // The two menus of the Focus card, as data for either menu sheet (FocusView.tsx and
-// FocusView.solid.tsx). Like focus-actions.ts they act on the snapshot they were opened with. The
+// FocusView.tsx). Like focus-actions.ts they act on the snapshot they were opened with. The
 // sheets a row opens are handed in, each side's own.
 import type { MenuSectionOf } from '../../components/sheets/menu-model.ts'
 import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'

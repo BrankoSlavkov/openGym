@@ -1,7 +1,7 @@
 // The app's routes on @solidjs/router (migration-plan.md, S4).
 //
 // One flat list, hash history (#/home, as before). The table carries paths and what to show, not
-// components: the shell (App.solid.tsx) matches a pathname itself and draws the page, because it
+// components: the shell (App.tsx) matches a pathname itself and draws the page, because it
 // draws two pages at once while an edge swipe back is under way (the current one and the one
 // underneath, each at its own location). So every route's component is empty and its `info` says
 // which screen it is, who may see it, and where an old address forwards to.

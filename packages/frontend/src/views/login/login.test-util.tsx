@@ -1,4 +1,4 @@
-// Mounting for the sign-in screen's Solid tests (views/Login.*.solid.test.tsx, migration-plan.md, A5):
+// Mounting for the sign-in screen's Solid tests (views/Login.*.test.tsx, migration-plan.md, A5):
 // pages and sheets into hosts of their own, unmounted together after each test, and the buttons by text.
 import type { SheetEntry } from '../../store/useUI.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../../test-mount.ts'

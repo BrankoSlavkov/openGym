@@ -4,18 +4,18 @@ import { requiredTestValue } from './test-required.ts'
 // and the exercise picker show how many exercises are left once a search or a filter narrows
 // the list, and say it in words to a screen reader.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.solid.tsx'
+import { exercisePicker } from './sheets.ts'
+import Library from './views/Library.tsx'
 import { createComponent } from 'solid-js'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { EXDB, searchExercises } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 function mount(node: import('./test-mount.ts').Renderable) {
@@ -31,13 +31,18 @@ const renderTopSheet = () => {
   return mount(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 function type(el: HTMLElement, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(el, value)
+  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(
+    el,
+    value,
+  )
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
-const chip = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
+const chip = (host: HTMLElement, text: string) =>
+  [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
 // Every body part again: the picker's "All" chip, or in the Library (one filter row since 1.4.5,
 // P7) a second tap on the chosen body part.
-const allParts = (host: HTMLElement) => chip(host, 'All') || host.querySelector<HTMLElement>('.lib-filters .chip.on[aria-pressed="true"]')
+const allParts = (host: HTMLElement) =>
+  chip(host, 'All') || host.querySelector<HTMLElement>('.lib-filters .chip.on[aria-pressed="true"]')
 const count = (host: HTMLElement) => host.querySelector<HTMLElement>('.search .search-count')
 
 beforeEach(() => {
@@ -53,7 +58,7 @@ afterEach(() => {
 })
 
 // The screens run the same search over the same catalogue, so the expected numbers come from it.
-const matches = (q: string|null|undefined) => searchExercises([...EXDB], q).length
+const matches = (q: string | null | undefined) => searchExercises([...EXDB], q).length
 
 describe('exercise search result count', () => {
   for (const [where, open] of [
@@ -137,7 +142,9 @@ describe('exercise search result count', () => {
       expect(Number(requiredTestValue(count(host)).textContent)).toBe(neck)
       const one = EXDB.find((e) => searchExercises([...EXDB], e.n).length === 1)
       void interact(() => requiredTestValue(allParts(host)).click())
-      interact(() => type(requiredTestValue(host.querySelector<HTMLInputElement>('.search input')), requiredTestValue(one).n))
+      interact(() =>
+        type(requiredTestValue(host.querySelector<HTMLInputElement>('.search input')), requiredTestValue(one).n),
+      )
       expect(requiredTestValue(count(host)).textContent).toBe('1')
       expect(requiredTestValue(count(host)).getAttribute('aria-label')).toBe('1 exercise')
     })

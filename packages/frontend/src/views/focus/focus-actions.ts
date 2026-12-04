@@ -1,4 +1,4 @@
-// What a tap in Focus does (FocusView.solid.tsx). Every function works on the
+// What a tap in Focus does (FocusView.tsx). Every function works on the
 // snapshot it was made from: the exercise, set, pointer epoch and callbacks on screen at the tap. A
 // hold reports its end a minute later, and a menu or the effort picker is answered after the card
 // may have moved on (a hold that starts itself); both must still write the set they were opened for.

@@ -1,5 +1,5 @@
-// What the Coach's data-sharing question lists (CoachConsentSheet.solid.tsx asks it, and
-// AiConsentSection.solid.tsx takes it back). The lines say what the payload actually carries
+// What the Coach's data-sharing question lists (CoachConsentSheet.tsx asks it, and
+// AiConsentSection.tsx takes it back). The lines say what the payload actually carries
 // (api/coach/core/payload.ts build): one per DATA_CATEGORIES entry, plus what you type, which rides
 // along as the review note or the refine text. Short on purpose; the intake's consent screen has
 // the long version.

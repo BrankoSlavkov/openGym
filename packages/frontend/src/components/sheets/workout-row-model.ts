@@ -1,4 +1,4 @@
-// What a workout row in a list says, for the React (WorkoutRow.tsx) and Solid (WorkoutRow.solid.tsx)
+// What a workout row in a list says, for the React (WorkoutRow.tsx) and Solid (WorkoutRow.tsx)
 // rows alike (migration-plan.md, B1).
 import { fmtDate, fmtVol, durPart } from '../../lib/format.ts'
 import { sessionVolume, setsDone } from '../../lib/history.ts'

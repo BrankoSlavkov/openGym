@@ -14,10 +14,10 @@ import { lastEntryFor } from '../lib/history.ts'
 import { EXDB } from '../lib/exercises.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
-import { loadSolidSheets } from '../sheets.tsx'
+import { loadSheets } from '../sheets.ts'
 
 // The Solid sheets load on first use; loaded ahead, they open in the same tick.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -63,13 +63,17 @@ function mount(S: import('../store/useStore.ts').ProfileState) {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = mountRoot(container)
-  void interact(() =>
-    requiredTestValue(root).render(
-      workoutView(),
-    ),
-  )
+  void interact(() => requiredTestValue(root).render(workoutView()))
 }
-function renderWorkout(entries: { id: string; rid: string; target: { sets: number; reps: number; weight: number }; sets: { w: number; r: number; done: boolean }[] }[], { workouts = [] }: { workouts?: import('../lib/domain-types.ts').Workout[] } = {}) {
+function renderWorkout(
+  entries: {
+    id: string
+    rid: string
+    target: { sets: number; reps: number; weight: number }
+    sets: { w: number; r: number; done: boolean }[]
+  }[],
+  { workouts = [] }: { workouts?: import('../lib/domain-types.ts').Workout[] } = {},
+) {
   const S = clone(DEF)
   S.routines = clone(routines)
   S.workouts = clone(workouts)
@@ -133,7 +137,7 @@ const tapHeaderItem = () => {
   expect(item).toBeTruthy()
   void interact(() => requiredTestValue(item).click())
 }
-const isOn = (item: HTMLElement|undefined) => !!requiredTestValue(item).querySelector<HTMLElement>('.menu-on.is-on')
+const isOn = (item: HTMLElement | undefined) => !!requiredTestValue(item).querySelector<HTMLElement>('.menu-on.is-on')
 const markers = () => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.noprog')]
 const active = () => useStore.getState().S.active
 
@@ -172,7 +176,9 @@ describe('don’t count the whole workout for progression', () => {
     expect(markers()).toHaveLength(2)
     expect(markers().every((m) => m.textContent.includes('Not counted for progression'))).toBe(true)
     // The routine is not touched.
-    expect(requiredTestValue(useStore.getState().S.routines.find((r) => r.id === 'main')).excludeFromProgression).toBeUndefined()
+    expect(
+      requiredTestValue(useStore.getState().S.routines.find((r) => r.id === 'main')).excludeFromProgression,
+    ).toBeUndefined()
 
     const again = headerItem()
     expect(isOn(again)).toBe(true)
@@ -207,7 +213,9 @@ describe('don’t count the whole workout for progression', () => {
   it('an exercise added afterwards joins it', () => {
     renderWorkout([entry(BENCH, 'main', 100)])
     tapHeaderItem()
-    const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
+    const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent.trim() === 'Add exercise',
+    )
     void interact(() => requiredTestValue(add).click())
     pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === SQUAT)), { quick: true })
     expect(requiredTestValue(active()).entries.map((e) => [e.id, e.noProg])).toEqual([
@@ -219,7 +227,9 @@ describe('don’t count the whole workout for progression', () => {
   // #592: the finish summary offers it to the routine, so the add marks it; the planned one is not.
   it('an exercise added to a routine session is marked as added there', () => {
     renderWorkout([entry(BENCH, 'main', 100)])
-    const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
+    const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent.trim() === 'Add exercise',
+    )
     void interact(() => requiredTestValue(add).click())
     pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === SQUAT)), { quick: true })
     expect(requiredTestValue(active()).entries.map((e) => [e.id, e.rid, e.addedInSession])).toEqual([
@@ -235,7 +245,9 @@ describe('don’t count the whole workout for progression', () => {
       (it) => it.querySelector<HTMLElement>('.tt')?.textContent === 'Add routine',
     )
     void interact(() => requiredTestValue(addRoutine).click())
-    const legs = [...renderTopSheet().querySelectorAll<HTMLElement>('.item')].find((it) => it.textContent.includes('Legs'))
+    const legs = [...renderTopSheet().querySelectorAll<HTMLElement>('.item')].find((it) =>
+      it.textContent.includes('Legs'),
+    )
     expect(legs).toBeTruthy()
     void interact(() => requiredTestValue(legs).click())
     const squat = requiredTestValue(active()).entries.find((e) => e.id === SQUAT)
@@ -246,7 +258,9 @@ describe('don’t count the whole workout for progression', () => {
   it('without it, an exercise kept out on its own is not passed on to one added after it', () => {
     renderWorkout([entry(BENCH, 'main', 100, { noProg: true })])
     expect(isOn(headerItem())).toBe(false)
-    const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
+    const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent.trim() === 'Add exercise',
+    )
     void interact(() => requiredTestValue(add).click())
     pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === SQUAT)), { quick: true })
     expect(requiredTestValue(requiredTestValue(active()).entries.find((e) => e.id === SQUAT)).noProg).toBeUndefined()
@@ -284,7 +298,8 @@ describe('the whole-workout switch in the saved-workout editor', () => {
     name: 'Main',
     entries: [done(BENCH, 90)],
   }
-  const saveButton = () => requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Save changes"]')
+  const saveButton = () =>
+    requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Save changes"]')
   const saved = () => useStore.getState().S.workouts.find((w) => w.id === 'saved')
 
   it('a workout kept out as a whole opens with the switch on; switched off and saved, it counts again', () => {

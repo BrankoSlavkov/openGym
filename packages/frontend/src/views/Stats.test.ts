@@ -5,13 +5,13 @@ import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../l
 
 // Stats is split into ./stats/ (one card per file); the contract reads the view and its parts as one.
 const source = [
-  readFileSync(new URL('./Stats.solid.tsx', import.meta.url), 'utf8'),
+  readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8'),
   ...readdirSync(new URL('./stats/', import.meta.url))
     .filter((f) => !/\.test\./.test(f))
     .sort()
     .map((f) => readFileSync(new URL('./stats/' + f, import.meta.url), 'utf8')),
 ].join('\n')
-const selectSource = readFileSync(new URL('../components/ui/select.solid.tsx', import.meta.url), 'utf8')
+const selectSource = readFileSync(new URL('../components/ui/select.tsx', import.meta.url), 'utf8')
 const cssSource = appCss
 
 describe('Stats mixed-entry metric contract', () => {

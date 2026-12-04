@@ -6,17 +6,17 @@ import { requiredTestValue } from './test-required.ts'
 // and in German "forearm" stayed English, because only the display names have translations.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exercisePicker, exConfigSheet } from './sheets.tsx'
+import { exercisePicker, exConfigSheet } from './sheets.ts'
 import { createComponent } from 'solid-js'
-import MuscleExplorer from './components/MuscleExplorer.solid.tsx'
+import MuscleExplorer from './components/MuscleExplorer.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 
@@ -38,11 +38,14 @@ function render(node: import('./test-mount.ts').Renderable) {
   interact(() => root.render(node))
   return host
 }
-function type(el: HTMLInputElement|null, value: string) {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
-  ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
+function type(el: HTMLInputElement | null, value: string) {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
+  requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
-const rowFor = (host: HTMLDivElement, name: string) => [...host.querySelectorAll<HTMLElement>('.item')].find((e) => e.textContent.includes(name))
+const rowFor = (host: HTMLDivElement, name: string) =>
+  [...host.querySelectorAll<HTMLElement>('.item')].find((e) => e.textContent.includes(name))
 const custom = (over: Partial<CustomExercise> = {}): CustomExercise => ({
   id: 'cqa1',
   n: 'QA Custom Thrust',
@@ -82,7 +85,10 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
     interact(() => type(host.querySelector<HTMLInputElement>('input.input'), 'QA Custom'))
-    expect(requiredTestValue(requiredTestValue(rowFor(host, 'QA Custom Thrust')).querySelector<HTMLElement>('.ss')).textContent).toBe('Glutes · barbell')
+    expect(
+      requiredTestValue(requiredTestValue(rowFor(host, 'QA Custom Thrust')).querySelector<HTMLElement>('.ss'))
+        .textContent,
+    ).toBe('Glutes · barbell')
   })
 
   it('config sheet tags read like the detail sheet, for a custom exercise and for power clean', () => {
@@ -103,9 +109,14 @@ describe('muscle names in the rows and tags (QA C9)', () => {
   it('Muscles explorer row names the target the same way', () => {
     seed(custom())
     const host = render(() => createComponent(MuscleExplorer, { onDetail: vi.fn(), onPlan: vi.fn() }))
-    const chip = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].find((e) => e.textContent.startsWith('Glutes'))
+    const chip = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].find((e) =>
+      e.textContent.startsWith('Glutes'),
+    )
     void interact(() => requiredTestValue(chip).click())
     interact(() => type(host.querySelector<HTMLInputElement>('.search input'), 'QA Custom'))
-    expect(requiredTestValue(requiredTestValue(rowFor(host, 'QA Custom Thrust')).querySelector<HTMLElement>('.ss')).textContent).toBe('Primary target · Glutes · barbell')
+    expect(
+      requiredTestValue(requiredTestValue(rowFor(host, 'QA Custom Thrust')).querySelector<HTMLElement>('.ss'))
+        .textContent,
+    ).toBe('Primary target · Glutes · barbell')
   })
 })

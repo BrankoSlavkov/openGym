@@ -23,8 +23,8 @@ import {
   transitionRestFor,
   restKindAfter,
 } from '../../lib/supersetFlow.ts'
-import { workoutCompleteSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { workoutCompleteSheet } from '../../components/sheets/sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
 import type { Box } from './box.ts'
 import { sessionHistory } from '../../lib/backfill.ts'
 import { isWarmupRow, toggleSide } from '../../lib/workout-model.ts'
@@ -38,7 +38,7 @@ import { timedAt } from './timed-at.ts'
 import type { Update, ProfileState } from './store-types.ts'
 import { SWITCH_SIDES_SEC } from './constants.ts'
 
-// Ticking a set in the running workout (ActiveWorkout.solid.tsx): the record cheer, the rest it earns,
+// Ticking a set in the running workout (ActiveWorkout.tsx): the record cheer, the rest it earns,
 // the move on to the next exercise, and the check for a mistyped number first.
 export function setToggles({
   A,

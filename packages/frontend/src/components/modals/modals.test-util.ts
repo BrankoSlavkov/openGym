@@ -1,6 +1,6 @@
-// Shared set-up for the sheet host's tests (components/Modals.*.solid.test.tsx): the real useUI
+// Shared set-up for the sheet host's tests (components/Modals.*.test.tsx): the real useUI
 // store, history spied on, a window with no keyboard up, and the host drawn into the page.
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { vi } from 'vite-plus/test'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
@@ -10,7 +10,7 @@ interface SheetOpts {
   locked?: boolean
   kind?: SheetEntry['kind']
   /** The content; the default is an empty div. */
-  view?: (close: () => void) => SolidElement
+  view?: (close: () => void) => JSXElement
 }
 
 /** A sheet entry as useUI.openSheet makes it. */

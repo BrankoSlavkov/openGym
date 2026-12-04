@@ -2,7 +2,7 @@
 // for the server's Coach that answers at the request layer. No provider is ever called. A test file
 // mocks lib/api-client.ts and hands its `apiClient` to `serveCoach`.
 import { expect, vi } from 'vite-plus/test'
-import CoachChat from '../CoachChat.solid.tsx'
+import CoachChat from '../CoachChat.tsx'
 import { CONSENT_VERSION } from '../../lib/coach.ts' // the consent a fixture grants is the current one, whatever its number
 import { _resetAiConsent } from '../../lib/coach-consent.ts'
 import { settleAwaited } from '../../lib/coach-awaited.ts'

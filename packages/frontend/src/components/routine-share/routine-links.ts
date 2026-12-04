@@ -1,12 +1,12 @@
 // Opening a routine link (migration-plan.md, C7a; was in RoutineShare.tsx): a friend's routine
 // (#/r/<payload>, https://opengym.ch/r#...) opens a preview with "Add to my routines"
-// (RoutinePreviewSheet.solid.tsx, in the lazy sheet chunk). Reading the links and the address is
+// (RoutinePreviewSheet.tsx, in the lazy sheet chunk). Reading the links and the address is
 // lib/routine-links.ts; the shell listens through primitives/create-routine-links.ts (A6).
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { decodePayload, readRoutineBundle } from '../../lib/routine-link.ts'
 export { incomingLink, type Incoming } from '../../lib/routine-links.ts'
-import { routinePreviewSheet } from '../sheets/solid-sheets-lazy.ts'
+import { routinePreviewSheet } from '../sheets/sheets-lazy.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
 

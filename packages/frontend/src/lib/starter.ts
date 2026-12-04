@@ -1,5 +1,5 @@
 // The starter-plan catalog. Training data only: the chooser's plan names and descriptions are
-// in sheets.tsx (PLAN_COPY).
+// in sheets.ts (PLAN_COPY).
 //
 // A routine is [key, name, emoji, [[exerciseId, sets, reps], …]]. A timed exercise (a plank, a
 // hang) is [exerciseId, sets, seconds, 'time'] (#964): three 40 s holds, not three reps. The key is what a plan's
@@ -69,7 +69,12 @@ const NEEDS_BALL = /exercise ball|stability ball|swiss ball|bosu/i
 // same target muscle, then the movement by name, then helper muscles. When `ex` is a loaded
 // lift, one that is loaded too beats a body-weight drill — a push-up is not a bench press.
 // `taken` keeps a routine from ending up with the same exercise twice. null when nothing fits.
-const substituteFor = (ex: Exercise, equipment: readonly string[], taken: ReadonlySet<string>, machines?: readonly string[] | null) => {
+const substituteFor = (
+  ex: Exercise,
+  equipment: readonly string[],
+  taken: ReadonlySet<string>,
+  machines?: readonly string[] | null,
+) => {
   const hasBall = equipment.includes('stability ball') || equipment.includes('bosu ball')
   const exWords = words(ex),
     exSm = new Set([ex.mg, ...(ex.sm || [])])
@@ -99,7 +104,11 @@ const substituteFor = (ex: Exercise, equipment: readonly string[], taken: Readon
 // Re-cuts a routine list for an equipment list: what you can already do stays, what you can't
 // is swapped for its closest match, and what has no match is dropped (with its routine, when
 // that leaves it empty). Sets and reps (or seconds) carry over unchanged.
-export const fitRoutines = (routines: readonly StarterRoutine[], equipment: readonly string[], machines?: readonly string[] | null) => {
+export const fitRoutines = (
+  routines: readonly StarterRoutine[],
+  equipment: readonly string[],
+  machines?: readonly string[] | null,
+) => {
   let swapped = 0,
     dropped = 0
   const fitted = routines
@@ -132,7 +141,11 @@ export const fitRoutines = (routines: readonly StarterRoutine[], equipment: read
 // treats null as "change nothing" can never half-apply a plan. With an equipment list the
 // plan is fitted to it first, and `fit` reports how many exercises that swapped or dropped.
 // `machines`, the profile's machine kinds (lib/machine-kinds.js), narrows the machines it may use.
-export const buildStarterPlan = (id: unknown, equipment?: readonly string[] | null, machines?: readonly string[] | null) => {
+export const buildStarterPlan = (
+  id: unknown,
+  equipment?: readonly string[] | null,
+  machines?: readonly string[] | null,
+) => {
   const plan = typeof id === 'string' && Object.hasOwn(PLANS, id) ? PLANS[id] : undefined
   if (!plan) return null
   const fit = equipment ? fitRoutines(plan.routines, equipment, machines) : null
@@ -155,7 +168,10 @@ export const buildStarterPlan = (id: unknown, equipment?: readonly string[] | nu
 // descriptions are in views/programmes/programme-text.ts. A
 // target is keyed by exercise id (lib/programmes.js), a %1RM only on the barbell lifts.
 const BARBELL = ['0043', '0025', '0027', '0085', '0047']
-const pcts = (pct: number, rpe: number): ProgrammeWeek => ({ rpe, t: Object.fromEntries(BARBELL.map((id) => [id, { pct }])) })
+const pcts = (pct: number, rpe: number): ProgrammeWeek => ({
+  rpe,
+  t: Object.fromEntries(BARBELL.map((id) => [id, { pct }])),
+})
 const PROGRAMMES: Record<string, { plan: string; weeks: ProgrammeWeek[] }> = {
   // Four weeks on the 5×5 routines: heavier each week, then a light one to come back fresh.
   'strength-4': {
@@ -176,13 +192,21 @@ const PROGRAMMES: Record<string, { plan: string; weeks: ProgrammeWeek[] }> = {
 
 /** [{ id, weeks, days }] for the chooser. */
 export const starterProgrammeOptions = () =>
-  Object.entries(PROGRAMMES).map(([id, p]) => ({ id, weeks: p.weeks.length, days: PLANS[p.plan]?.schedule.length ?? 0 }))
+  Object.entries(PROGRAMMES).map(([id, p]) => ({
+    id,
+    weeks: p.weeks.length,
+    days: PLANS[p.plan]?.schedule.length ?? 0,
+  }))
 
 /**
  * Fresh routines and the programme over them (not saved, not started), or null for an unknown id.
  * `name` is what the chooser showed, in the language on screen.
  */
-export const buildStarterProgramme = (id: string, name: string, now = Date.now()): { routines: Routine[]; programme: Programme } | null => {
+export const buildStarterProgramme = (
+  id: string,
+  name: string,
+  now = Date.now(),
+): { routines: Routine[]; programme: Programme } | null => {
   const def = PROGRAMMES[id]
   if (!def) return null
   const plan = buildStarterPlan(def.plan)

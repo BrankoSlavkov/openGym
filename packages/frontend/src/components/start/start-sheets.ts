@@ -4,7 +4,7 @@
 import { useStore } from '../../store/useStore.ts'
 import { todayISO } from '../../lib/format.ts'
 import { leftoversBefore } from '../../lib/leftovers.ts'
-import { askLeftovers, previewSheet, startPickerSheet } from '../sheets/solid-sheets-lazy.ts'
+import { askLeftovers, previewSheet, startPickerSheet } from '../sheets/sheets-lazy.ts'
 import { startFlow } from './start-flow.ts'
 
 export { previewSheet, startPickerSheet }

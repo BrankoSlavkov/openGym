@@ -1,5 +1,5 @@
 // Settings → API tokens (docs/API_TOKENS.md): the pure helpers the token pages render with, apart
-// from the server calls (src/data/connections.solid.ts; migration-plan.md, C5 and D4). The categories mirror api/tokens.js TOKEN_CATEGORIES.
+// from the server calls (src/data/connections.ts; migration-plan.md, C5 and D4). The categories mirror api/tokens.js TOKEN_CATEGORIES.
 import type { GetConfig200, TokenScopes } from '../generated/models/index.ts'
 import { appBase } from './api.ts'
 import { fmtDate } from './format.ts'

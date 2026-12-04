@@ -1,5 +1,5 @@
 // The in-workout settings sheet's reads and writes (v1.3.11), for the React
-// (WorkoutSettingsSheet.solid.tsx) sheets
+// (WorkoutSettingsSheet.tsx) sheets
 // (migration-plan.md, E1). Every write is the same S.* field as Settings → Workout and Settings →
 // Timer alerts, so a change here sticks for the next session too. The one exception is Layout: the
 // running session may carry its own layout from the ⋯ menu (S.active.workoutView), and choosing one
@@ -8,7 +8,7 @@ import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { workoutControls } from '../../lib/workout-controls.ts'
 import { unlock } from '../../lib/sound.ts'
 import { REST_MAX } from '../../lib/duration.ts'
-import { durationSheet } from '../DurationWheel.solid.tsx'
+import { durationSheet } from '../DurationWheel.tsx'
 
 type Layout = 'cards' | 'list' | 'compact'
 type Gif = 'full' | 'mini' | 'off'

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { freshDom } from './workout/fresh-dom.test-util.ts'
 import { refreshMockStores } from './workout/mock-store.test-util.ts'
-import { effortPickerSheet } from '../sheets.tsx'
+import { effortPickerSheet } from '../sheets.ts'
 import { menuItemsOf } from '../lib/menu-items.ts'
 import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
@@ -27,42 +27,43 @@ const mocks = vi.hoisted(() => {
     startRest: vi.fn(),
     startWork: vi.fn(),
     toast: vi.fn(),
-    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.solid.tsx').menuSheet>(),
+    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.tsx').menuSheet>(),
     stopRest: null as null | import('vite-plus/test').Mock<() => void>,
     stopWork: null as null | import('vite-plus/test').Mock<() => void>,
     afterScrollRestore: vi.fn<typeof import('../components/modals/scroll-restore.ts').afterScrollRestore>((fn) => {
       fn()
       return () => {}
     }),
-    scrollRestorePending: vi.fn<typeof import('../components/modals/scroll-restore.ts').scrollRestorePending>(() => false),
+    scrollRestorePending: vi.fn<typeof import('../components/modals/scroll-restore.ts').scrollRestorePending>(
+      () => false,
+    ),
 
-storeSnapshot: () => ({
-    S: state.S,
-    user: null,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-uiSnapshot: () => ({
-    timer: state.timer,
-    work: state.work,
-    startRest: state.startRest,
-    stopRest: state.stopRest,
-    stopWork: state.stopWork,
-    shiftRestOwner: vi.fn(),
-    startWork: state.startWork,
-    toast: state.toast,
-  }),
-}
+    storeSnapshot: () => ({
+      S: state.S,
+      user: null,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+    uiSnapshot: () => ({
+      timer: state.timer,
+      work: state.work,
+      startRest: state.startRest,
+      stopRest: state.stopRest,
+      stopWork: state.stopWork,
+      shiftRestOwner: vi.fn(),
+      startWork: state.startWork,
+      toast: state.toast,
+    }),
+  }
   state.stopRest = vi.fn(() => {
     state.timer = null
   })
   state.stopWork = vi.fn(() => {
     state.work = null
   })
-
 
   return state
 })
@@ -81,7 +82,7 @@ vi.mock('../store/useUI.ts', async () => {
     }),
   }
 })
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../sheets.ts', () => ({
   startFlow: vi.fn(),
   exercisePicker: vi.fn(),
   exConfigSheet: vi.fn(),
@@ -102,12 +103,24 @@ vi.mock('../sheets.tsx', () => ({
   addRoutineToSessionSheet: vi.fn(),
 }))
 // The Solid screen opens its sheets from their own modules: the same stand-ins as above.
-vi.mock('../components/sheets/solid-sheets-lazy.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('lazy'))
-vi.mock('../components/sheets/MenuSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('menu'))
-vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('confirm'))
-vi.mock('../components/sheets/finish/finish-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'))
-vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'))
-vi.mock('../components/start/start-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'))
+vi.mock('../components/sheets/sheets-lazy.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('lazy'),
+)
+vi.mock('../components/sheets/MenuSheet.tsx', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('menu'),
+)
+vi.mock('../components/sheets/ConfirmSheet.tsx', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('confirm'),
+)
+vi.mock('../components/sheets/finish/finish-flow.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'),
+)
+vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'),
+)
+vi.mock('../components/start/start-flow.ts', async () =>
+  (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'),
+)
 vi.mock('../components/modals/scroll-restore.ts', () => ({
   afterScrollRestore: mocks.afterScrollRestore,
   scrollRestorePending: mocks.scrollRestorePending,
@@ -119,10 +132,10 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null, root: TestRoot | null, container: Container|null
+let dom: (Window & typeof globalThis) | null, root: TestRoot | null, container: Container | null
 
 // The ids are real library ones so the card has names to show.
-const lifted = (id: string, sg?: string|undefined) => ({
+const lifted = (id: string, sg?: string | undefined) => ({
   id,
   sg,
   target: { mode: 'reps' as const, sets: 3, reps: 8, weight: 60, restSec: 60 },
@@ -140,7 +153,12 @@ function installDom() {
   root = mountRoot(requiredTestValue(container))
 }
 
-async function mount(entries: ActiveEntry[], cur = 0, active: Partial<ActiveSession> = {}, prep: (() => void) | null = null) {
+async function mount(
+  entries: ActiveEntry[],
+  cur = 0,
+  active: Partial<ActiveSession> = {},
+  prep: (() => void) | null = null,
+) {
   mocks.S = {
     unit: 'kg',
     restSec: 90,
@@ -159,10 +177,10 @@ async function mount(entries: ActiveEntry[], cur = 0, active: Partial<ActiveSess
   })
 }
 
-async function press(button: HTMLElement|null) {
+async function press(button: HTMLElement | null) {
   expect(button).toBeTruthy()
   await interactAsync(async () => {
-    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
+    requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom).Event)('click', { bubbles: true }))
   })
 }
 
@@ -253,7 +271,9 @@ describe('the superset card after a rating', () => {
       })
       await rerender()
       expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0].done).toBe(true)
-      expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0][kind]).toBe(rating)
+      expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).active).entries[0].sets)[0][kind]).toBe(
+        rating,
+      )
       expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
       expect(queued).toHaveLength(1)
       expect(seen).toHaveLength(0)
@@ -448,7 +468,11 @@ describe('the superset card after a rating', () => {
     expect(scroll).toHaveBeenCalledTimes(1)
     expect(scroll.mock.contexts[0]).toBe(partnerFirstRow())
     // The element it measured with is gone again.
-    expect([...document.body.children].some((el) => el instanceof HTMLElement && el.style.height === 'calc(var(--sat) + var(--conn))')).toBe(false)
+    expect(
+      [...document.body.children].some(
+        (el) => el instanceof HTMLElement && el.style.height === 'calc(var(--sat) + var(--conn))',
+      ),
+    ).toBe(false)
   })
   it('the same row is on screen where nothing covers the top', async () => {
     await mount(superset(), 1, {}, () => {

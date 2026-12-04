@@ -1,5 +1,5 @@
 // The Muscles card's Sets view without a framework (migration-plan.md, D5b): the window it counts,
-// and one row per muscle with its range and plan. create-muscle-sets.solid.ts keeps each in a memo.
+// and one row per muscle with its range and plan. create-muscle-sets.ts keeps each in a memo.
 import { workoutDay } from '../../lib/history.ts'
 import { fmtNum, isoOf, todayISO, weekKey, weekStartOf } from '../../lib/format.ts'
 import { isHardSet } from '../../lib/effort.ts'

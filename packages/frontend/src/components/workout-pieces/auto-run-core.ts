@@ -1,5 +1,5 @@
 // The "Auto" button on a timed exercise's card (lib/auto-run.ts, lib/auto-holds.ts): what a tap does,
-// for the Solid buttons (AutoRunButton.solid.tsx)
+// for the Solid buttons (AutoRunButton.tsx)
 // (migration-plan.md, E1). On, the holds of this workout start by themselves, 15 s apart.
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'

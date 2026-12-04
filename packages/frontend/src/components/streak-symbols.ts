@@ -4,7 +4,7 @@ export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'legend']
 
 /** A medal on its ribbon, coloured by tier (index.css .medal-*), or `locked` for one still to earn.
     Decorative: the row it sits in says what it is. */
-// The emoji a medal is with Settings → Icons on Emoji (components/Glyph.solid.tsx: the drawing hides and
+// The emoji a medal is with Settings → Icons on Emoji (components/Glyph.tsx: the drawing hides and
 // the emoji, drawn in the same box, shows). One still to earn stays drawn.
 export const MEDAL_EMOJI: Record<string, string> = {
   bronze: '🥉',

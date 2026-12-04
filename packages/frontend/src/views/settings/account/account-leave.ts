@@ -9,7 +9,7 @@ import type { SignOutResult } from '../../../store/useStore.ts'
 import { useStore } from '../../../store/useStore.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { nav } from '../../../lib/nav.ts'
-import { accountConfirm } from '../../../components/account-sheet.solid.tsx'
+import { accountConfirm } from '../../../components/account-sheet.tsx'
 import { leaveServer, type LeaveKind } from '../../../components/account/server-leave.ts'
 import * as backup from '../backup-actions.ts'
 

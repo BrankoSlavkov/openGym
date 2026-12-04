@@ -4,16 +4,16 @@ import { requiredTestValue } from './test-required.ts'
 // unchanged, the detail sheet tagged muscles the catalogue credits with nothing (#359), and a long
 // name could push the favourite star off a 320 px screen.
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from './components/sheets/sheets-lazy.ts'
 
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { customExSheet } from './sheets.tsx'
+import { customExSheet } from './sheets.ts'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
@@ -100,4 +100,4 @@ describe('editing a custom exercise named like a catalogue one', () => {
   })
 })
 
-// The detail sheet's tags and name: components/sheets/ExerciseDetailSheet.solid.test.tsx.
+// The detail sheet's tags and name: components/sheets/ExerciseDetailSheet.test.tsx.

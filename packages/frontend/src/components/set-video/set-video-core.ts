@@ -1,5 +1,5 @@
 // A set's own form video (lib/set-videos.ts): what the Solid
-// (set-video/*.solid.tsx) filming sheet, player and lists do with it, framework-free
+// (set-video/*.tsx) filming sheet, player and lists do with it, framework-free
 // (migration-plan.md, E1).
 import { useStore, type StoreState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'

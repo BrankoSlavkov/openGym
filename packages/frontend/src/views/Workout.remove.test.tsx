@@ -2,7 +2,7 @@ import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { loadSheets } from '../components/sheets/sheets-lazy.ts'
 import { removeActiveExercise } from './workout/set-ops.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
@@ -13,8 +13,87 @@ import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ id: string; d: string; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[] }[]) => JSON.parse(JSON.stringify(value))
-const entry = (id: string, sg?: string|undefined) => ({
+const clone = (
+  value:
+    | Pick<
+        ProfileState,
+        | 'week'
+        | 'rotation'
+        | 'unit'
+        | 'restSec'
+        | 'restPauseSec'
+        | 'sound'
+        | 'soundOnSilent'
+        | 'timerFlash'
+        | 'timedSetOvertime'
+        | 'keepAwake'
+        | 'theme'
+        | 'accent'
+        | 'body'
+        | 'targetW'
+        | 'rateGoal'
+        | 'bodyweight'
+        | 'routines'
+        | 'dayPlan'
+        | 'dayNotes'
+        | 'dayForm'
+        | 'measurements'
+        | 'measurementEnabled'
+        | 'customMeasurements'
+        | 'measureUnit'
+        | 'queue'
+        | 'scheduleMode'
+        | 'programmes'
+        | 'programme'
+        | 'exWeights'
+        | 'workouts'
+        | 'active'
+        | 'customEx'
+        | 'gifSize'
+        | 'heatmapMetric'
+        | 'volumeWarmups'
+        | 'volumeBodyweight'
+        | 'workoutView'
+        | 'collapseCompleted'
+        | 'exerciseView'
+        | 'wc'
+        | 'hints'
+        | 'reminder'
+        | 'effort'
+        | 'equipProfiles'
+        | 'activeEquipId'
+        | 'equipFilterOn'
+        | 'exNotes'
+        | 'exAliases'
+        | 'exShownName'
+        | 'favEx'
+        | 'weekStart'
+        | 'wdec'
+        | 'speedUnit'
+        | 'barWeights'
+        | 'plates'
+        | 'loadKind'
+        | 'dbLoad'
+        | 'dumbbells'
+        | 'stackWeights'
+        | 'exUnit'
+        | 'showWeightCard'
+        | 'weighIn'
+        | 'connStatus'
+        | 'shareMap'
+        | 'shareHide'
+        | 'connLocal'
+        | 'startFrom'
+        | 'warmupAuto'
+        | 'lastFrom'
+        | 'progDefault'
+        | 'logRef'
+        | 'balanceTemplate'
+        | 'balanceOverrides'
+      >
+    | { id: string; d: string; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[] }[],
+) => JSON.parse(JSON.stringify(value))
+const entry = (id: string, sg?: string | undefined) => ({
   id,
   ...(sg ? { sg } : {}),
   target: { sets: 1, reps: 1 },
@@ -26,7 +105,15 @@ let container: HTMLElementTagNameMap['div'] | null
 let sheetRoot: TestRoot | null
 let sheetContainer: HTMLElementTagNameMap['div'] | null
 
-function setActive(entries: { target: { sets: number; reps: number }; sets: { w: number; r: number; done: boolean }[]; sg?: string|undefined; id: string }[], cur = 0) {
+function setActive(
+  entries: {
+    target: { sets: number; reps: number }
+    sets: { w: number; r: number; done: boolean }[]
+    sg?: string | undefined
+    id: string
+  }[],
+  cur = 0,
+) {
   const S = clone(DEF)
   S.wc = { ...S.wc, exerciseButtons: true } // the removal button is opt-in now; the menu path is covered in Workout.test.tsx
   S.active = {
@@ -42,20 +129,25 @@ function setActive(entries: { target: { sets: number; reps: number }; sets: { w:
   useStore.setState({ S, user: null })
 }
 
-function renderWorkout(entries: { target: { sets: number; reps: number }; sets: { w: number; r: number; done: boolean }[]; sg?: string|undefined; id: string }[]) {
+function renderWorkout(
+  entries: {
+    target: { sets: number; reps: number }
+    sets: { w: number; r: number; done: boolean }[]
+    sg?: string | undefined
+    id: string
+  }[],
+) {
   setActive(entries)
   container = document.createElement('div')
   document.body.appendChild(container)
   root = mountRoot(container)
-  void interact(() =>
-    requiredTestValue(root).render(
-      workoutView(),
-    ),
-  )
+  void interact(() => requiredTestValue(root).render(workoutView()))
 }
 
 function removeButton() {
-  return [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent.includes('Remove exercise'))
+  return [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.textContent.includes('Remove exercise'),
+  )
 }
 
 function renderTopSheet() {
@@ -97,7 +189,7 @@ afterEach(() => {
 })
 
 // The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 describe('active-session exercise removal', () => {
   it('disables removal for the whole duration of a timed hold', () => {
@@ -184,13 +276,17 @@ describe('active-session exercise removal', () => {
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1001', '1002'])
 
     let dialog = renderTopSheet()
-    const cancel = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Cancel')
+    const cancel = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent === 'Cancel',
+    )
     interact(() => requiredTestValue(cancel).click())
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1001', '1002'])
 
     void interact(() => requiredTestValue(removeButton()).click())
     dialog = renderTopSheet()
-    const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Remove')
+    const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent === 'Remove',
+    )
     interact(() => requiredTestValue(confirm).click())
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1002'])
   })
@@ -199,7 +295,7 @@ describe('active-session exercise removal', () => {
     renderWorkout([entry('1001', 'pair'), entry('1001', 'pair'), entry('1002')])
     useStore.getState().update((s) => {
       Object.assign(requiredTestValue(requiredTestValue(s.active).entries[0].target), { marker: 'keep-first' })
-      ;Object.assign(requiredTestValue(requiredTestValue(s.active).entries[1].target), { marker: 'remove-second' })
+      Object.assign(requiredTestValue(requiredTestValue(s.active).entries[1].target), { marker: 'remove-second' })
     }, false)
 
     void interact(() => requiredTestValue(removeButton()).click())
@@ -209,7 +305,9 @@ describe('active-session exercise removal', () => {
     void interact(() => choices[1].click())
 
     const dialog = renderTopSheet()
-    const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Remove')
+    const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent === 'Remove',
+    )
     interact(() => requiredTestValue(confirm).click())
 
     const active = useStore.getState().S.active

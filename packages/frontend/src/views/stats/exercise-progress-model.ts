@@ -1,5 +1,5 @@
 // The Exercise progress card's figures (moved out of views/Stats.tsx), without a framework: which
-// exercises have a history, and one exercise read for its charts. create-exercise-progress.solid.ts
+// exercises have a history, and one exercise read for its charts. create-exercise-progress.ts
 // keeps each in a memo of its own.
 import { EXIDX, betterWeight } from '../../lib/exercises.ts'
 import {

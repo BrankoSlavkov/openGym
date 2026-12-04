@@ -1,6 +1,4 @@
-// The date field's arithmetic and words, shared by the React DateField (DateField.tsx) and the Solid
-// one (DateField.solid.tsx) until the last React caller converts (migration-plan.md, B2). Every day
-// is an ISO 'YYYY-MM-DD' string; `min` and `max` are ISO strings too.
+// Date field arithmetic and labels. Dates and bounds are ISO 'YYYY-MM-DD' strings.
 import { fmtDate, weekDayOffset } from '../lib/format.ts'
 
 export const ISO = /^\d{4}-\d{2}-\d{2}$/

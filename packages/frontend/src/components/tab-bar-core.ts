@@ -1,4 +1,4 @@
-// The tab bar's decisions, without the drawing (TabBar.solid.tsx): which tab a screen lights, and
+// The tab bar's decisions, without the drawing (TabBar.tsx): which tab a screen lights, and
 // what a tap on Start does. Plain, so they read the same as before the move to Solid.
 import type { RoutineId } from '../lib/domain-types.ts'
 import type { ProfileState as AppState } from '../store/useStore.ts'

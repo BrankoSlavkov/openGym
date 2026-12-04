@@ -5,17 +5,17 @@
 //   interact(() => button.click())               // the action, then Solid's queued updates flushed
 //   await interactAsync(async () => { ... })     // the same for async work
 import { flush } from 'solid-js'
-import { render as renderSolid } from '@solidjs/web'
+import { render } from '@solidjs/web'
 import type { JSX } from '@solidjs/web'
 
 /** What a test root draws into. */
 export type Container = Element | DocumentFragment
 
 /** A Solid view: called inside Solid's render, so its JSX is created under the root's owner. */
-export type SolidView = () => JSX.Element
+export type TestView = () => JSX.Element
 
 /** What `mountRoot(host).render` takes: a Solid view, or null to draw nothing. */
-export type Renderable = SolidView | null
+export type Renderable = TestView | null
 
 export interface TestRoot {
   /** Draws `node` into the host, replacing what was drawn before. */
@@ -34,7 +34,7 @@ export function mountRoot(host: Container): TestRoot {
   return {
     render(node) {
       clear()
-      if (node) dispose = renderSolid(node, host as HTMLElement)
+      if (node) dispose = render(node, host as HTMLElement)
       flush()
     },
     unmount: clear,

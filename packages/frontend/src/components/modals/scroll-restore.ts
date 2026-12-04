@@ -1,5 +1,5 @@
 // Pinning the page behind an open sheet and putting it back afterwards (the sheet host,
-// components/Modals.solid.tsx). Framework-free; moved from Modals.tsx in A2.
+// components/Modals.tsx). Framework-free; moved from Modals.tsx in A2.
 //
 // Putting the page back after a sheet closes takes up to three goes: now, next frame, and once the
 // keyboard's dismiss animation is over. Anything else that wants to scroll in that same commit is

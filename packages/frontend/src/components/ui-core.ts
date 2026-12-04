@@ -1,6 +1,4 @@
-// The framework-free parts of the control set, shared by the React controls (ui.tsx) and the Solid
-// ones (ui/*.solid.tsx) while both exist (migration-plan.md, A1): sizes, the number field's
-// reading of what was typed, and the slider's arithmetic. Never copied into either side.
+// Shared control helpers for sizing, numeric input and slider arithmetic.
 import { canonicalNumber } from '../lib/number-input.ts'
 
 // Width of a numeric string in `ch`, for a field sized to its own digits (NumberField's

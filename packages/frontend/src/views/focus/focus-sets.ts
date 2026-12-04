@@ -1,5 +1,5 @@
 // What Focus reads of a set and how its menus and fields change one (FocusView.tsx and
-// FocusView.solid.tsx): plain functions over lib/workout-model.ts, which holds the rules.
+// FocusView.tsx): plain functions over lib/workout-model.ts, which holds the rules.
 import type { ActiveEntry, AppState, EntryTarget, ExerciseMode, SetRow } from '../../lib/domain-types.ts'
 import type { CountIn, WorkTimer } from '../../store/useUI.ts'
 import type { LiveEntry } from '../workout-block-types.ts'

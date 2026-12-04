@@ -2,18 +2,18 @@ import type { ActiveSession, EquipProfile } from '../../lib/domain-types.ts'
 import type { nav as appNav } from '../../lib/nav.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { workoutSettingsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { workoutSettingsSheet } from '../../components/sheets/sheets-lazy.ts'
 import { fmtRest } from '../../lib/duration.ts'
-import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
-import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
-import { sessionNoteSheet, renameWorkoutSheet, addRoutineToSessionSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.tsx'
+import { sessionNoteSheet, renameWorkoutSheet, addRoutineToSessionSheet } from '../../components/sheets/sheets-lazy.ts'
 import { sessionNoProg } from '../../lib/session-noprog.ts'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../../lib/workout-pause.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../../lib/gym-inventory.ts'
 import { gymNoteFor } from '../../lib/journal.ts'
 import type { Update, ProfileState } from './store-types.ts'
 
-// The header's ⋯ and what it opens (ActiveWorkout.solid.tsx): settings, pause, gym, layout, discard.
+// The header's ⋯ and what it opens (ActiveWorkout.tsx): settings, pause, gym, layout, discard.
 export function workoutMenu({
   A,
   S,

@@ -157,7 +157,7 @@ describe('api() gives up on a request that never answers', () => {
 })
 
 // Settings asks for a passkey as proof before a way in is added or removed (components/
-// password/ProveOwner.solid.tsx), and calls the prompt off when its sheet closes: the signal has
+// password/ProveOwner.tsx), and calls the prompt off when its sheet closes: the signal has
 // to reach the browser's prompt, or a prompt nobody sees any more could still answer.
 describe('passkeyAssertion', () => {
   const originalCredentials = navigator.credentials

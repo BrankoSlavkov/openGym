@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 
 export const selectorStyles = stylex.create({
-  /* --- back to top (components/ScrollTopButton.solid.tsx) --- */
+  /* --- back to top (components/ScrollTopButton.tsx) --- */
   /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
      it is there. Only transform and opacity move: it pops in with a small overshoot and eases out
      without one. Visibility goes last on the way out, so a hidden button takes no taps or focus. */

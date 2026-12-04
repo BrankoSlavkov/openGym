@@ -6,7 +6,7 @@
 // store, only widened. Every start path routes through here, including a single-routine start
 // (a one-element list) and freestyle (an empty list → no entries, no rid).
 //
-// Imported only by sheets.tsx and views/Workout.jsx; imports session-start.ts (which pulls in
+// Imported only by sheets.ts and views/Workout.jsx; imports session-start.ts (which pulls in
 // history.ts + progression.ts). Nothing in that chain imports this file, so there is no cycle.
 import { buildSessionEntries } from './session-start.ts'
 import type { AppState } from './domain-types.ts'
@@ -22,7 +22,7 @@ import type { AppState } from './domain-types.ts'
  */
 export function buildCombinedEntries(st: AppState, routineIds?: readonly string[] | string | null | undefined) {
   const seen = new Set<string>()
-  const ids: readonly string[] = typeof routineIds === 'string' ? [routineIds] : routineIds ?? []
+  const ids: readonly string[] = typeof routineIds === 'string' ? [routineIds] : (routineIds ?? [])
   const routines = ids
     .filter((id) => id && !seen.has(id) && seen.add(id))
     .map((id) => (st.routines || []).find((r) => r.id === id))

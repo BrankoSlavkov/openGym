@@ -11,20 +11,20 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { todayISO } from './lib/format.ts'
-import { RecapHomeCard } from './components/Recap.solid.tsx'
-import { exercisePicker, workoutDetailSheet } from './sheets.tsx'
-import { calendarSheet, loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
-import Library from './views/Library.solid.tsx'
-import MuscleExplorerSolid from './components/MuscleExplorer.solid.tsx'
+import { RecapHomeCard } from './components/Recap.tsx'
+import { exercisePicker, workoutDetailSheet } from './sheets.ts'
+import { calendarSheet, loadSheets } from './components/sheets/sheets-lazy.ts'
+import Library from './views/Library.tsx'
+import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { createComponent } from 'solid-js'
-import Home from './views/Home.solid.tsx'
+import Home from './views/Home.tsx'
 import { setNav } from './lib/nav.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const { navSpy } = vi.hoisted(() => ({ navSpy: vi.fn() }))
-vi.mock('./components/sheets/solid-sheets-lazy.ts', async (orig) => ({
-  ...(await orig<typeof import('./components/sheets/solid-sheets-lazy.ts')>()),
+vi.mock('./components/sheets/sheets-lazy.ts', async (orig) => ({
+  ...(await orig<typeof import('./components/sheets/sheets-lazy.ts')>()),
   calendarSheet: vi.fn(),
 }))
 
@@ -35,19 +35,21 @@ const INTERACTIVE =
 const nestedInteractive = (root: HTMLDivElement) =>
   [...root.querySelectorAll<HTMLElement>(INTERACTIVE)]
     .filter((el) => el.parentElement?.closest(INTERACTIVE) && root.contains(el.parentElement.closest(INTERACTIVE)))
-    .map((el) => `${el.tagName.toLowerCase()}.${el.className} in ${requiredTestValue(requiredTestValue(el.parentElement).closest(INTERACTIVE)).className}`)
+    .map(
+      (el) =>
+        `${el.tagName.toLowerCase()}.${el.className} in ${requiredTestValue(requiredTestValue(el.parentElement).closest(INTERACTIVE)).className}`,
+    )
 /** The name a screen reader reads for a control (aria-labelledby, aria-label, then its text). */
-const nameOf = (el: Element|null) =>
+const nameOf = (el: Element | null) =>
   requiredTestValue(el).getAttribute('aria-labelledby')
-    ? requiredTestValue(requiredTestValue(el)
-        .getAttribute('aria-labelledby'))
+    ? requiredTestValue(requiredTestValue(el).getAttribute('aria-labelledby'))
         .split(' ')
         .map((id: string) => document.getElementById(id)?.textContent)
         .join(' ')
     : requiredTestValue(el).getAttribute('aria-label') || requiredTestValue(el).textContent.trim()
 
 // The exercise detail and history sheets open from the lazy Solid chunk (B4).
-beforeAll(() => loadSolidSheets())
+beforeAll(() => loadSheets())
 
 const mounted: TestRoot[] = []
 const render = (node: import('./test-mount.ts').Renderable) => {
@@ -198,7 +200,7 @@ describe('exercise rows with a trailing button', () => {
   it('the muscle explorer (Solid): Plan plans, the name opens the details', () => {
     const onPlan = vi.fn(),
       onDetail = vi.fn()
-    const host = render(() => createComponent(MuscleExplorerSolid, { onPlan, onDetail, initial: 'chest' }))
+    const host = render(() => createComponent(MuscleExplorer, { onPlan, onDetail, initial: 'chest' }))
     const row = host.querySelector<HTMLElement>('.list .item.tap-host')
     interact(() =>
       requiredTestValue(

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(async () => 'skip') }))
+vi.mock('../sheets.ts', () => ({ askAddDeviceData: vi.fn(async () => 'skip') }))
 
 import { api } from '../lib/api.ts'
 import { useStore } from './useStore.ts'

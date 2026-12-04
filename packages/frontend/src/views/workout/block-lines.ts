@@ -1,5 +1,4 @@
-// What the quiet lines of an exercise block say, for the React lines (PlanLine.tsx, RefLine.tsx,
-// PlateLine.tsx) and the Solid ones (*.solid.tsx beside them).
+// Text for the plan, reference and plate lines of an exercise block.
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { setsRepsOf, setLabel } from '../../lib/history.ts'
 import { isPyramid, pyramidLabel } from '../../lib/pyramid.ts'

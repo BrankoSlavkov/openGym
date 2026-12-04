@@ -39,7 +39,7 @@ export function ensureWebStorage(g: StorageEnvironment = globalThis) {
 
 ensureWebStorage()
 
-// The shell starts loading its Home and Plan screens as soon as it is imported (shell/solid-views.ts).
+// The shell starts loading its Home and Plan screens as soon as it is imported (shell/views.ts).
 // A test file that ends first used to tear its environment down under those imports, an "Unhandled
 // Rejection: Cannot load ... after the environment was torn down" that fails the run although every
 // test passed. Each file now waits for the imports it started before it is torn down.

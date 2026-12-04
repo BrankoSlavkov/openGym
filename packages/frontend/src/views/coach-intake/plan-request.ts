@@ -9,8 +9,8 @@ import type { CoachIntake } from '../../generated/models/index.ts'
 import { useStore } from '../../store/useStore.ts'
 import { DEMO } from '../../lib/demo.ts'
 import { trackJob } from '../../lib/coach-awaited.ts'
-import { getCoachDisclosure, requestCoachPlan } from '../../data/index.solid.ts'
-import { askAiConsent } from '../../components/CoachConsentSheet.solid.tsx'
+import { getCoachDisclosure, requestCoachPlan } from '../../data/index.ts'
+import { askAiConsent } from '../../components/CoachConsentSheet.tsx'
 import type { DisclosureInfo } from './intake-model.ts'
 
 const demo = () => import('../../lib/coach-demo.ts')

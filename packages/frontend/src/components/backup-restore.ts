@@ -4,8 +4,8 @@
 // one place so both ways in ask the very same questions.
 import { useStore, type ImportConflict } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { withSolidSheets } from './sheets/solid-sheets-lazy.ts'
-import { sameSession } from '../data/session.solid.ts'
+import { withSheets } from './sheets/sheets-lazy.ts'
+import { sameSession } from '../data/session.ts'
 import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 import type { ReadBackup } from '../lib/backup-media.ts'
@@ -34,7 +34,7 @@ export async function confirmBackupImport(read: ReadBackup, { onDone }: { onDone
   // another device meanwhile, would be deleted from the profile by the replace — said, with the
   // choice to merge those in instead (useStore importConflict / importBackup).
   const conflict = await importConflict(read.state)
-  withSolidSheets(({ menuSheet, confirmSheet }) => {
+  withSheets(({ menuSheet, confirmSheet }) => {
     if (!current()) return
     if (conflict) {
       const n = conflict.workouts

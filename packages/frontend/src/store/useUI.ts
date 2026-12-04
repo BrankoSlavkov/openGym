@@ -1,4 +1,4 @@
-import type { Element as SolidElement } from 'solid-js'
+import type { Element as JSXElement } from 'solid-js'
 import { create } from './create-store.ts'
 import type { StoreApi } from './create-store.ts'
 import { uid } from '../lib/format.ts'
@@ -96,8 +96,8 @@ export type WorkDone = (elapsed: number, info?: { chimed?: boolean; endedAt?: nu
 export type SheetKind = 'sheet' | 'center' | 'viewer'
 export interface SheetEntry {
   id: string
-  /** The sheet's content, drawn by the sheet host (components/Modals.solid.tsx). */
-  view: (close: () => void) => SolidElement
+  /** The sheet's content, drawn by the sheet host (components/Modals.tsx). */
+  view: (close: () => void) => JSXElement
   kind: SheetKind
   locked: boolean
   wide: boolean
@@ -137,7 +137,7 @@ export interface UIState {
   timer: RestTimer | null
   work: WorkTimer | null
   countIn: CountIn | null
-  /** What the count-in last said, for a screen reader (RestTimer.solid.tsx, a polite live region). */
+  /** What the count-in last said, for a screen reader (RestTimer.tsx, a polite live region). */
   autoSay: string
   /** Changing the id retriggers the theme-blink visual alert. */
   timerFlashId: number
@@ -524,7 +524,7 @@ const initializeUI = (set: SetUI, get: GetUI): UIState => ({
   // paused: held at `left`; `endsAt` means nothing until resumeRest sets it again
   work: null, // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label, overtime?, paused?, auto? }
   countIn: null, // the 3-2-1 before a hold that starts by itself — { owner, left, total, endsAt, paused?, waiting? }
-  autoSay: '', // what the count-in last said, for a screen reader (RestTimer.solid.tsx, a polite live region)
+  autoSay: '', // what the count-in last said, for a screen reader (RestTimer.tsx, a polite live region)
   timerFlashId: 0, // changing the id retriggers the theme-blink visual alert
   bindAuto(this: void, h) {
     return bindAuto(h)

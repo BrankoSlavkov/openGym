@@ -1,11 +1,11 @@
-// What the rest bar's clock does (RestTimer.solid.tsx): a tap opens the wheel at the time that is
+// What the rest bar's clock does (RestTimer.tsx): a tap opens the wheel at the time that is
 // left, for a rest that wants to be a round 2:00 rather than eight taps of +15. 0:00 ends the rest,
 // like Skip. What is left is read again at Done, since the rest kept counting while the wheel was
 // open. Done on a wheel nobody turned changes nothing: the rest keeps the seconds it counted down
 // meanwhile, and one that ran out (or a switch-sides pause that ended) is not started again.
 import { useUI } from '../../store/useUI.ts'
 import { REST_MAX } from '../../lib/duration.ts'
-import { durationSheet } from '../DurationWheel.solid.tsx'
+import { durationSheet } from '../DurationWheel.tsx'
 
 export const clock = (sec: number) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
 

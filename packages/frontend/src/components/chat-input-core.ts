@@ -1,4 +1,4 @@
-// How tall the Coach's message box is (ChatInput.solid.tsx; was in ChatInput.tsx): worked out from
+// How tall the Coach's message box is (ChatInput.tsx; was in ChatInput.tsx): worked out from
 // the space above the keyboard (lib/keyboard-viewport.ts visibleBottom: the visual viewport), so it
 // never grows under the keyboard.
 export const MIN_HEIGHT = 44

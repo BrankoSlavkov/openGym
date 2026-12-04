@@ -1,5 +1,5 @@
 // "Not at my gym" (#923): taking a machine exercise's machine off the active gym's list, with Undo.
-// The button is NotHereButton.solid.tsx.
+// The button is NotHereButton.tsx.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exerciseNameText } from '../lib/format.ts'

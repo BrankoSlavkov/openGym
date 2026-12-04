@@ -32,7 +32,7 @@ export async function leaveServer(kind: LeaveKind, { exportBackup, exportBackupZ
   if (!r) return
   if (r.owed && !r.stashed) {
     // Loaded when asked: the sheet and its Solid controls are not in the first load.
-    const { openOwedSheet } = await import('../OwedSheet.solid.tsx')
+    const { openOwedSheet } = await import('../OwedSheet.tsx')
     openOwedSheet({
       kind,
       count: r.count,

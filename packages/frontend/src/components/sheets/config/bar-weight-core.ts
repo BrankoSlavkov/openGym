@@ -1,4 +1,4 @@
-// The plate-loading editor's rules and words, for BarWeightEditor.solid.tsx (migration-plan.md, B3;
+// The plate-loading editor's rules and words, for BarWeightEditor.tsx (migration-plan.md, B3;
 // the React editor went in B7). What the
 // editor reads and writes (lib/plates.ts, lib/bar.ts) is unchanged; this only keeps one copy of it.
 import { storedBar } from '../../../lib/ex-unit.ts'

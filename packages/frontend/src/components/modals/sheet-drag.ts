@@ -1,4 +1,4 @@
-// Swipe-to-dismiss for one bottom sheet, framework-free (components/modals/Sheet.solid.tsx).
+// Swipe-to-dismiss for one bottom sheet, framework-free (components/modals/Sheet.tsx).
 // Moved from Modals.tsx in A2.
 import { dismissesOnRelease, scrolledAboveTop } from '../../lib/sheet-dismiss.ts'
 

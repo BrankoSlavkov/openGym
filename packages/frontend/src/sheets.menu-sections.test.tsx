@@ -2,7 +2,7 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useUI } from './store/useUI.ts'
-import { menuSheet } from './components/sheets/MenuSheet.solid.tsx'
+import { menuSheet } from './components/sheets/MenuSheet.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // menuSheet's `sections` (v1.3.11): a long menu in groups with small headers; a group with
@@ -22,7 +22,9 @@ afterEach(() => {
 
 const show = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  void interact(() => root.render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() =>
+    root.render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))),
+  )
 }
 
 describe('menuSheet sections', () => {
@@ -39,14 +41,18 @@ describe('menuSheet sections', () => {
     })
     show()
     const groups = [...host.querySelectorAll<HTMLElement>('.menu-group')]
-    expect(groups.map((g) => g.querySelector<HTMLElement>('.menu-sec')?.textContent ?? null)).toEqual(['Today', null, null])
-    expect(groups.map((g) => [...g.querySelectorAll<HTMLElement>('.menu-item .tt')].map((e) => e.textContent))).toEqual([
-      ['Swap exercise'],
-      ['Workout settings'],
-      ['Remove exercise'],
+    expect(groups.map((g) => g.querySelector<HTMLElement>('.menu-sec')?.textContent ?? null)).toEqual([
+      'Today',
+      null,
+      null,
     ])
+    expect(groups.map((g) => [...g.querySelectorAll<HTMLElement>('.menu-item .tt')].map((e) => e.textContent))).toEqual(
+      [['Swap exercise'], ['Workout settings'], ['Remove exercise']],
+    )
     expect(host.querySelector<HTMLElement>('.menu-item.accent .menu-chev')).toBeTruthy()
-    expect(requiredTestValue(host.querySelector<HTMLElement>('.menu-item.danger .tt')).textContent).toBe('Remove exercise')
+    expect(requiredTestValue(host.querySelector<HTMLElement>('.menu-item.danger .tt')).textContent).toBe(
+      'Remove exercise',
+    )
     void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.menu-item')).click())
     expect(swap).toHaveBeenCalledOnce()
     expect(useUI.getState().sheets).toEqual([])
@@ -62,7 +68,7 @@ describe('menuSheet sections', () => {
   // v1.4.4 ("the ⋯ menu has a lot lot lot"): the rarely used rows fold under one More row.
   describe('the More fold', () => {
     const remove = { icon: 'trash', label: 'Remove exercise', danger: true }
-    const fold = (more: import('./components/sheets/MenuSheet.solid.tsx').MenuSection[]) =>
+    const fold = (more: import('./components/sheets/MenuSheet.tsx').MenuSection[]) =>
       menuSheet({
         title: 'Bench',
         sections: [{ items: [{ label: 'Add note' }, { label: 'Swap exercise' }] }, { more }, { items: [remove] }],
@@ -81,7 +87,9 @@ describe('menuSheet sections', () => {
       const more = host.querySelector<HTMLElement>('.menu-more')
       expect(requiredTestValue(more).getAttribute('role')).toBe('button')
       expect(requiredTestValue(more).getAttribute('aria-expanded')).toBe('false')
-      expect(requiredTestValue(requiredTestValue(more).querySelector<HTMLElement>('.ss')).textContent).toBe('Exercise settings, How to do it, Move up')
+      expect(requiredTestValue(requiredTestValue(more).querySelector<HTMLElement>('.ss')).textContent).toBe(
+        'Exercise settings, How to do it, Move up',
+      )
       void interact(() => requiredTestValue(more).click())
       // Opening it is not a pick: the sheet stays.
       expect(useUI.getState().sheets.length).toBe(1)
@@ -100,7 +108,11 @@ describe('menuSheet sections', () => {
       ])
       // Focus lands on the first row it revealed, for the keyboard and the screen reader.
       expect(document.activeElement?.querySelector<HTMLElement>('.tt')?.textContent).toBe('Exercise settings')
-      void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.menu-item')].find((e) => e.textContent.includes('Move up'))).click())
+      void interact(() =>
+        requiredTestValue(
+          [...host.querySelectorAll<HTMLElement>('.menu-item')].find((e) => e.textContent.includes('Move up')),
+        ).click(),
+      )
       expect(moveUp).toHaveBeenCalledOnce()
       expect(useUI.getState().sheets).toEqual([])
     })
@@ -109,7 +121,9 @@ describe('menuSheet sections', () => {
       fold([{ items: [{ label: 'One' }, { label: 'Two' }] }])
       show()
       void interact(() =>
-        requiredTestValue(host.querySelector<HTMLElement>('.menu-more')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+        requiredTestValue(host.querySelector<HTMLElement>('.menu-more')).dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        ),
       )
       expect(labels()).toEqual(['Add note', 'Swap exercise', 'One', 'Two', 'Remove exercise'])
     })

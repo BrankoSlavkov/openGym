@@ -1,10 +1,10 @@
-// When the Coach looks by itself (S.coach.cadence), read and changed (CadenceSheet.solid.tsx).
+// When the Coach looks by itself (S.coach.cadence), read and changed (CadenceSheet.tsx).
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { emptyCoach } from '../../lib/coach.ts'
 import { isDeclined } from '../../lib/coach-errors.ts'
 import { requestErrorText } from '../../lib/request-error.ts'
-import { sameSession } from '../../data/index.solid.ts'
+import { sameSession } from '../../data/index.ts'
 import type { CoachNamespace } from '../../lib/domain-types.ts'
 import { ensureAiConsent } from '../../components/coach/coach-requests.ts'
 

@@ -13,7 +13,7 @@ import { setSheetsWith, type SetMenuParts } from './set-sheets-core.ts'
 import type { BlockCtx } from './block-ctx.ts'
 
 // A set's menu (the tap on its number), for the React menu sheet (set-menu.ts) and the Solid one
-// (set-sheets.solid.tsx), each with its own sheets (set-sheets-core.ts SetMenuParts).
+// (set-sheets.tsx), each with its own sheets (set-sheets-core.ts SetMenuParts).
 export function setMenuWith<N>(ctx: BlockCtx, parts: SetMenuParts<N>) {
   const {
     entry,

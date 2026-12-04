@@ -1,6 +1,6 @@
 // Settings → Data & backup (Solid page): import, and the photos and videos after a reset. Both stop
-// when the account changes on the way (data/session.solid.ts sameSession).
-import { sameSession } from '../../data/session.solid.ts'
+// when the account changes on the way (data/session.ts sameSession).
+import { sameSession } from '../../data/session.ts'
 import { useStore } from '../../store/useStore.ts'
 import { api } from '../../lib/api.ts'
 import { mediaStore } from '../../lib/media-store.ts'
