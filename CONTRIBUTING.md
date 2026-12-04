@@ -6,7 +6,7 @@ to keep it that way: easy to read, easy to self-host.
 ## Project layout
 
 ```
-packages/frontend/  React, TypeScript and Vite web app (src/views, src/components, src/store, src/lib).
+packages/frontend/  Solid 2, TypeScript and Vite+ web app (src/views, src/components, src/store, src/data, src/lib).
 packages/api/       Bun and Hono API. coach/ is the optional AI coach. openapi.json describes the routes.
 web/       Docker build and nginx configuration for serving the frontend.
 mcp/       Optional MCP server for clients such as Claude Desktop and Cursor. See mcp/README.md.
@@ -33,11 +33,13 @@ bun run test:mcp
 
 ## Guidelines
 
-- **Keep it dependency-light.** The frontend uses React, TanStack Router and Zustand. Explain
-  why any new dependency is needed.
+- **Keep it dependency-light.** The frontend uses Solid 2 (`solid-js` and `@solidjs/web`),
+  `@solidjs/router`, `@lucide/solid`, `solid-sonner` and `@stylexjs/stylex`. Orval generates the
+  typed fetch client. Explain why any new dependency is needed.
 - **Match the style.** Small components, clear names, comments only where the *why* isn't obvious.
-  State lives in the Zustand store (`src/store`), pure helpers in `src/lib`. There is no linter or
-  formatter config, so follow the surrounding code.
+  App and UI state live in `src/store`, server queries and writes in `src/data`, and pure helpers
+  in `src/lib`. Use store `.select()` for reactive reads. Follow the linter and formatting
+  guidance in [CLAUDE.md](CLAUDE.md#commands).
 - **Don't commit** `data/`; it is gitignored. Don't add or replace anything in
   `catalogue/media/`: the stills and animations are licensed from Gym visual, 180 px at most, and
   not open to contributions (see [NOTICE.md](NOTICE.md)).
@@ -52,7 +54,7 @@ bun run test:mcp
   real bugs that only a test caught.
 - **Some rules exist twice on purpose**, once in `packages/frontend/src/lib/` and once in `packages/api/` (sync,
   queue, nudge, routine icons), because the API image can't import the frontend. Change both in the
-  same pull request; [the list is here](docs/ARCHITECTURE.md#code-that-exists-twice-on-purpose).
+  same pull request. [See the pairs in CLAUDE.md](CLAUDE.md#code-that-exists-twice-on-purpose).
 - **Leave CHANGELOG.md alone.** Release notes are written at release time, from the merged pull
   requests.
 ## Using AI tools

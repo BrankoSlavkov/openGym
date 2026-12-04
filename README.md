@@ -209,15 +209,15 @@ webhooks) and the sister-app nutrition link. What the app knows is what you log 
 </picture>
 </p>
 
-- **`packages/frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
-- **`packages/api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
-  `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is
-  stored as JSON under `./data`.
+- **`packages/frontend/`** uses Solid 2, `@solidjs/router` and TypeScript. Vite+ builds it to
+  static files inside Docker.
+- **`packages/api/`** runs TypeScript on Bun with Hono and stores profiles in PostgreSQL.
+  It uses `@simplewebauthn/server` for passkeys and `web-push` for notifications.
 - **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on
   one origin, which passkeys require.
 
-The [architecture overview](docs/ARCHITECTURE.md) has the longer version, with diagrams of the
-frontend, sync and the exercise media.
+For more on the code layout and routing, see [CLAUDE.md](CLAUDE.md#architecture) and
+[FORK.md](FORK.md#routing).
 
 The training logic (progression rules, 1RM, how a logged session is read back) lives in pure
 functions under `packages/frontend/src/lib/` with tests beside them. The HTTP API is documented as an

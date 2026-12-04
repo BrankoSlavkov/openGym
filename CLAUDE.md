@@ -14,15 +14,14 @@ For people, the same map with diagrams is [docs/ARCHITECTURE.md](docs/ARCHITECTU
 
 ## What this is
 
-openGym is a self-hosted gym and body-weight tracker. Two containers (`api` + `web`) plus a
-`./data` folder the user owns: no third-party account, no telemetry. Passkey (WebAuthn) login,
-installable as a PWA (fork: web only, no phone or watch apps). License: AGPL-3.0-or-later; the exercise
+RepLedger is a self-hosted gym and body-weight tracker with passkey (WebAuthn) login and an
+installable PWA. The fork runs in the browser. The code is AGPL-3.0-or-later and the exercise
 media are licensed separately (NOTICE.md).
 
 ## Project layout
 
 ```
-packages/frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.tsx).
+packages/frontend/   Solid 2 + Vite+ app (src/views, src/components, src/store, src/data, src/lib).
 packages/api/        Backend: server.ts (fork: TypeScript on Bun, Hono router) plus small testable modules beside it.
             coach/ is the optional AI coach (core/: payload, prompts, validator, adapters).
             openapi/ defines every route (zod), the OpenAPI 3.2 document is built from it.
@@ -49,15 +48,18 @@ docker compose up -d --build
 cd packages/frontend && bun install && vp dev
 
 # Tests
-cd packages/frontend && vp test run                                  # the whole suite
+cd packages/frontend && vp test run --maxWorkers=2                    # the whole suite
 cd packages/frontend && vp test run src/lib/progression.test.ts      # one file
 cd packages/frontend && vp test run -t "some test name"              # one test by name
-cd packages/frontend && vp check                                     # format (TS only), lint, types
+cd packages/frontend && bun run typecheck                            # generate the API client and check app types
+cd packages/frontend && bun run typecheck:tests                      # check test types
+cd packages/frontend && vp lint                                      # lint
+cd packages/frontend && bun run solid:check                          # Solid rules
 cd packages/api && bun run test                           # fork: Bun's runner over the node:test files
 cd packages/api && bun run typecheck                      # tsc, 0 errors (not strict yet)
 cd packages/api && bun run openapi                        # rewrite packages/api/openapi.json (OpenAPI 3.2, for Orval)
 cd packages/api && bun run openapi:check                  # the suite with every JSON answer checked against the spec
-cd mcp && npm test
+cd mcp && bun run test
 
 # Checks besides the suites
 node scripts/catalogue/build.ts --check
@@ -67,8 +69,9 @@ node scripts/build-coach-assets.ts --check
 cd packages/frontend && vp build
 ```
 
-Frontend config is `packages/frontend/vite.config.ts` (Vite+: `lint`, `fmt`, `test` blocks). Oxfmt formats
-TypeScript only; the JavaScript keeps upstream's hand-set style until each file is converted.
+Frontend config is `packages/frontend/vite.config.ts` (Vite+ `lint`, `fmt` and `test` blocks).
+Use Oxfmt directly with single quotes, no semicolons and a 120-column print width for frontend
+TypeScript. `vp fmt` and `vp check --fix` currently use the root config's style.
 
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
 pushes `main` and `v*` tags to the GitLab mirror (fast-forward only, never push or merge there).
@@ -78,10 +81,17 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
 
 ### Frontend (`packages/frontend/src`)
 
-- **`store/useStore.ts`**: a single Zustand store holding the client-side app state (`S`),
+- **`store/useStore.ts`** holds the client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
   (`pushState`, see `lib/api.ts`). `store/useUI.ts` holds ephemeral UI state
   (modals, active sheet, rest timer) separately from persisted data.
+  Both use `store/create-store.ts` for `getState`, `setState` and `subscribe`.
+  In a component, `const theme = useStore.select((s) => s.S.theme)` gives a reactive accessor
+  read as `theme()`.
+- **`data/`** wraps server reads in `dataQuery`, built on the router's `query()`. Screens read
+  them with async Solid memos under loading and error boundaries. `dataAction` sends a write and
+  revalidates the affected queries. Use Solid's `action()` with an optimistic signal where the
+  screen needs to show a pending change. Orval generates the typed fetch client from the OpenAPI spec.
 - **`lib/`**: pure, framework-free helpers, each paired with a same-directory `*.test.ts`. The
   domain logic lives here, most importantly:
   - `progression.ts`: the progression-rule engine (linear, Greyskull LP, double and triple
@@ -97,7 +107,8 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
   - `exercises.ts` / `exercises-data.ts`: the exercise library (5,632 catalogue exercises plus
     user-defined ones). `exercises-data.ts`, `instr/en.ts` and `exercise-desc/en.ts` are
     generated from `catalogue/` by `scripts/catalogue/build.ts`; never edit them by hand.
-  - `api.ts`: the only place that talks to the backend (`fetch` wrapper, session flows).
+  - `api.ts` handles profile sync and session flows. The generated client uses the transport in
+    `api-client.ts`.
   - CONTRIBUTING.md is explicit: **anything that decides what you lift next, or reads a logged
     session back, is a pure helper here with a unit test beside it.**
 - **Body measurements (`lib/measurements.ts`, `views/Measurements.tsx`)**: one check-in per day.
@@ -109,11 +120,12 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
   Once values exist, the unit selector permits cm/in or kg/lb conversions within the recorded
   type; a different type needs a new field. The body CSV export names a custom column with its
   unit, "Muscle ratio (%)". There is no CSV import (fork: everything is logged by hand).
-- **`views/`**: one file per screen. Fork: routed by TanStack Router (`src/router/routes.ts`,
-  hooks in `src/router/hooks.tsx`; App.tsx draws the pages). See FORK.md "Routing".
-- **`sheets.tsx`**: the bottom sheets (exercise picker, exercise config, workout detail, plan
-  import...). It is large; a new sheet can go into `components/` as its own file.
-- **`components/`**: shared UI (charts, modals, timers, media).
+- **`views/`** holds screens. `router/app-routes.ts` defines the hash routes for
+  `@solidjs/router`. The app shell matches paths and draws the screens. See FORK.md "Routing".
+- **`sheets/` and `components/sheets/`** hold bottom sheets such as the exercise picker and
+  workout detail. Open a sheet with `openSheet` and pass a function that renders its content.
+- **`components/`** holds shared UI (charts, modals, timers, media). `Icon` maps app icon
+  names to Lucide, Sonner shows toasts from the UI store, and StyleX supplies component styles.
 - **Text** (fork): English only, written as plain strings. No `t()`, no locale packs (FORK.md).
 
 ### API (`packages/api/server.ts`)
@@ -144,8 +156,10 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.ts` and `packages/api/sync-stamps.ts` (parity test), `lib/glyphs.ts` and
 `packages/api/coach/core/glyphs.ts` (parity test), `lib/nudge.ts` and `packages/api/nudge.ts`, `lib/queue.ts` and
-`packages/api/queue.ts` (mirrored test cases only, nothing compares the code). The api's push texts
-(`packages/api/*-copy.ts`, `packages/api/trainers/push-copy.ts`) hold the same English as the frontend's copy.
+`packages/api/queue.ts` (mirrored test cases only, nothing compares the code). `lib/glyphs.ts` reads
+the plain icon-name list in `components/icon-names.ts`. The Icon test checks that the names match
+the Lucide-backed component. The api's push texts (`packages/api/*-copy.ts`,
+`packages/api/trainers/push-copy.ts`) hold the same English as the frontend's copy.
 
 ### MCP server (`mcp/src`)
 
@@ -180,8 +194,8 @@ never feed the media to an AI tool.
 
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
-- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand. `packages/api/`: four dependencies in this fork (`hono` and `@hono/node-server` in, undici out).
-  New dependencies are a hard sell either side.
+- **Dependency-light is a hard constraint.** See CONTRIBUTING.md for the frontend stack.
+  Explain any new dependency in the frontend or API.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`
   beside the code.

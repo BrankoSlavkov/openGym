@@ -210,7 +210,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | F1 | Remove the islands, the React shim in `router/hooks.tsx`, the React store adapter, the Orval React Query output; remove `react`, `react-dom`, `@tanstack/react-query`, `@vitejs/plugin-react`, `react-css-vars.d.ts`. | done 2026-12-03 (Claude) |
 | F2 | Rename `*.solid.tsx` to `*.tsx`; `jsxImportSource: @solidjs/web` in tsconfig; drop pragmas and migration-only checks. | |
 | F3 | Compare with the S0 baseline; profile Workout, picker, Library, Stats; fix regressions. | |
-| F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | |
+| F4 | CLAUDE.md, FORK.md (Solid, routing), CONTRIBUTING.md dependency line; React-to-Solid guide in the `port-upstream` skill. | done 2026-12-04 (Codex) |
 
 ## Log
 
@@ -1302,6 +1302,10 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   islands. `scripts/codemods/test-mount.ts` stays for tests ported from upstream (React). For F4: React, Zustand or
   TanStack Router named in CLAUDE.md lines 25, 81, 112, 183; CONTRIBUTING.md lines 9, 36, 39; FORK.md lines 60, 98,
   173 to 189 (the routing section still describes `router/hooks.tsx`); AGENTS.md line 7.
+
+- 2026-12-04, F4 (Codex): updated the frontend and contributor docs for Solid 2, the router and
+  its location store, the data layer, and the current checks. The upstream porting skill now
+  covers rewriting React UI and tests in Solid. Used post-F2 names or described files by role.
 
 ## Handoff: work packages
 
