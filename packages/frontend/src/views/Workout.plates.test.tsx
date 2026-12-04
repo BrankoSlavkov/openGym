@@ -205,7 +205,7 @@ describe('plate line under set rows', () => {
     const sc = document.createElement('div')
     document.body.appendChild(sc)
     const sr = mountRoot(sc)
-    interact(() => sr.render(requiredTestValue(sheet).render(() => {})))
+    interact(() => sr.render(() => requiredTestValue(sheet).view(() => {})))
     unfold(sc)
     const item = [...sc.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('Plate loading'))
     expect(item).toBeTruthy()
@@ -229,11 +229,8 @@ describe('plate line under set rows', () => {
     document.body.appendChild(sc)
     const sr = mountRoot(sc)
     interact(() =>
-      sr.render(
-        requiredTestValue(useUI
-          .getState()
-          .sheets.at(-1))
-          .render(() => {}),
+      sr.render(() =>
+        requiredTestValue(useUI.getState().sheets.at(-1)).view(() => {}),
       ),
     )
     unfold(sc)
@@ -258,11 +255,8 @@ describe('plate line under set rows', () => {
     document.body.appendChild(sc)
     const sr = mountRoot(sc)
     interact(() =>
-      sr.render(
-        requiredTestValue(useUI
-          .getState()
-          .sheets.at(-1))
-          .render(() => {}),
+      sr.render(() =>
+        requiredTestValue(useUI.getState().sheets.at(-1)).view(() => {}),
       ),
     )
     unfold(sc)

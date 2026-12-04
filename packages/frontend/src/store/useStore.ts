@@ -1,4 +1,4 @@
-import { getGetConfigQueryOptions } from '../generated/api.ts'
+import { getConfig } from '../generated/fetch.ts'
 import { queryClient } from '../lib/query-client.ts'
 import { bindQuerySession } from '../lib/query-session.ts'
 import { create } from './create-store.ts'
@@ -2183,7 +2183,10 @@ const initializeStore = (set: SetStore, get: GetStore): StoreState => {
     // meanwhile. Two callers that ask at once get one request: there is one answer to have.
     async refreshConfig(this: void) {
       try {
-        const c = await queryClient.fetchQuery(getGetConfigQueryOptions())
+        const c = await queryClient.fetchQuery({
+          queryKey: ['/api/config'],
+          queryFn: ({ signal }) => getConfig({ signal }),
+        })
         set({ config: c })
         return c
       } catch {

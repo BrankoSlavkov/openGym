@@ -9,21 +9,6 @@ const transport = {
 }
 
 export default defineConfig({
-  openGym: {
-    input,
-    output: {
-      target: resolve(output, 'api.ts'),
-      schemas: resolve(output, 'models'),
-      client: 'react-query',
-      httpClient: 'fetch',
-      clean: false,
-      urlEncodeParameters: true,
-      override: {
-        ...transport,
-        query: { signal: true },
-      },
-    },
-  },
   openGymFetch: {
     input,
     output: {

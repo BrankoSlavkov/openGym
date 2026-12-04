@@ -5,7 +5,6 @@ import { requiredTestValue } from './test-required.ts'
 // their next page by themselves once the "Show more" button at their foot comes near the screen
 // (lib/use-auto-more.ts). The button stays, and without IntersectionObserver it is the way on.
 // happy-dom has no IntersectionObserver, so a fake one stands in and is fired by hand.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -20,7 +19,6 @@ import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 beforeAll(() => loadSolidSheets())
 
-vi.mock('./router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 
 const observers: FakeIntersectionObserver[] = []
 class FakeIntersectionObserver extends IntersectionObserverFixture {
@@ -46,7 +44,7 @@ function render(node: import('./test-mount.ts').Renderable) {
 }
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
-  return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  return render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 const rows = (host: HTMLDivElement) => host.querySelectorAll<HTMLElement>('.list > .item').length - 1 // drop "Create your own"
 const showMore = (host: HTMLDivElement) => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show more')

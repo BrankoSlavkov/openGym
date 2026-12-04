@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal } from 'solid-js'
 import Icon, { ICON_NAMES } from './Icon.solid.tsx'
 import { CUSTOM_ICONS, LUCIDE_ICONS } from './icon-lucide.solid.ts'
-import { ICON_NAMES as REACT_ICON_NAMES } from './Icon.tsx'
+import { ICON_NAMES as PLAIN_ICON_NAMES } from './icon-names.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let root: TestRoot | undefined
@@ -23,8 +23,8 @@ const draw = (view: () => ReturnType<typeof Icon>) => {
 }
 
 describe('Icon (Solid)', () => {
-  it('knows every name the React Icon knows', () => {
-    expect([...ICON_NAMES].sort()).toEqual([...REACT_ICON_NAMES].sort())
+  it('knows every name of the plain list (icon-names.ts)', () => {
+    expect([...ICON_NAMES].sort()).toEqual([...PLAIN_ICON_NAMES].sort())
   })
 
   it('draws a Lucide icon with the app class, name and sizing', () => {

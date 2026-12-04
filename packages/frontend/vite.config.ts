@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, lazyPlugins } from "vite-plus";
-import react from "@vitejs/plugin-react";
 import solid from "@solidjs/vite-plugin";
 import { selectorStylesPlugin } from "./scripts/compile-selector-styles.ts";
 import stylex from "@stylexjs/unplugin/vite";
@@ -12,9 +11,9 @@ import { lazyAssets, stampSw } from "./scripts/sw-stamp.ts";
 import { compileWorker, workerSource } from "./scripts/compile-worker.ts";
 import { apiClient } from "./scripts/api-client.ts";
 
-// Solid packages ship JSX under their "solid" export condition (@solidjs/router's dist/index.jsx),
-// for the app's Solid compiler: those are Solid too.
-const SOLID_FILES = [/\.solid(?:\.test)?\.tsx$/, /[\\/]node_modules[\\/].*\.jsx$/];
+// Every .tsx file is Solid 2. Solid packages ship JSX under their "solid" export condition
+// (@solidjs/router's dist/index.jsx), for the app's Solid compiler: those are Solid too.
+const SOLID_FILES = [/\.tsx$/, /[\\/]node_modules[\\/].*\.jsx$/];
 
 // In tests the Solid plugin adds the "browser" resolve condition to every environment, and Vitest
 // starts its Node workers with the same conditions. Solid itself is inlined through Vite (its DOM
@@ -148,11 +147,8 @@ export default defineConfig({
       useCSSLayers: false,
       cssInjectionTarget: (fileName: string) => /(?:^|\/)index-[^/]+\.css$/.test(fileName),
     }),
-    // Solid migration (migration-plan.md): `*.solid.tsx` files are Solid 2, everything else React
-    // until its batch converts it. F2 renames the Solid files back and removes React.
     nodeConditionsInTests,
     solid({ include: SOLID_FILES }),
-    react({ exclude: SOLID_FILES }),
     umami,
     swStamp,
     catalogueMedia,

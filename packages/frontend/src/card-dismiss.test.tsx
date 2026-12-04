@@ -7,7 +7,6 @@ import { requiredTestValue } from './test-required.ts'
 // stretched over it (.tap-main) and the other control is a sibling above it. A tap on the control
 // does only that control's job, a tap on the card opens it, and nothing interactive sits inside
 // anything interactive (the axe rule "nested-interactive", checked here in the DOM).
-import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -24,11 +23,6 @@ import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const { navSpy } = vi.hoisted(() => ({ navSpy: vi.fn() }))
-vi.mock('./router/hooks.tsx', () => ({
-  useNavigate: () => navSpy,
-  useLocation: () => ({ pathname: '/', state: null, search: '' }),
-  useSearchParams: () => [new URLSearchParams()],
-}))
 vi.mock('./components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<typeof import('./components/sheets/solid-sheets-lazy.ts')>()),
   calendarSheet: vi.fn(),

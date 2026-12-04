@@ -1,11 +1,9 @@
 /** @jsxImportSource @solidjs/web */
 // One bottom sheet, centred dialog or full-screen viewer of the sheet host (Modals.solid.tsx), with
-// swipe-to-dismiss (sheet-drag.ts). Solid content (`view`) is drawn directly; React content goes
-// into an island until F1.
+// swipe-to-dismiss (sheet-drag.ts).
 import { onSettled, untrack, type Element as SolidElement } from 'solid-js'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { canTakeFocusBack } from '../../lib/focus-trap.ts'
-import { ReactNodeIsland } from '../../solid/ReactIsland.solid.tsx'
 import { createSheetDrag } from './sheet-drag.ts'
 
 export default function Sheet(props: { entry: SheetEntry }) {
@@ -15,10 +13,7 @@ export default function Sheet(props: { entry: SheetEntry }) {
   let box: HTMLDivElement | undefined
 
   // The content, made once: a lock() from inside it gives the entry a new object, not a new sheet.
-  const content = untrack((): SolidElement => {
-    const { view, render } = props.entry
-    return view ? view(close) : <ReactNodeIsland node={render(close)} />
-  })
+  const content = untrack((): SolidElement => props.entry.view(close))
 
   // A sheet is a dialog (1.4.5 QA): it says so, takes its heading as its name, and takes the focus
   // when it opens, so Tab and a screen reader start inside it. The focus goes to the sheet itself,
@@ -28,7 +23,7 @@ export default function Sheet(props: { entry: SheetEntry }) {
   onSettled(() => {
     const el = box
     if (!el) return
-    // React content arrives a little later than the sheet: name it once its heading is there.
+    // Content that arrives a little later than the sheet (a lazy part): name it once its heading is there.
     const name = () => {
       const title = el.querySelector('h1, h2, h3')?.textContent?.trim()
       if (title) el.setAttribute('aria-label', title)

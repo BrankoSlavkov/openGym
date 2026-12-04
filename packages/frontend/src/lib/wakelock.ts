@@ -5,7 +5,6 @@
 // switch, app backgrounded, screen locked by hand). A one-shot request therefore works
 // exactly once and then silently dies, which is why `wanted` is kept as our own intent
 // and the lock is re-acquired on every visibilitychange for as long as it holds.
-import { useEffect } from 'react'
 import type { AppState } from './domain-types.ts'
 
 export const wakeLockSupported = () => 'wakeLock' in navigator
@@ -55,15 +54,6 @@ export function releaseWakeLock() {
   const s = sentinel
   sentinel = null
   if (s) s.release().catch(() => {})
-}
-
-// Holds the lock for as long as `enabled` stays true.
-export function useWakeLock(enabled: boolean): void {
-  useEffect(() => {
-    if (!enabled) return
-    requestWakeLock()
-    return releaseWakeLock
-  }, [enabled])
 }
 
 /**

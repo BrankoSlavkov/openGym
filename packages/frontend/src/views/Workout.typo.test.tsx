@@ -66,11 +66,8 @@ function mount(sets: { w: number; r: number; done: boolean }[], workouts: { id: 
 const tick = (el: HTMLDivElement, n = 1) => interact(() => requiredTestValue(el.querySelector<HTMLElement>(`[aria-label^="Set ${n} done"]`)).click())
 const setAt = (i: number) => requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[i]
 const sheet = () =>
-  render(
-    requiredTestValue(useUI
-      .getState()
-      .sheets.at(-1))
-      .render(() => {}),
+  render(() =>
+    requiredTestValue(useUI.getState().sheets.at(-1)).view(() => {}),
   )
 const button = (el: HTMLDivElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)
 

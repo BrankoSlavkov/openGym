@@ -53,11 +53,8 @@ vi.mock('../../lib/api.ts', () => ({
 vi.mock('../../store/useUI.ts', () => {
   const snap = () => ({
     toast: (...a: unknown[]) => fixture.toast(...a),
-    openSheet: (
-      _render: import('../../store/useUI.ts').SheetEntry['render'],
-      opts: import('../../store/useUI.ts').SheetOptions,
-    ) => {
-      fixture.sheets.push(requiredTestValue(opts.view))
+    openSheet: (view: import('../../store/useUI.ts').SheetEntry['view']) => {
+      fixture.sheets.push(requiredTestValue(view))
       return { id: 's', close: () => {}, lock: () => {} }
     },
   })

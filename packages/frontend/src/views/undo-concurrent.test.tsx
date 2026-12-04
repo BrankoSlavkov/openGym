@@ -7,7 +7,6 @@ import { requiredTestValue } from '../test-required.ts'
 // nothing happened", so that change has to survive, on every device, in either merge order.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn(), useParams: () => ({}) }))
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
   chime: vi.fn(),

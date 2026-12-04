@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({ sheets: [] as ((close: () => void) => SolidEle
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     // openSolidSheet passes the Solid content as `view`; that is what the host draws.
-    openSheet: (_render: unknown, opts: { view: (close: () => void) => SolidElement }) => {
-      mocks.sheets.push(opts.view)
+    openSheet: (view: (close: () => void) => SolidElement) => {
+      mocks.sheets.push(view)
       return { close: vi.fn() }
     },
   })

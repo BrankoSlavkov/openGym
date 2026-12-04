@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// createTour follows the tour's own little store (lib/tour.ts) as a signal, like useTour.
+// createTour follows the tour's own little store (lib/tour.ts) as a signal.
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createRoot, createMemo, flush } from 'solid-js'
 import { closeTour, openTour, startTour, tourBack } from '../lib/tour.ts'

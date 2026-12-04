@@ -4,7 +4,6 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { bindUI } from '../ui.tsx'
 import { CATALOGUE, registerCustom } from '../../lib/exercises.ts'
 import { registerExerciseAliases } from '../../lib/exercise-aliases.ts'
 import { requiredTestValue } from '../../test-required.ts'
@@ -13,7 +12,6 @@ import { exerciseDetailSheet, loadSolidSheets } from './solid-sheets-lazy.ts'
 import { mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 beforeAll(() => loadSolidSheets())
-bindUI(useUI)
 const mounted: TestRoot[] = []
 let host: HTMLElement
 beforeEach(() => {

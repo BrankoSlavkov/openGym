@@ -9,7 +9,6 @@ import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
-;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 const ex = { id: '0025', sets: 3, reps: 8 }
 const morning = { id: 'r-morning', name: 'Morning walk', emoji: '', ex: [ex] }

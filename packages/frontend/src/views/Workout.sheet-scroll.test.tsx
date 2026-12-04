@@ -28,7 +28,6 @@ vi.mock('../lib/api.ts', () => ({
   IS_ANDROID: false,
   BIO: 'biometrics',
 }))
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 
 let host: HTMLElementTagNameMap['div'],
   root: TestRoot,

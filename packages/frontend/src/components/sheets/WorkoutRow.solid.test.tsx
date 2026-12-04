@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Solid workout row and noted-day row (the React ones: sheets.workout-media.test.tsx): the line
+// The workout row and noted-day row: the line
 // under the name, the media badge with its name, the PR count, and a tap.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../../store/useStore.ts'

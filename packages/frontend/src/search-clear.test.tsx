@@ -3,7 +3,6 @@ import { requiredTestValue } from './test-required.ts'
 // The × in the exercise search (Library and the exercise picker), beside the live result
 // count (search-count.test.tsx). It shows while there is text, one tap empties the search, and it
 // clears only the text: a body-part filter that also narrows the list keeps its count.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -28,7 +27,7 @@ function mount(node: import('./test-mount.ts').Renderable) {
 }
 const renderTopSheet = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  return mount(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  return mount(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 function type(el: HTMLElement, value: string) {
   requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(el, value)

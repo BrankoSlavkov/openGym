@@ -30,11 +30,10 @@ export function mountAnySheet(mounted: TestRoot[]): HTMLDivElement {
   return host
 }
 
-/** What draws a sheet entry: its Solid `view`, or a React sheet's `render`, closing it on close. */
+/** What draws a sheet entry: its `view`, closing it on close. */
 export function sheetNode(sheet: SheetEntry): Renderable {
   const close = () => useUI.getState().closeSheet(sheet.id)
-  const view = sheet.view
-  return view ? () => view(close) : sheet.render(close)
+  return () => sheet.view(close)
 }
 
 /** Unmounts every root mountTopSheet made. */

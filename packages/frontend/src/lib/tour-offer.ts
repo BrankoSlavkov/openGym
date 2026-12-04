@@ -7,7 +7,6 @@
 // with the keyboard, and nothing touched, typed or scrolled for a moment. Someone who just sits
 // on Home still gets it after the same 1.2 s. Someone who is busy gets it once they stop.
 // The watch only stamps a time on each event; one timer does the asking.
-import { useEffect, useRef } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { tourState, openTour, readTour, shouldOffer, resumeAt } from './tour.ts'
@@ -134,21 +133,4 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS }: O
   }
   tm = setTimeout(check, settle)
   return stop
-}
-
-/** App's side: asks once per start, after the first setup (`ready`), in the first idle moment. */
-export function useTourOffer(ready: boolean, preload?: Preload) {
-  const asked = useRef(false)
-  const S = useStore((s) => s.S)
-  const synced = useStore((s) => !s.user || (s.sync?.status === 'ok' && s.sync.lastSynced > 0))
-  const due = ready && !asked.current && !!S && !!offerDue()
-  useEffect(() => {
-    if (!due || asked.current) return
-    return watchTourOffer({
-      onAsked: () => {
-        asked.current = true
-      },
-      preload,
-    })
-  }, [due, synced])
 }

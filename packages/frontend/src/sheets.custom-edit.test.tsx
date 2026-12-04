@@ -11,7 +11,6 @@ import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { bindUI } from './components/ui.tsx'
 import { createComponent } from 'solid-js'
 import Thumb from './components/Thumb.solid.tsx'
 import { customExSheet, exConfigSheet } from './sheets.tsx'
@@ -19,8 +18,6 @@ import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from './test-mount.ts'
 
 beforeAll(() => loadSolidSheets())
-
-bindUI(useUI)
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S

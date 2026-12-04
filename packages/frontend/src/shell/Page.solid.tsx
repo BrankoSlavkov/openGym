@@ -26,8 +26,6 @@ import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'
 import { nav } from '../lib/nav.ts'
 import { matchPath, type ViewName } from '../router/app-routes.ts'
-import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
-import { VIEWS, pageWrap } from './react-parts.ts'
 import { SOLID_VIEWS } from './solid-views.ts'
 // Only drawn when a screen throws: its own chunk (it brings Button and the icon set).
 const ScreenFailed = lazy(() => import('./ScreenFailed.solid.tsx').then((m) => ({ default: m.ScreenFailed })))
@@ -138,12 +136,6 @@ export function RoutePage(props: { pathname: string }) {
               </Loading>
             </Errored>
           )
-        }}
-      </Match>
-      <Match when={'view' in decision() && decision()}>
-        {(d) => {
-          const v = () => (d() as Shown).view as keyof typeof VIEWS
-          return <ReactIsland component={VIEWS[v()]!} wrap={pageWrap(props.pathname, (d() as Shown).params)} />
         }}
       </Match>
     </Switch>

@@ -906,7 +906,7 @@ describe('the gate has something real to read', () => {
     const src = readFileSync(new URL('../store/useStore.ts', import.meta.url), 'utf8')
     expect(src).toMatch(/\bconfig:\s*null\b/)
     expect(src).toMatch(/set\(\s*\{\s*config[:\s]/)
-    expect(src).toMatch(/queryClient\.fetchQuery\(getGetConfigQueryOptions\(\)\)/)
+    expect(src).toMatch(/queryClient\.fetchQuery\(\{\s*queryKey: \['\/api\/config'\]/)
     // and boot() must actually reach it, however it is spelled
     expect(src).toMatch(/loadConfig\(\)|config:\s*await api\(/)
   })

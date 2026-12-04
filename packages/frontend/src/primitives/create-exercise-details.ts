@@ -1,4 +1,4 @@
-// The Solid side of useExerciseDetails (lib/exercise-details.ts): an accessor that changes once the
+// Follows lib/exercise-details.ts: an accessor that changes once the
 // exercise steps and descriptions have loaded in their own chunk, so a memo that reads it and then
 // instrFor / descFor runs again (migration-plan.md, B4).
 import { createSignal, onSettled, untrack, type Accessor } from 'solid-js'

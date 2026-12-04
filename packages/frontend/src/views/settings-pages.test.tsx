@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
     config: null,
     push: false,
     pushOn: false,
-    sheets: [] as Pick<import('../store/useUI.ts').SheetEntry, 'render' | 'view'>[],
+    sheets: [] as Pick<import('../store/useUI.ts').SheetEntry, 'view'>[],
     navs: [] as unknown[][],
     toast: null as null | import('vite-plus/test').Mock<(...args: unknown[]) => unknown>,
 
@@ -73,8 +73,8 @@ vi.mock('../store/useStore.ts', async () => {
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: mocks.toast,
-    openSheet: (render: import('../store/useUI.ts').SheetEntry['render'], opts?: Partial<import('../store/useUI.ts').SheetEntry>) => {
-      mocks.sheets.push({ render, view: opts?.view })
+    openSheet: (view: import('../store/useUI.ts').SheetEntry['view']) => {
+      mocks.sheets.push({ view })
       return { close: vi.fn() }
     },
   })
@@ -108,7 +108,6 @@ vi.mock('../sheets.tsx', () => ({
 import SettingsScreen from './settings/SettingsScreen.solid.tsx'
 import { setNav } from '../lib/nav.ts'
 import { FLOWS } from '../lib/tour.ts'
-import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import { typeInto } from '../components/sheets/top-sheet.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'

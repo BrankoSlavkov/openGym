@@ -2,7 +2,6 @@
 // @vitest-environment happy-dom
 // A sheet is a dialog (1.4.5 QA): named, modal, focused on open, and the focus goes back to the
 // button that opened it. Before, the focus stayed on the page behind and ended on <body>.
-import { createElement, Fragment } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import Modals from './Modals.solid.tsx'
 import { interactAsync } from '../test-mount.ts'
@@ -54,24 +53,6 @@ describe('a sheet as a dialog', () => {
     ])
     expect(dialogs()[0].className).toContain('center')
     expect(dialogs()[0].getAttribute('aria-label')).toBe('Workout complete!')
-  })
-
-  it('is named after the heading of React content too, once the island has drawn it', async () => {
-    await setSheets([
-      sheet('react', {
-        render: () =>
-          createElement(
-            Fragment,
-            null,
-            createElement('h3', null, 'Plate calculator'),
-            createElement('button', null, 'OK'),
-          ),
-      }),
-    ])
-    await interactAsync(() => new Promise((r) => setTimeout(r, 0))) // the MutationObserver's turn
-    const [d] = dialogs()
-    expect(d.querySelector('h3')?.textContent).toBe('Plate calculator')
-    expect(d.getAttribute('aria-label')).toBe('Plate calculator')
   })
 
   it('takes the focus when it opens, on the sheet itself and not on its first field', async () => {

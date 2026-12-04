@@ -12,6 +12,6 @@ export function workoutOption(host: ParentNode, label: string): HTMLElement | un
   if (!sheet) throw new Error('no sheet opened')
   const menu = document.createElement('div')
   document.body.appendChild(menu)
-  interact(() => mountRoot(menu).render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  interact(() => mountRoot(menu).render(() => sheet.view(() => useUI.getState().closeSheet(sheet.id))))
   return [...menu.querySelectorAll<HTMLElement>('.menu-item')].find((el) => el.querySelector('.tt')?.textContent === label)
 }

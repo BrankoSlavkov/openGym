@@ -16,7 +16,7 @@ import { finishWorkout, finishWorkoutSheet } from '../sheets.tsx'
 import { menuItemsOf } from '../lib/menu-items.ts'
 import type { ActiveEntry, ActiveSession, AppState, EffortScale, EntryTarget, SetRow, WorkoutView } from '../lib/domain-types.ts'
 
-import type { MenuOptions, MenuSection } from '../sheets.tsx'
+import type { MenuOptions, MenuSection } from '../components/sheets/MenuSheet.solid.tsx'
 import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => {
     startWork: vi.fn(),
     stopRest: vi.fn<() => void>(),
     stopWork: vi.fn<() => void>(),
-    confirmSheet: vi.fn<typeof import('../sheets.tsx').confirmSheet>(),
+    confirmSheet: vi.fn<typeof import('../components/sheets/ConfirmSheet.solid.tsx').confirmSheet>(),
     workoutCompleteSheet: vi.fn<typeof import('../sheets.tsx').workoutCompleteSheet>(),
     exercisePicker: vi.fn<typeof import('../sheets.tsx').exercisePicker>(),
     exConfigSheet: vi.fn<typeof import('../sheets.tsx').exConfigSheet>(),
@@ -41,7 +41,7 @@ const mocks = vi.hoisted(() => {
     headerHeight: 0,
     swapActiveWorkoutExercise: vi.fn<typeof import('../sheets.tsx').swapActiveWorkoutExercise>(),
     swapActiveWorkoutToBackup: vi.fn<typeof import('../sheets.tsx').swapActiveWorkoutToBackup>(),
-    menuSheet: vi.fn<typeof import('../sheets.tsx').menuSheet>(),
+    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.solid.tsx').menuSheet>(),
     effortPickerSheet: vi.fn<typeof import('../sheets.tsx').effortPickerSheet>(),
     exerciseHistorySheet: vi.fn<typeof import('../sheets.tsx').exerciseHistorySheet>(),
     renameWorkoutSheet: vi.fn<typeof import('../sheets.tsx').renameWorkoutSheet>(),
@@ -3089,7 +3089,7 @@ describe('workout view header menu', () => {
   const item = (menu: MenuOptions, label: string) => menuItemsOf(menu).find((it) => it.label === label)
 
   // The header ⋮ now leads with "Add routine"; the layouts moved to a nested "Layout" sheet.
-  const openLayout = async (menu: import("../sheets.tsx").MenuOptions) => {
+  const openLayout = async (menu: import("../components/sheets/MenuSheet.solid.tsx").MenuOptions) => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(item(menu, 'Layout')).onClick)()
     })

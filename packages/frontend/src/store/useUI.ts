@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { Element as SolidElement } from 'solid-js'
 import { create } from './create-store.ts'
 import type { StoreApi } from './create-store.ts'
@@ -97,10 +96,8 @@ export type WorkDone = (elapsed: number, info?: { chimed?: boolean; endedAt?: nu
 export type SheetKind = 'sheet' | 'center' | 'viewer'
 export interface SheetEntry {
   id: string
-  /** React content; for a Solid sheet a SolidIsland around `view` (shell/solid-sheet.ts). */
-  render: (close: () => void) => ReactNode
-  /** Solid content, drawn by the Solid sheet host directly (components/Modals.solid.tsx). */
-  view?: (close: () => void) => SolidElement
+  /** The sheet's content, drawn by the sheet host (components/Modals.solid.tsx). */
+  view: (close: () => void) => SolidElement
   kind: SheetKind
   locked: boolean
   wide: boolean
@@ -109,8 +106,6 @@ export interface SheetOptions {
   kind?: SheetKind
   locked?: boolean
   wide?: boolean
-  /** Set by openSolidSheet: the sheet's Solid content. */
-  view?: (close: () => void) => SolidElement
 }
 export interface SheetHandle {
   id: string
@@ -148,7 +143,7 @@ export interface UIState {
   timerFlashId: number
   bindAuto: (h: AutoHooks) => () => void
   flashTimer: () => void
-  openSheet: (render: SheetEntry['render'], opts?: SheetOptions) => SheetHandle
+  openSheet: (view: SheetEntry['view'], opts?: SheetOptions) => SheetHandle
   closeSheet: (id: string) => void
   closeAll: () => void
   toast: (msg: string, opts?: ToastOptions) => void
@@ -517,7 +512,7 @@ function endTone(enabled: boolean | undefined, kind: string | boolean | null | u
 }
 
 const initializeUI = (set: SetUI, get: GetUI): UIState => ({
-  sheets: [], // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
+  sheets: [], // { id, view:(close)=>JSX, kind:'sheet'|'center', locked, wide }
   toastMsg: '',
   toastAction: null, // { label, run, id } while the toast offers an action (Undo)
   swipeHint: null, // { idx, i, id }: the set row showing the one-time swipe hint (Workout.tsx)
@@ -540,9 +535,9 @@ const initializeUI = (set: SetUI, get: GetUI): UIState => ({
     set((s) => ({ timerFlashId: s.timerFlashId + 1 }))
   },
 
-  openSheet(this: void, render, { kind = 'sheet', locked = false, wide = false, view } = {}) {
+  openSheet(this: void, view, { kind = 'sheet', locked = false, wide = false } = {}) {
     const id = uid()
-    set((s) => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, ...(view ? { view } : {}) }] }))
+    set((s) => ({ sheets: [...s.sheets, { id, view, kind, locked, wide }] }))
     const close = () => get().closeSheet(id)
     return {
       id,

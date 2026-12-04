@@ -1,6 +1,5 @@
 // Shared set-up for the sheet host's tests (components/Modals.*.solid.test.tsx): the real useUI
 // store, history spied on, a window with no keyboard up, and the host drawn into the page.
-import { createElement, type ReactNode } from 'react'
 import type { Element as SolidElement } from 'solid-js'
 import { vi } from 'vite-plus/test'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
@@ -10,23 +9,13 @@ import { requiredTestValue } from '../../test-required.ts'
 interface SheetOpts {
   locked?: boolean
   kind?: SheetEntry['kind']
-  /** Solid content; the default is an empty div. */
+  /** The content; the default is an empty div. */
   view?: (close: () => void) => SolidElement
-  /** React content instead of `view`, drawn in an island. */
-  render?: (close: () => void) => ReactNode
 }
 
-/** A sheet entry as useUI.openSheet makes it, with Solid content unless `render` is given. */
-export function sheet(id: string, { locked = false, kind = 'sheet', view, render }: SheetOpts = {}): SheetEntry {
-  if (render) return { id, kind, locked, wide: false, render }
-  return {
-    id,
-    kind,
-    locked,
-    wide: false,
-    render: () => createElement('div'),
-    view: view ?? (() => document.createElement('div')),
-  }
+/** A sheet entry as useUI.openSheet makes it. */
+export function sheet(id: string, { locked = false, kind = 'sheet', view }: SheetOpts = {}): SheetEntry {
+  return { id, kind, locked, wide: false, view: view ?? (() => document.createElement('div')) }
 }
 
 export const sheets = () => useUI.getState().sheets

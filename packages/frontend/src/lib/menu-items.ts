@@ -12,9 +12,19 @@ export interface Menu<T> {
 }
 
 type Truthy<T> = Exclude<T, null | undefined | false | 0 | ''>
+type ListItem<L> = NonNullable<L> extends readonly (infer I)[] ? I : never
+type SectionItem<G> = G extends { items?: infer L } ? ListItem<L> : never
+/** The row type of a menu, read off its `items`, or its sections' when it has no `items`. */
+type ItemOf<M> = 'items' extends keyof M
+  ? ListItem<M['items' & keyof M]>
+  : 'sections' extends keyof M
+    ? SectionItem<ListItem<M['sections' & keyof M]>>
+    : never
 
-export function menuItemsOf<T>(menu: Menu<T>): Truthy<T>[] {
-  const flat = (list?: MenuSection<T>[] | undefined): (T | null | undefined | false | 0 | '')[] =>
+export function menuItemsOf<M extends Menu<unknown>>(menu: M): Truthy<ItemOf<M>>[]
+export function menuItemsOf<T>(menu: Menu<T>): Truthy<T>[]
+export function menuItemsOf(menu: Menu<unknown>): unknown[] {
+  const flat = (list?: MenuSection<unknown>[] | undefined): unknown[] =>
     (list || []).flatMap((g) => (g.more ? flat(g.more) : g.items || []))
-  return (menu.sections ? flat(menu.sections) : menu.items || []).filter((item): item is Truthy<T> => Boolean(item))
+  return (menu.sections ? flat(menu.sections) : menu.items || []).filter(Boolean)
 }

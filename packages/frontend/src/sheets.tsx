@@ -1,9 +1,7 @@
 // The app's bottom sheets. Each sheet lives in its own file under components/sheets/ (one sheet
 // per file, shared pieces in components/sheets/shared/); this module re-exports them so every
 // existing `import ... from './sheets.tsx'` keeps working.
-export { type ConfirmOptions, confirmSheet } from './components/sheets/ConfirmSheet.tsx'
 export { addDeviceDataMessage, addDeviceSetupMessage } from './components/sheets/add-device-text.ts'
-export { type MenuItem, type MenuSection, type MenuOptions, menuSheet } from './components/sheets/MenuSheet.tsx'
 export { loadStarterPlan } from './components/sheets/starter-plan-load.ts'
 export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
 export { type DetailTag, detailTags } from './components/sheets/detail/detail-tags.ts'
@@ -62,7 +60,6 @@ export {
 // Solid workout sheets, loaded on first use.
 export { workoutDateSheet, workoutDurationSheet, workoutDetailSheet } from './components/sheets/solid-sheets-lazy.ts'
 export { shareWorkoutSheet } from './components/sheets/solid-sheets-lazy.ts'
-export { type WorkoutRowProps, WorkoutRow, DayNoteRow } from './components/sheets/WorkoutRow.tsx'
 export {
   type StartOptions,
   startFlow,

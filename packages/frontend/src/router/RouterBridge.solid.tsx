@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
-// Connects the Solid router to the location store the React views read (router/hooks.tsx), both
-// ways: each location the router settles on is published, and the store's navigate() goes through
-// the router. Rendered once, under <Router>, by the shell (and by tests that need real history).
-// Removed in F1 with the React views.
+// Connects the Solid router to the location store (location-store.ts), both ways: each location the
+// router settles on is published, and the store's navigate() goes through the router. Rendered once,
+// under <Router>, by the shell (and by tests that need real history).
 import { createEffect, createMemo, flush, untrack } from 'solid-js'
 import { useLocation, useNavigate } from '@solidjs/router'
 import type { createBridgeStore, NavigationType } from './location-store.ts'

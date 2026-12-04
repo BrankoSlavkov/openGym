@@ -22,9 +22,7 @@ export function pickDate(field: HTMLElement | null | undefined, iso: string): bo
   document.body.appendChild(host)
   const root = mountRoot(host)
   const close = () => useUI.getState().closeSheet(sheet.id)
-  // A Solid DateField (DateField.solid.tsx) opens a Solid picker: drawn from its view.
-  const view = sheet.view
-  interact(() => root.render(view ? () => view(close) : sheet.render(close)))
+  interact(() => root.render(() => sheet.view(close)))
   const q = (sel: string) => host.querySelector<HTMLButtonElement>(sel)
   const y = +iso.slice(0, 4),
     m = +iso.slice(5, 7) - 1

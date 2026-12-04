@@ -42,8 +42,8 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: vi.fn(),
-    openSheet: (render: CaughtSheet['render'], opts?: { view?: CaughtSheet['view'] }) => {
-      mocks.sheets.push({ render, view: opts?.view })
+    openSheet: (view: CaughtSheet['view']) => {
+      mocks.sheets.push({ view })
       return {}
     },
   })

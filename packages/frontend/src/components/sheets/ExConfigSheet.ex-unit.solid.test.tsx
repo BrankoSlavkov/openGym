@@ -9,7 +9,6 @@ import { useStore, DEF } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { exConfigSheet, loadSolidSheets } from '../../sheets.tsx'
 import { withExUnit } from '../../lib/ex-unit.ts'
-import { bindUI } from '../../components/ui.tsx'
 import { EXIDX } from '../../lib/exercises.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
@@ -50,7 +49,6 @@ const slot = { sets: 3, reps: 5, mode: 'reps', weight: 61.235 }
 
 describe('the exercise’s weight unit', () => {
   beforeEach(() => {
-    bindUI(useUI)
     useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
     useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), unit: 'kg' }, user: null })
     document.body.innerHTML = ''

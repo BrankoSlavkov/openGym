@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { QueryClient } from "@tanstack/react-query";
+import { createQueryClient } from "./query-client.ts";
 import { api } from "./api.ts";
 import {
-  getGetConfigQueryOptions,
   getConfig,
   getMedia,
   calendarFeed,
   getApiDocs,
   getShared,
-} from "../generated/api.ts";
+} from "../generated/fetch.ts";
 
 vi.mock("./api.ts", () => ({ api: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
@@ -63,9 +62,12 @@ describe("generated API client", () => {
   });
 
   it("deduplicates concurrent config reads and forwards the cancellation signal", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const client = createQueryClient();
     vi.mocked(api).mockImplementation(async () => ({ allow_guest: true }));
-    const options = getGetConfigQueryOptions();
+    const options = {
+      queryKey: ["/api/config"],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getConfig({ signal }),
+    };
     await Promise.all([client.fetchQuery(options), client.fetchQuery(options)]);
     expect(api).toHaveBeenCalledTimes(1);
     expect(api).toHaveBeenCalledWith(

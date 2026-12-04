@@ -3,7 +3,7 @@
 // The Solid controls (ui.solid.ts) against the same cases as the React ones (ui.test.tsx).
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { NumberField, Row, Slider, SLIDER_GRAB_PX, Switch } from './ui.solid.ts'
+import { NumberField, numWidthCh, Row, Slider, SLIDER_GRAB_PX, Switch } from './ui.solid.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLDivElement, root: TestRoot
@@ -91,6 +91,13 @@ describe('Slider (Solid)', () => {
 })
 
 describe('NumberField (Solid)', () => {
+  // Digits are one ch each under tabular numerals; a decimal point is narrower.
+  it('measures digits as one ch and a decimal point as half', () => {
+    expect(numWidthCh('82')).toBe(2)
+    expect(numWidthCh('82.5')).toBe(3.5)
+    expect(numWidthCh('')).toBe(1)
+  })
+
   it('tracks the draft on screen while typing, sized to it with fit', () => {
     const [fit, setFit] = createSignal(true)
     interact(() =>

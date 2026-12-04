@@ -7,7 +7,7 @@
 //   await act(...)            -> await interactAsync(...)
 //   act(async () => ...)      -> interactAsync(async () => ...)
 //   act(...)                  -> interact(...)
-//   globalThis["IS_REACT_ACT_ENVIRONMENT"] = true   -> removed (test-mount.ts sets it)
+//   globalThis["IS_REACT_ACT_ENVIRONMENT"] = true   -> removed (no React here)
 // and the imports to match. Idempotent: a converted file is left as it is.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'

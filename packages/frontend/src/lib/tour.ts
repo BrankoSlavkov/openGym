@@ -6,7 +6,6 @@
 // fetched only when it opens.
 //
 // Tour progress is kept in this browser's local storage.
-import { useSyncExternalStore } from 'react'
 import type { AppState } from './domain-types.ts'
 
 export type Tutorial = 'plan' | 'custom' | 'edit' | 'backup'
@@ -500,7 +499,6 @@ export function closeTour() {
 export const startTour = (at: string | null = null, flow: Flow = 'tour') =>
   openTour(flow === 'tour' ? { kind: 'run', at } : { kind: 'run', at, flow })
 
-export const useTour = () => useSyncExternalStore(subscribe, tourState, tourState)
 /** Calls `f` whenever the tour opens, closes or changes; returns the unsubscribe (primitives/create-tour.ts). */
 export const subscribeTour = (f: () => void): (() => void) => {
   const off = subscribe(f)

@@ -5,7 +5,6 @@ import { requiredTestValue } from './test-required.ts'
 // thumbnail and a grid of picture cards with the name under the picture. The list stays the default, so a profile that
 // never touches the button sees exactly what it saw before.
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -18,11 +17,6 @@ import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 beforeAll(() => loadSolidSheets())
 
-vi.mock('./router/hooks.tsx', () => ({
-  useNavigate: () => () => {},
-  useLocation: () => ({ pathname: '/muscles', state: null }),
-  useSearchParams: () => [new URLSearchParams()],
-}))
 
 const mounted: TestRoot[] = []
 const view = () => useStore.getState().S.exerciseView
@@ -37,7 +31,7 @@ function render(node: import('./test-mount.ts').Renderable) {
 // Renders whatever sheet is on top and returns its host element.
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
-  return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  return render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 const toggle = (host: HTMLDivElement) => host.querySelector<HTMLButtonElement>('button[aria-label="Cards"]')
 // The button belongs to the search row, next to the field — never in a header (see the next test).
