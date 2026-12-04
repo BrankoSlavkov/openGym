@@ -1,6 +1,7 @@
-import { createEffect, createMemo, createSignal, onCleanup, runWithOwner, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js'
 import type { SharedItem } from '../../generated/models/index.ts'
 import { listShared, withdrawShared } from '../../data/community.ts'
+import { readFresh } from '../../data/session.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { type libraryOf, sharedError, sharedErrorFields } from '../../lib/shared-library.ts'
@@ -29,7 +30,7 @@ export default function AvatarShareRow(props: { lib: ReturnType<typeof libraryOf
 
   const load = (afterPublish = false) => {
     const request = ++sequence
-    return runWithOwner(null, () => listShared({ type: 'avatar', mine: '1' }))
+    return readFresh(listShared, { type: 'avatar', mine: '1' })
       .then((r) => {
         if (request !== sequence) return
         setItem(
