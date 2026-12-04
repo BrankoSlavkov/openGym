@@ -137,6 +137,22 @@ describe('the docked rest bar', () => {
     expect($(host, '#timer .tclock .lbl').textContent).toBe('Paused')
   })
 
+  it('keeps the dock and its displayed values when another set starts the same rest', () => {
+    interact(() => useUI.getState().startRest(90, 0, { forSet: 0 }))
+    mount()
+    const bar = $(host, '#timer')
+    const mutations = new MutationObserver(() => {})
+    mutations.observe(bar, { attributes: true, childList: true, characterData: true, subtree: true })
+    try {
+      interact(() => useUI.getState().startRest(90, 0, { forSet: 1 }))
+      expect($(host, '#timer')).toBe(bar)
+      expect(mutations.takeRecords()).toEqual([])
+      expect(useUI.getState().timer).toMatchObject({ left: 90, forIdx: 0, forSet: 1 })
+    } finally {
+      mutations.disconnect()
+    }
+  })
+
   it('opens the wheel at the time left, and Done sets the rest to what was picked', () => {
     interact(() => useUI.getState().startRest(90, 3))
     mount()

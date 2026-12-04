@@ -33,9 +33,10 @@ function View(props: {
       <For each={shapes().muscles}>
         {(s) => {
           const heard = () => !!props.onMuscle && s.lead
+          const shade = createMemo(() => muscleClass(props.levels, s.slug, props.view, props.selected))
           return (
             <path
-              class={muscleClass(props.levels, s.slug, props.view, props.selected)}
+              class={shade()}
               d={s.d}
               onClick={() => props.onMuscle?.(s.slug)}
               onKeyDown={(event) => {
