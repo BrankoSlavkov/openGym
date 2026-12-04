@@ -13,11 +13,12 @@ import UserDetail from './admin/UserDetail.tsx'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 const request = vi.mocked(api)
-const settle = () => interactAsync(() => new Promise<void>((r) => setTimeout(r, 0)))
+const settle = () => interactAsync(() => vi.advanceTimersByTimeAsync(1))
 
 let host: HTMLDivElement, root: TestRoot
 let answer: (value: unknown) => void
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   request.mockReset()
   request.mockImplementation((path: string) =>
     String(path).startsWith('/api/admin/user?')
@@ -34,11 +35,14 @@ beforeEach(() => {
   root = mountRoot(host)
   interact(() => root.render(() => <Modals />))
 })
-afterEach(() => {
+afterEach(async () => {
   interact(() => useUI.setState({ sheets: [] }))
   interact(() => root.unmount())
   host.remove()
   useStore.setState({ user: null })
+  // The modal's delayed scroll restore still needs the window after the sheet closes.
+  await interactAsync(() => vi.runOnlyPendingTimersAsync())
+  vi.useRealTimers()
 })
 
 const press = (label: string) => {
