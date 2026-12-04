@@ -1,16 +1,15 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // P4 (1.4.5): controls that repeat down a list say what they act on. A routine used to have a
 // "Move up" per exercise and a workout a "Decrease" per set, all with one name for a screen
 // reader. The pieces every screen shares are checked here; the screens check their own lists
 // (Workout.test.tsx, RoutineEdit.move.test.tsx, Plan.rotation.test.tsx, the weigh-in tests).
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { nameIn } from './lib/a11y-name.ts'
-import { Segmented, Stepper } from './components/ui.tsx'
+import { Segmented, Stepper } from './components/ui.solid.ts'
 import { createComponent } from 'solid-js'
 import SwipeRow from './components/SwipeRow.solid.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
-
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
@@ -38,13 +37,13 @@ describe('nameIn: the thing first, then the control', () => {
 describe('Stepper', () => {
   it('names its − and + after its label, so three steppers in a sheet are three pairs of names', () => {
     void interact(() =>
-      root.render(
+      root.render(() => (
         <>
           <Stepper label="Sets" value={3} onChange={() => {}} />
           <Stepper label="Reps" value={8} onChange={() => {}} />
           <Stepper label="Weight (kg)" value={60} onChange={() => {}} />
-        </>,
-      ),
+        </>
+      )),
     )
     const all = names('button')
     expect(all).toEqual([
@@ -57,17 +56,21 @@ describe('Stepper', () => {
     ])
     expect(names('input')).toEqual(['Sets', 'Reps', 'Weight (kg)'])
     // the label on screen is the same as ever
-    expect([...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)).toEqual(['Sets', 'Reps', 'Weight (kg)'])
+    expect([...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)).toEqual([
+      'Sets',
+      'Reps',
+      'Weight (kg)',
+    ])
   })
   it('says the row it is in when a list repeats it (`of`)', () => {
     void interact(() =>
-      root.render(
+      root.render(() => (
         <>
           {[1, 2].map((n) => (
-            <Stepper key={n} label="Rest (s)" of={`Set ${n}`} value={60} onChange={() => {}} />
+            <Stepper label="Rest (s)" of={`Set ${n}`} value={60} onChange={() => {}} />
           ))}
-        </>,
-      ),
+        </>
+      )),
     )
     expect(names('button')).toEqual([
       'Set 1: Rest (s): Decrease',
@@ -76,10 +79,13 @@ describe('Stepper', () => {
       'Set 2: Rest (s): Increase',
     ])
     expect(names('input')).toEqual(['Set 1: Rest (s)', 'Set 2: Rest (s)'])
-    expect([...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)).toEqual(['Rest (s)', 'Rest (s)'])
+    expect([...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)).toEqual([
+      'Rest (s)',
+      'Rest (s)',
+    ])
   })
   it('keeps a plain Decrease and Increase when it has no label at all', () => {
-    void interact(() => root.render(<Stepper value={3} onChange={() => {}} />))
+    void interact(() => root.render(() => <Stepper value={3} onChange={() => {}} />))
     expect(names('button')).toEqual(['Decrease', 'Increase'])
   })
 })
@@ -91,13 +97,13 @@ describe('Segmented', () => {
       { value: 0, label: 'All' },
     ]
     void interact(() =>
-      root.render(
+      root.render(() => (
         <>
           <Segmented of="Body weight" options={options} value={30} onChange={() => {}} />
           <Segmented of="Effort" options={options} value={0} onChange={() => {}} />
           <Segmented options={options} value={0} onChange={() => {}} />
-        </>,
-      ),
+        </>
+      )),
     )
     expect(names('button')).toEqual(['Body weight: 1M', 'Body weight: All', 'Effort: 1M', 'Effort: All', null, null])
     expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
@@ -113,10 +119,14 @@ describe('Segmented', () => {
 
 describe('SwipeRow', () => {
   it('gives the two actions the name the list hands it and keeps the words on the pane', () => {
-    // The Solid row (migration-plan.md, E3b): the same three rows, drawn without JSX in this React file.
     const span = (text: string) => Object.assign(document.createElement('span'), { textContent: text })
     const row = (props: Omit<Parameters<typeof SwipeRow>[0], 'children'>, text: string) =>
-      createComponent(SwipeRow, { ...props, get children() { return span(text) } })
+      createComponent(SwipeRow, {
+        ...props,
+        get children() {
+          return span(text)
+        },
+      })
     void interact(() =>
       root.render(() => [
         row(

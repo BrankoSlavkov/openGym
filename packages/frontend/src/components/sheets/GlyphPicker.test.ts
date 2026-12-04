@@ -22,7 +22,7 @@ afterEach(() => {
 
 const drawTop = () => {
   const sheet = useUI.getState().sheets.at(-1)!
-  interact(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  interact(() => root.render(() => sheet.view(() => useUI.getState().closeSheet(sheet.id))))
 }
 
 describe('the glyph picker (Solid, in the React sheet host)', () => {

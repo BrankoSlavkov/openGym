@@ -10,7 +10,6 @@ import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { EXDB } from '../../lib/exercises.ts'
 import { exercisePicker, swapActiveWorkoutExercise } from '../../sheets.tsx'
-import { bindUI } from '../ui.tsx'
 import { sameMuscleFirst } from '../../lib/similar-exercises.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
 import { sheetNode } from './top-sheet.test-util.ts'
@@ -38,7 +37,6 @@ const rows = (host: HTMLDivElement) =>
 const CABLE_TRI = EXDB.find((e) => e.tg === 'triceps' && e.eq === 'cable')
 
 beforeEach(() => {
-  bindUI(useUI)
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   document.body.innerHTML = ''

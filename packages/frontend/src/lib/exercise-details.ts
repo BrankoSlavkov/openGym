@@ -1,8 +1,7 @@
 // The steps and descriptions of 5,000+ exercises are too big to sit in the bundle every screen
 // loads, so they come in their own chunk the first time an exercise's details are shown. Until
 // it lands the readers return the exercise's own (a custom exercise or an older plan file carries
-// its own `st` / `desc`), and useExerciseDetails() re-renders whoever asked once it has.
-import { useSyncExternalStore } from 'react'
+// its own `st` / `desc`), and createExerciseDetails() (primitives/) tells whoever asked once it has.
 
 type Ex = { id?: string; st?: string[]; desc?: string } | null | undefined
 
@@ -91,8 +90,3 @@ export function subscribeExerciseDetails(fn: () => void): () => void {
 
 /** Counts the loads so far: a reader that compares it knows when to read again. */
 export const exerciseDetailsVersion = (): number => version
-
-/** Re-renders the calling component once the steps and descriptions have loaded. */
-export function useExerciseDetails(): number {
-  return useSyncExternalStore(subscribeExerciseDetails, exerciseDetailsVersion)
-}

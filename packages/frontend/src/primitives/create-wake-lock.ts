@@ -1,4 +1,4 @@
-// Screen Wake Lock, the Solid side of useWakeLock (lib/wakelock.ts): keeps the display on while a
+// Screen Wake Lock (lib/wakelock.ts): keeps the display on while a
 // workout is running, so nobody has to unlock their phone between sets. lib/wakelock.ts keeps the
 // intent and re-acquires the lock on every visibilitychange, since the browser drops it whenever
 // the document stops being visible.

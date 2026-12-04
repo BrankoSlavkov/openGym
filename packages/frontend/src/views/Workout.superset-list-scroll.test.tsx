@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => {
     startRest: vi.fn(),
     startWork: vi.fn(),
     toast: vi.fn(),
-    menuSheet: vi.fn<typeof import('../sheets.tsx').menuSheet>(),
+    menuSheet: vi.fn<typeof import('../components/sheets/MenuSheet.solid.tsx').menuSheet>(),
     stopRest: null as null | import('vite-plus/test').Mock<() => void>,
     stopWork: null as null | import('vite-plus/test').Mock<() => void>,
     afterScrollRestore: vi.fn<typeof import('../components/modals/scroll-restore.ts').afterScrollRestore>((fn) => {
@@ -77,7 +77,6 @@ vi.mock('../store/useUI.ts', async () => {
     }),
   }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
   startFlow: vi.fn(),
   exercisePicker: vi.fn(),

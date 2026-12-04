@@ -37,7 +37,7 @@ const drawTopSheet = () => {
   const el = document.createElement('div')
   host.appendChild(el)
   const r = mountRoot(el)
-  interact(() => r.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  interact(() => r.render(() => sheet.view(() => useUI.getState().closeSheet(sheet.id))))
   return el
 }
 const OPTS = [

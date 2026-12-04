@@ -11,7 +11,6 @@ import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { exConfigSheet } from '../../sheets.tsx'
-import { bindUI } from '../../components/ui.tsx'
 import { buildSessionEntry, buildPlannedEntry, type PlannedEntry } from '../../lib/session-start.ts'
 import { buildCompletedWorkout } from '../../lib/finish-workout.ts'
 import { freestyleConfig, pickedExerciseConfig } from '../../lib/history.ts'
@@ -49,7 +48,6 @@ const open = (cfg: import('../../lib/domain-types.ts').EntryTarget, opts: { back
 
 describe('the exercise sheet in a freestyle workout', () => {
   beforeEach(() => {
-    bindUI(useUI)
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''

@@ -73,7 +73,7 @@ describe('server/client reading rules agree', () => {
 // emoji), and the payload sends the plan's icons through the same filter. A glyph the app shows
 // and the server does not know would be reset by every plan.
 import { GLYPHS, KNOWN_GLYPHS, glyphOf } from './glyphs.ts'
-import { ICON_NAMES } from '../components/Icon.tsx'
+import { ICON_NAMES } from '../components/icon-names.ts'
 import { ROUTINE_GLYPHS, LEGACY_ROUTINE_GLYPHS, glyphStr } from '../../../api/coach/core/glyphs.ts'
 
 describe('routine glyphs', () => {

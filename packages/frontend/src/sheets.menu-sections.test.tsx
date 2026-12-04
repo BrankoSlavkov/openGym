@@ -1,9 +1,8 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useUI } from './store/useUI.ts'
-import { menuSheet } from './sheets.tsx'
+import { menuSheet } from './components/sheets/MenuSheet.solid.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // menuSheet's `sections` (v1.3.11): a long menu in groups with small headers; a group with
@@ -23,7 +22,7 @@ afterEach(() => {
 
 const show = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  void interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => root.render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
 }
 
 describe('menuSheet sections', () => {
@@ -63,7 +62,7 @@ describe('menuSheet sections', () => {
   // v1.4.4 ("the ⋯ menu has a lot lot lot"): the rarely used rows fold under one More row.
   describe('the More fold', () => {
     const remove = { icon: 'trash', label: 'Remove exercise', danger: true }
-    const fold = (more: import('./sheets.tsx').MenuSection[]) =>
+    const fold = (more: import('./components/sheets/MenuSheet.solid.tsx').MenuSection[]) =>
       menuSheet({
         title: 'Bench',
         sections: [{ items: [{ label: 'Add note' }, { label: 'Swap exercise' }] }, { more }, { items: [remove] }],

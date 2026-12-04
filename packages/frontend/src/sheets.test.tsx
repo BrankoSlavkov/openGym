@@ -2,7 +2,7 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { useUI } from './store/useUI.ts'
-import { menuSheet, type MenuOptions } from './sheets.tsx'
+import { menuSheet, type MenuOptions } from './components/sheets/MenuSheet.solid.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const mounted: TestRoot[] = []
@@ -22,7 +22,7 @@ describe('menu sheet title', () => {
     document.body.appendChild(host)
     const root = mountRoot(host)
     mounted.push(root)
-    interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+    interact(() => root.render(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
     return host.querySelector<HTMLElement>('h3')
   }
   it('shows a sentence as written', () => {

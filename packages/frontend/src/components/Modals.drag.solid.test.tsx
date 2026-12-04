@@ -3,7 +3,6 @@
 // Swipe-to-dismiss with a mouse (modals/sheet-drag.ts through modals/Sheet.solid.tsx): sliders and
 // sideways strips keep their gestures, the axis locks, and a fast flick dismisses where a slow
 // short pull does not.
-import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Modals from './Modals.solid.tsx'
 import { interactAsync } from '../test-mount.ts'
@@ -41,22 +40,6 @@ describe('Modals mouse dragging', () => {
     await setSheets([sheet('slider', { view: () => <input type="range" /> })])
     const el = sheetEl()
     const slider = el.querySelector('input[type="range"]')
-
-    await interactAsync(async () => {
-      mouse(slider, 'mousedown', 10)
-      mouse(el, 'mousemove', 150)
-      mouseupOutside()
-    })
-
-    expect(el.style.transform).toBe('')
-    expect(sheets()).toHaveLength(1)
-  })
-
-  it('leaves a range slider in React content opted out too', async () => {
-    await setSheets([sheet('react-slider', { render: () => createElement('input', { type: 'range' }) })])
-    const el = sheetEl()
-    const slider = el.querySelector('input[type="range"]')
-    expect(slider).not.toBeNull() // drawn by the React island
 
     await interactAsync(async () => {
       mouse(slider, 'mousedown', 10)

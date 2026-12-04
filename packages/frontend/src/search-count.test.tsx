@@ -3,7 +3,6 @@ import { requiredTestValue } from './test-required.ts'
 // The live result count in the exercise search (idea: GitLab !31, sagnikpatra301): the Library
 // and the exercise picker show how many exercises are left once a search or a filter narrows
 // the list, and say it in words to a screen reader.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
@@ -29,7 +28,7 @@ function mount(node: import('./test-mount.ts').Renderable) {
 }
 const renderTopSheet = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  return mount(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  return mount(() => requiredTestValue(sheet).view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 function type(el: HTMLElement, value: string) {
   requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(el, value)

@@ -36,8 +36,8 @@ vi.mock('../../store/useStore.ts', () => {
 })
 vi.mock('../../store/useUI.ts', () => {
   const ui = {
-    openSheet: (_render: unknown, opts?: { view?: (close: () => void) => SolidElement }) => {
-      if (opts?.view) m.sheets.push(opts.view)
+    openSheet: (view: (close: () => void) => SolidElement) => {
+      m.sheets.push(view)
       return { close: vi.fn() }
     },
     toast: (msg: string) => m.toasts.push(msg),

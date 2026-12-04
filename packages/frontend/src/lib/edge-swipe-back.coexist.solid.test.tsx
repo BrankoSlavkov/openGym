@@ -1,17 +1,16 @@
+/** @jsxImportSource @solidjs/web */
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The edge swipe back installed on a page with a back button, and the swipes that were there
 // first: a set row, the workout's swipe cards and a slider still get every touch that does not
 // start in the edge, and a touch that does is the page's, not theirs.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createComponent } from 'solid-js'
 import SwipeRow from '../components/SwipeRow.solid.tsx'
-import { Slider } from '../components/ui.tsx'
+import { Slider } from '../components/ui.solid.ts'
 import { installEdgeSwipeBack } from './edge-swipe-back.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
-
 
 const pe = (type: string, x: number, t = 0, y = 100) => {
   const e = new Event(type, { bubbles: true, cancelable: true })
@@ -26,7 +25,12 @@ const pe = (type: string, x: number, t = 0, y = 100) => {
   return e
 }
 
-let app: HTMLElementTagNameMap['div'], host: HTMLElementTagNameMap['div'], root: TestRoot, stop: () => void, back: HTMLElementTagNameMap['button'], widthDesc: PropertyDescriptor|undefined
+let app: HTMLElementTagNameMap['div'],
+  host: HTMLElementTagNameMap['div'],
+  root: TestRoot,
+  stop: () => void,
+  back: HTMLElementTagNameMap['button'],
+  widthDesc: PropertyDescriptor | undefined
 beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true })
   widthDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
@@ -104,7 +108,7 @@ describe('next to the swipes that were there first', () => {
 
   it('a slider still follows the finger', async () => {
     const onChange = vi.fn()
-    void interact(() => root.render(<Slider value={80} min={0} max={300} step={1} onChange={onChange} />))
+    void interact(() => root.render(() => <Slider value={80} min={0} max={300} step={1} onChange={onChange} />))
     const el = host.querySelector<HTMLElement>('.sld')
     vi.spyOn(requiredTestValue(el), 'getBoundingClientRect').mockReturnValue(new DOMRect(50, 0, 300, 20))
     interact(() => {

@@ -12,7 +12,6 @@ import Home from './Home.solid.tsx'
 import Plan from './Plan.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 // Home and Plan (both Solid) open the chooser from the lazy sheet chunk: one spy for both.
 const chooser = vi.hoisted(() => ({ fn: null as null | (() => void) }))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({

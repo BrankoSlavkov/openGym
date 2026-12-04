@@ -5,7 +5,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { closeThenNav, nav, navToWorkout, setNav } from './nav.ts'
-import type { NavigateOptions } from '../router/hooks.tsx'
+import type { NavigateOptions } from '../router/location-store.ts'
 
 let calls: [to: string|number,opts?: NavigateOptions|undefined][]
 beforeEach(() => {

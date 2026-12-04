@@ -1,5 +1,5 @@
 // The app shell's side of the first-run question ("Want a 1-minute tour?" / "Finish the tour?"),
-// the Solid side of useTourOffer (lib/tour-offer.ts): asks once per start, after the first setup,
+// (lib/tour-offer.ts): asks once per start, after the first setup,
 // in the first idle moment. watchTourOffer in lib/tour-offer.ts does the watching for that moment.
 //
 // The store's state comes in as accessors (the stores are not Solid yet): `S()` the profile, and

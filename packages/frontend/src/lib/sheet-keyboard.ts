@@ -1,5 +1,5 @@
 // Keyboard-aware sheets, without a framework: the measuring and the writing behind
-// lib/use-sheet-keyboard.ts (React) and primitives/create-sheet-keyboard.ts (Solid). An on-screen
+// primitives/create-sheet-keyboard.ts. An on-screen
 // keyboard can shrink the visual viewport while the layout viewport stays the same size.
 // index.css reads two custom properties on the sheet (--picker-keyboard-bottom /
 // --picker-visual-height) to lift and cap it.

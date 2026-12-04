@@ -4,7 +4,6 @@ import { requiredTestValue } from './test-required.ts'
 // offers a note on today and past days with nothing logged, the note sheet saves a quick pick
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
 // The day sheet and the calendar (Solid, B2): components/sheets/DayOverrideSheet.note.solid.test.tsx.
-import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'

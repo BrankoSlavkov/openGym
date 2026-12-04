@@ -1,6 +1,6 @@
 // The daily WebDAV backup's schedule (#582), without a framework: a little after start, when the
-// app comes back to the screen, and every hour while it stays open. Shared by
-// lib/use-daily-webdav.ts (React) and primitives/create-daily-webdav.ts (Solid).
+// app comes back to the screen, and every hour while it stays open. Started by
+// primitives/create-daily-webdav.ts.
 // lib/webdav-run.ts runBackup does nothing unless this device set a folder up and the last good
 // backup is old enough.
 import { runBackup } from './webdav-run.ts'

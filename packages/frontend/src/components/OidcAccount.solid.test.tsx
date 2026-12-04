@@ -31,8 +31,8 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: (t: string) => mocks.toasts.push(t),
-    openSheet: (_render: unknown, opts: { view?: (close: () => void) => SolidElement }) => {
-      mocks.sheets.push(requiredTestValue(opts.view))
+    openSheet: (view: (close: () => void) => SolidElement) => {
+      mocks.sheets.push(view)
       return {}
     },
   })

@@ -45,7 +45,6 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(),
   webauthnOK: () => false,

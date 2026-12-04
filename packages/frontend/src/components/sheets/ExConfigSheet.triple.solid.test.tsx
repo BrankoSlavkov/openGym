@@ -7,7 +7,6 @@ import { EXDB } from '../../lib/exercises.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI, type SheetEntry } from '../../store/useUI.ts'
 import { exConfigSheet } from '../../sheets.tsx'
-import { bindUI } from '../../components/ui.tsx'
 import type { EntryTarget } from '../../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
 
@@ -50,7 +49,6 @@ const pickRule = (host: HTMLDivElement, name: string|undefined) => {
 
 describe('exercise settings: triple progression', () => {
   beforeEach(() => {
-    bindUI(useUI)
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''

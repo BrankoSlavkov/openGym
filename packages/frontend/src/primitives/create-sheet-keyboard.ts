@@ -1,4 +1,4 @@
-// Keyboard-aware sheets, the Solid side of lib/use-sheet-keyboard.ts. An on-screen keyboard can
+// Keyboard-aware sheets. An on-screen keyboard can
 // shrink the visual viewport while the layout viewport stays the same size; index.css reads
 // --picker-keyboard-bottom / --picker-visual-height on the sheet to lift and cap it, and
 // lib/sheet-keyboard.ts measures and writes them.

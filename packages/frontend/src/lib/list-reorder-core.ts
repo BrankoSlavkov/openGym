@@ -1,5 +1,5 @@
 // Reorder a flat list by its handle, without a framework: the gesture behind
-// lib/use-list-reorder.ts (React) and primitives/create-list-reorder.ts (Solid). Press the handle
+// primitives/create-list-reorder.ts. Press the handle
 // and the row follows the finger at once (no long press: the handle only exists while you are
 // reordering, so there is no scroll to tell apart), the rows it passes slide out of its way, and
 // letting go commits one move. The arrow keys on a focused handle move the row one place, for a
@@ -10,7 +10,7 @@
 type Reorder = { from: number; to: number; stride: number }
 export type Drag = Reorder & { dy: number }
 
-/** What a handle's events carry that the gesture uses: a React event or a DOM one. */
+/** What a handle's events carry that the gesture uses: a DOM event. */
 type Handle = Pick<HTMLElement, 'setPointerCapture' | 'releasePointerCapture'>
 export type ReorderPointer = {
   button: number

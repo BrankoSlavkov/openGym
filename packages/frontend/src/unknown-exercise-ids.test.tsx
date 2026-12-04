@@ -7,8 +7,6 @@ import { requiredTestValue } from './test-required.ts'
 // the history, favourites, PRs and per-exercise settings can all name one. Every view has to draw
 // such an entry (exOr's "Unknown exercise" placeholder, or the bare id) instead of throwing, and
 // nothing may drop or rewrite it: once the app updates, the same id is a real exercise again.
-import React from 'react'
-import { TestRouter } from './router/testing.tsx'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, restoredStateFor, type ProfileState } from './store/useStore.ts'
@@ -141,14 +139,6 @@ function expectKept(S: AppState|null, { active = true } = {}) {
 }
 
 const mounted: TestRoot[] = []
-function render(el: React.ReactNode, path: string = '/') {
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
-  return host
-}
 // Home, the Library, History, the routine editor and the workout are Solid (C1, C2, D8, E3b): drawn as Solid views.
 function renderSolid(view: import('./test-mount.ts').SolidView) {
   const host = document.createElement('div')
@@ -161,9 +151,7 @@ function renderSolid(view: import('./test-mount.ts').SolidView) {
 const renderHome = () => renderSolid(() => createComponent(Home, {}))
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
-  // A Solid sheet (its view) draws on its own; a React one inside the test router.
-  const node = sheetNode(requiredTestValue(sheet))
-  return typeof node === 'function' ? renderSolid(node as import('./test-mount.ts').SolidView) : render(node)
+  return renderSolid(sheetNode(requiredTestValue(sheet)) as import('./test-mount.ts').SolidView)
 }
 
 

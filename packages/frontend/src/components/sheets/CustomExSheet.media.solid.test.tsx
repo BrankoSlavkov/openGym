@@ -14,7 +14,6 @@ vi.mock('../../lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters
 import { registerCustom } from '../../lib/exercises.ts'
 import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { bindUI } from '../ui.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../../lib/media-store.ts'
 import { customExSheet } from '../../sheets.tsx'
 import type { CustomExercise } from '../../lib/domain-types.ts'
@@ -23,7 +22,6 @@ import { sheetNode } from './top-sheet.test-util.ts'
 
 beforeAll(() => loadSolidSheets())
 
-bindUI(useUI)
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S

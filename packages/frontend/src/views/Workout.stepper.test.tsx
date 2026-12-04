@@ -59,7 +59,6 @@ vi.mock('../store/useUI.ts', async () => {
     }),
   }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
   startFlow: vi.fn(),
   exercisePicker: vi.fn(),

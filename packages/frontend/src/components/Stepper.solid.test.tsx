@@ -59,6 +59,13 @@ describe('Stepper (Solid)', () => {
     expect(onChange.mock.calls).toEqual([[11]])
   })
 
+  it('keeps working from the keyboard (click without a pointer)', () => {
+    const onChange = vi.fn()
+    const { plus } = mount(10, onChange, { step: 1 })
+    interact(() => plus.click())
+    expect(onChange).toHaveBeenCalledWith(11)
+  })
+
   it('repeats while held, from the latest value, and swallows the trailing click', () => {
     const onChange = vi.fn()
     const { plus } = mount(10, onChange)

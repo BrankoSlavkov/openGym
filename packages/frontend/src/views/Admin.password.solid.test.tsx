@@ -40,10 +40,10 @@ vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: () => {},
     openSheet: (
-      render: import('../store/useUI.ts').SheetEntry['render'],
+      render: import('../store/useUI.ts').SheetEntry['view'],
       opts?: import('../store/useUI.ts').SheetOptions,
     ) => {
-      mocks.sheets.push({ render: requiredTestValue(opts?.view), opts })
+      mocks.sheets.push({ render, opts })
       return { close: () => {} }
     },
   })
