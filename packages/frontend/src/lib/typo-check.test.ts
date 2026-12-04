@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { bestsFor, lastRowFor, oddValues } from './typo-check.ts'
 import { makeSideSet, type SideRow } from './workout-model.ts'
 
-const W = (id: string, sets: SideRow[]|{ w: number; r: number; done: boolean }[]) => ({ entries: [{ id, sets }] })
+const W = (id: string, sets: SideRow[] | { w: number; r: number; done: boolean }[]) => ({ entries: [{ id, sets }] })
 
 describe('typo check', () => {
   it('reads the best weight and reps over every set, both sides of a per-side set too', () => {
@@ -16,6 +16,15 @@ describe('typo check', () => {
     ]
     expect(bestsFor(workouts, 'a')).toEqual({ w: 32, r: 12 })
     expect(bestsFor([], 'a')).toEqual({ w: 0, r: 0 })
+  })
+
+  it('finds fresh bests after a history edit', () => {
+    const history = [W('a', [{ w: 30, r: 8, done: true }]), W('b', [{ w: 20, r: 10, done: true }])]
+    expect(bestsFor(history, 'a')).toEqual({ w: 30, r: 8 })
+    expect(bestsFor(history, 'b')).toEqual({ w: 20, r: 10 })
+    expect(bestsFor(history, 'a')).toEqual({ w: 30, r: 8 })
+    expect(bestsFor([...history, W('a', [{ w: 45, r: 9, done: true }])], 'a')).toEqual({ w: 45, r: 9 })
+    expect(bestsFor(history.slice(1), 'a')).toEqual({ w: 0, r: 0 })
   })
 
   it('pairs a set with the same work set or warm-up last time', () => {

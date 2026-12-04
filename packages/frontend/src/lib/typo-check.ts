@@ -10,12 +10,22 @@ type Options = { unit?: WeightUnit; assisted?: boolean; last?: Values | null }
 
 // A per-side set is two rows of numbers, one per side; a timed row has no weight or reps to slip.
 const rowsOf = (s: SetRow) => (isSideSet(s) ? [s.sides?.L, s.sides?.R].filter(Boolean) : [s])
+const bestsByHistory = new WeakMap<readonly Workout[], Map<string | null | undefined, Required<Values>>>()
 
 /** The heaviest weight and the most reps ever logged for `exId`, over every set of every workout. */
 export function bestsFor(workouts?: readonly Workout[] | null | undefined, exId?: string | null) {
+  if (!workouts?.length) return { w: 0, r: 0 }
+  // Set edits keep the immutable history array. A history edit or sync supplies a new array.
+  let byExercise = bestsByHistory.get(workouts)
+  if (!byExercise) {
+    byExercise = new Map()
+    bestsByHistory.set(workouts, byExercise)
+  }
+  const cached = byExercise.get(exId)
+  if (cached) return cached
   let w = 0,
     r = 0
-  for (const wk of workouts || [])
+  for (const wk of workouts)
     for (const e of wk.entries || []) {
       if (e.id !== exId) continue
       for (const s of e.sets || [])
@@ -24,7 +34,9 @@ export function bestsFor(workouts?: readonly Workout[] | null | undefined, exId?
           r = Math.max(r, Number(x?.r) || 0)
         }
     }
-  return { w, r }
+  const best = { w, r }
+  byExercise.set(exId, best)
+  return best
 }
 
 /**

@@ -16,3 +16,7 @@ export const chipLabel = (c: ExerciseChip, names: string) =>
 
 /** The chip's classes: its state, and `cur` on the current one. */
 export const chipClass = (c: ExerciseChip) => 'wchip ' + c.state + (c.current ? ' cur' : '')
+
+/** The key encodes the whole unit. After a set tick, unchanged chips can reuse their bindings. */
+export const sameChip = (a: ExerciseChip, b: ExerciseChip) =>
+  a.key === b.key && a.n === b.n && a.state === b.state && a.fill === b.fill && a.current === b.current

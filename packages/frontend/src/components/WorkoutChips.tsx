@@ -8,7 +8,7 @@ import type { WorkoutEntry } from '../lib/domain-types.ts'
 import { exerciseChips, type ExerciseChip } from '../lib/exercise-chips.ts'
 import { revealChip } from '../lib/reveal-chip.ts'
 import Icon from './Icon.tsx'
-import { chipClass, chipLabel, chipNames } from './workout-pieces/workout-chips-core.ts'
+import { chipClass, chipLabel, chipNames, sameChip } from './workout-pieces/workout-chips-core.ts'
 
 export default function WorkoutChips(props: {
   entries: WorkoutEntry[]
@@ -31,8 +31,10 @@ export default function WorkoutChips(props: {
     <Show when={chips().length}>
       <nav ref={(el) => (strip = el)} class="chips wchips" aria-label="Exercises in this workout">
         <For each={chips()} keyed={(c) => c.key}>
-          {(c) => {
+          {(item) => {
+            const c = createMemo(item, { equals: sameChip })
             const names = createMemo(() => chipNames(c(), props.entries))
+            const fill = createMemo(() => c().fill)
             return (
               <button
                 type="button"
@@ -41,7 +43,7 @@ export default function WorkoutChips(props: {
                 aria-current={c().current ? 'step' : undefined}
                 aria-label={chipLabel(c(), names())}
                 title={names()}
-                style={{ '--f': String(c().fill) }}
+                style={{ '--f': String(fill()) }}
                 onClick={() => props.onPick(c())}
               >
                 <span>{c().n}</span>
