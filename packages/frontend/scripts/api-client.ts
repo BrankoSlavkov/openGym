@@ -25,7 +25,7 @@ const frontend = join(dirname(fileURLToPath(import.meta.url)), '..')
 const source = join(frontend, 'src')
 const spec = join(frontend, '../api/openapi.json')
 const output = join(source, 'generated')
-const clients = ['api.ts', 'fetch.ts']
+const clients = ['fetch.ts']
 
 function hasClients(dir: string) {
   return clients.every((client) => existsSync(join(dir, client)))
@@ -74,7 +74,7 @@ export function generateApiClient() {
       env: { ...process.env, OPENGYM_GENERATED_DIR: staging, OPENGYM_OPENAPI_SPEC: snapshot },
     })
     if (run.status !== 0 || !hasClients(staging)) {
-      throw new Error('Orval could not generate both API clients')
+      throw new Error('Orval could not generate the API client')
     }
     writeFileSync(join(staging, '.fingerprint'), fingerprint)
     symlinkSync(staging.slice(source.length + 1), link, 'dir')

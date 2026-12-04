@@ -32,9 +32,9 @@ test('reuses recent browsing results and refetches after they go stale', async (
 test('removes unused browsing queries after a minute', async () => {
   await listShared()
   await getShared('item-1')
-  expect(queryClient.getQueryCache().getAll()).toHaveLength(2)
+  expect(queryClient.size()).toBe(2)
   vi.advanceTimersByTime(60_001)
-  expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
+  expect(queryClient.size()).toBe(0)
 })
 
 test('a library write invalidates cached lists and details', async () => {

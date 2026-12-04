@@ -37,12 +37,12 @@ describe('API client publication', () => {
   it('keeps the previous generation readable while concurrent generators publish complete clients', async () => {
     ensureApiClient()
     const previous = readlinkSync(generated)
-    const original = readFileSync(join(generated, 'api.ts'), 'utf8')
+    const original = readFileSync(join(generated, 'fetch.ts'), 'utf8')
     const failures: unknown[] = []
     const reader = setInterval(() => {
       try {
         const target = readlinkSync(generated)
-        expect(readFileSync(join(frontend, 'src', target, 'api.ts'), 'utf8')).toBe(original)
+        expect(readFileSync(join(frontend, 'src', target, 'fetch.ts'), 'utf8')).toBe(original)
         expect(readFileSync(join(frontend, 'src', target, '.fingerprint'), 'utf8')).toHaveLength(64)
       } catch (error) {
         failures.push(error)
@@ -54,7 +54,7 @@ describe('API client publication', () => {
       clearInterval(reader)
     }
     expect(failures).toEqual([])
-    expect(readFileSync(join(frontend, 'src', previous, 'api.ts'), 'utf8')).toBe(original)
+    expect(readFileSync(join(frontend, 'src', previous, 'fetch.ts'), 'utf8')).toBe(original)
   }, 120_000)
 
   it('removes generations older than a day, never the current one or anything else', () => {
@@ -64,7 +64,7 @@ describe('API client publication', () => {
       const names = ['.generated-legacy-1234', '.generated-aaaaaa', '.generated-bbbbbb', '.generated-cccccc']
       for (const name of [...names, 'views']) {
         mkdirSync(join(dir, name))
-        writeFileSync(join(dir, name, 'api.ts'), '')
+        writeFileSync(join(dir, name, 'fetch.ts'), '')
         if (name !== '.generated-cccccc') utimesSync(join(dir, name), old, old)
       }
       symlinkSync('.generated-aaaaaa', join(dir, 'generated'), 'dir')
@@ -97,7 +97,7 @@ describe('API client publication', () => {
     utimesSync(join(frontend, 'src', replaced), old, old)
     await generate()
     expect(readlinkSync(generated)).not.toBe(replaced)
-    expect(readFileSync(join(frontend, 'src', replaced, 'api.ts'), 'utf8').length).toBeGreaterThan(0)
+    expect(readFileSync(join(frontend, 'src', replaced, 'fetch.ts'), 'utf8').length).toBeGreaterThan(0)
   }, 120_000)
 
   it('preserves the published client when Orval fails', () => {
@@ -109,7 +109,7 @@ describe('API client publication', () => {
     try {
       expect(() => generateApiClient()).toThrow('Orval could not generate')
       expect(readlinkSync(generated)).toBe(previous)
-      expect(readFileSync(join(generated, 'api.ts'), 'utf8').length).toBeGreaterThan(0)
+      expect(readFileSync(join(generated, 'fetch.ts'), 'utf8').length).toBeGreaterThan(0)
     } finally {
       process.env.PATH = originalPath
       rmSync(dir, { recursive: true, force: true })

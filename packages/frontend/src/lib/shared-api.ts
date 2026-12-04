@@ -5,14 +5,14 @@
 import { apiBlob } from './api.ts'
 import { queryClient } from './query-client.ts'
 import {
-  getListSharedQueryOptions,
-  getGetSharedQueryOptions,
+  listShared as list,
+  getShared as get,
   publishShared as publish,
   editShared as edit,
   withdrawShared as withdraw,
   importShared as importItem,
   reportShared as report,
-} from '../generated/api.ts'
+} from '../generated/fetch.ts'
 import type {
   ListSharedParams,
   PublishSharedBody,
@@ -53,22 +53,27 @@ export function listShared({
   cursor,
   ex,
 }: Omit<ListSharedParams, 'mine'> & { mine?: boolean } = {}) {
-  return queryClient.fetchQuery(
-    getListSharedQueryOptions(
-      {
-        ...(type ? { type } : {}),
-        ...(q?.trim() ? { q: q.trim() } : {}),
-        ...(sort ? { sort } : {}),
-        ...(lang ? { lang } : {}),
-        ...(mine ? { mine: '1' } : {}),
-        ...(cursor ? { cursor } : {}),
-        ...(ex ? { ex } : {}),
-      },
-      mine ? undefined : { query: browseCache },
-    ),
-  )
+  const params: ListSharedParams = {
+    ...(type ? { type } : {}),
+    ...(q?.trim() ? { q: q.trim() } : {}),
+    ...(sort ? { sort } : {}),
+    ...(lang ? { lang } : {}),
+    ...(mine ? { mine: '1' } : {}),
+    ...(cursor ? { cursor } : {}),
+    ...(ex ? { ex } : {}),
+  }
+  return queryClient.fetchQuery({
+    queryKey: ['/api/shared', params],
+    queryFn: ({ signal }) => list(params, { signal }),
+    ...(mine ? {} : browseCache),
+  })
 }
-export const getShared = (id: string) => queryClient.fetchQuery(getGetSharedQueryOptions(id, { query: browseCache }))
+export const getShared = (id: string) =>
+  queryClient.fetchQuery({
+    queryKey: [`/api/shared/${id}`],
+    queryFn: ({ signal }) => get(id, { signal }),
+    ...browseCache,
+  })
 export const publishShared = (body: PublishSharedBody) => changed(publish(body))
 export const editShared = (id: string, rev: number, body: EditSharedBody) =>
   changed(edit(id, { ...body, rev }, { headers: { 'If-Match': String(rev) } }))
