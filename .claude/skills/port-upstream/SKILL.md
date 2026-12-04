@@ -5,11 +5,10 @@ description: Bring the latest upstream openGym changes into this fork by underst
 
 # Port upstream changes into the fork
 
-This fork (FORK.md) has diverged from upstream (github.com/DuarteSantos8/openGym) in structure:
-web-only, English-only, Bun + Vite+, TanStack Router, TypeScript (being converted in phases).
-Upstream's commits can't be merged; they get **ported**: read each one, understand what it is for,
-and implement the same behaviour in our code. `.fork/upstream-base` holds the last upstream commit
-we ported up to. The job is always `base..upstream/main` (or a tag the user names).
+This fork (FORK.md) is web-only and English-only. Its frontend uses Solid 2, TypeScript, Bun and
+Vite+. Upstream still uses React. Read each upstream commit and implement the same behaviour in
+the fork's code. `.fork/upstream-base` holds the last upstream commit we ported up to. The job is
+always `base..upstream/main` (or a tag the user names).
 
 ## 1. See what changed
 
@@ -45,17 +44,29 @@ reworked several times).
 - **Translations:** none. Port new strings as plain English: `t('Save')` becomes `'Save'`,
   `t('{0} sets', n)` a template literal, `tn(one, other, n)` an `n === 1` conditional (FORK.md).
   Never add locale files, `t()` or a language setting.
-- **`same` / `moved` files:** apply the intent to our version. Our file may be TypeScript, may use
-  TanStack Router instead of react-router-dom, and may carry fork-only changes (see
-  `git log -- <our path>`); keep those. Don't paste upstream's file over ours.
-- **Routing:** upstream uses react-router-dom. Its `<Route>` lines in App.jsx map to
-  `packages/frontend/src/router/routes.ts` + `VIEWS` in App.jsx; `react-router-dom` imports in views and
-  tests map to `router/hooks.tsx` / `router/testing.tsx` (FORK.md, "Routing").
-- **`new` files:** add them in our conventions (TypeScript `.ts/.tsx` once the folder is converted,
-  our router, exact-pinned deps). Imports name the real file (`./foo.ts`) and TypeScript stays erasable
-  (FORK.md, "Converting a file to TypeScript"); `node packages/frontend/scripts/ts-convert.ts` renames a JS file
-  and its importers. If you place one somewhere other than its upstream path, add a
-  `.fork/path-map` line.
+- **`same` / `moved` files.** Apply the intent to our version and preserve fork changes
+  (see `git log -- <our path>`).
+- **Frontend components.** Rewrite upstream React UI as Solid `.tsx`. Keep prop reads reactive
+  (`props.value`), use `createSignal` for local state, `createMemo` for derived values, and
+  `<Show>` and `<For>` for branches and lists. Translate `useEffect` to
+  `createEffect(compute, apply)` for reactive side effects or `onSettled` for setup tied to
+  mounting. Return any cleanup from `onSettled`. If an effect should run only when its input
+  changes, pass a memo as its compute function.
+- **Stores and server data.** Replace store hook calls with `.select(selector)` and call the
+  accessor where the component needs the value. Use `getState()` for snapshot reads in handlers.
+  Port server reads and writes to the helpers in `src/data/`. Read `dataQuery` results from an
+  async memo and use `dataAction` to revalidate affected reads after a write.
+- **Routing.** Port upstream `<Route>` changes to `src/router/app-routes.ts` and the registry under
+  `src/shell/`. Use the screen's `params` prop, `nav()` for navigation and the app location helpers
+  for reactive URL reads. See [FORK.md](../../../FORK.md#routing).
+- **Frontend tests.** Preserve the assertions and mount the Solid screen with
+  `mountRoot(host).render(() => <Screen />)` from `src/test-mount.ts`. Drive events with
+  `interact` or `interactAsync` and use `// @vitest-environment happy-dom` for tests that exercise
+  Solid reactivity. For a routed screen, follow the memory location setup in FORK.md.
+- **`new` files.** Use TypeScript (`.ts` or Solid `.tsx`) and exact dependency pins.
+  Imports name the real file (`./foo.ts`) and TypeScript stays erasable. The
+  `node packages/frontend/scripts/ts-convert.ts` command renames a JS file and updates its importers.
+  If you place a file somewhere other than its upstream path, add a `.fork/path-map` line.
 - **`missing` files:** find where the code lives now (`git log --diff-filter=R --summary`,
   grep for a function name), port there, and add a `.fork/path-map` line.
 - **Dependencies:** pin exact versions (`bun add <pkg>@<x.y.z>`, no `^`/`~`). A dependency upstream
@@ -65,8 +76,7 @@ reworked several times).
   Upstream's new tests are the best spec of the change; convert them to our test setup.
 - **Code that exists twice** (CLAUDE.md: sync-merge/sync-stamps, glyphs, nudge, queue): if upstream
   changed one side, both sides must match here too.
-- **mcp/** is still upstream-shaped JavaScript: its changes usually apply almost verbatim
-  (`git show <sha> -- mcp/ | git apply -3` is fine when it applies cleanly; review it).
+- **mcp/** runs TypeScript on Node. Adapt upstream changes to its existing modules.
 - **packages/api/** is TypeScript on Bun, routed by Hono (FORK.md, "The api on Bun and Hono" and "The
   OpenAPI spec"), but its handlers keep upstream's shape, so a change usually ports line for line:
   - upstream's `packages/api/x.js` is `packages/api/x.ts` here (`git show <sha> -- packages/api/x.js` and apply it by hand, or
@@ -98,9 +108,10 @@ Upstream-Commit: 9f8e7d6c5b4a...
 Run the checks before each commit (or at least before the last one):
 
 ```bash
-cd packages/frontend && vp check && vp test && vp build    # format, lint, types, tests, build
-cd packages/api && bun run typecheck && bun run test && bun run openapi:check
-cd mcp && npm test
+(cd packages/frontend && bun run typecheck && bun run typecheck:tests && vp lint &&
+  bun run solid:check && vp test run --maxWorkers=2 && vp build && bun run bundle:check)
+(cd packages/api && bun run typecheck && bun run test && bun run openapi:check)
+(cd mcp && bun run test)
 ```
 
 ## 4. Finish

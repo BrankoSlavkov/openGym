@@ -1,8 +1,8 @@
 # This fork
 
 RepLedger is a personal, web-only, English-only build of [openGym](https://github.com/DuarteSantos8/openGym),
-used in a browser on a laptop and a phone. It follows upstream: new features are merged in from
-time to time, and our own changes are developed on top.
+used in a browser on a laptop and a phone. Upstream features are ported to the fork alongside
+changes developed here.
 
 ## Remotes
 
@@ -57,9 +57,9 @@ routine or plan by link or file, and the exercise catalogue.
 
 ## How it follows upstream: porting, not merging
 
-The fork is being restructured (Bun + Vite+, TanStack Router, TypeScript; see "Migration" below),
-so upstream's commits no longer merge. They are **ported**: each upstream commit since the last
-port is read, understood and re-implemented in our code.
+The fork runs Solid 2 and TypeScript with Bun and Vite+. Upstream still uses React.
+For each upstream commit since the last port, read the change and re-implement its behaviour
+using the fork's code.
 
 - `.fork/upstream-base` is the last upstream commit we ported up to.
 - `node scripts/upstream-changes.ts` lists `base..upstream/main`, commit by commit, and says where
@@ -71,6 +71,9 @@ port is read, understood and re-implemented in our code.
 
 Conventions that keep ports small:
 
+- **Solid 2 for the web app.** Rewrite upstream React components and their tests in Solid.
+  Pure training logic can usually be ported directly. See the porting skill for the UI and test
+  patterns used here.
 - **Mobile apps are removed, code and tests.** Keep everything browser-only. Do not port native
   onboarding, pairing, bearer sessions, Capacitor bridges, phone storage, native alerts, widgets,
   watch or health-store code, or tests for any of it; an upstream change to a shared file that
@@ -80,7 +83,7 @@ Conventions that keep ports small:
   `'Save'` (or `Save` as JSX text), `t('{0} sets', n)` as `` `${n} sets` ``, and
   `tn('{0} set', '{0} sets', n)` as `n === 1 ? … : …`. Dates and numbers use `'en-GB'`.
   Exercise names come from `lib/exercise-name.ts` (`exerciseNameFor`), steps and descriptions
-  from `lib/exercise-details.ts` (`instrFor`, `descFor`, `useExerciseDetails`).
+  from `lib/exercise-details.ts` (`instrFor`, `descFor`).
 - Upstream changes to locale packs, `catalogue/i18n`, the language setting or right-to-left
   layout are skipped. The api's push texts (`packages/api/*-copy.ts`, `packages/api/trainers/push-copy.ts`) hold
   English only; a new upstream English line goes in by hand.
@@ -89,15 +92,15 @@ Conventions that keep ports small:
 
 ## Migration
 
-Phases, each ending with green tests and a working image (branch `migrate/vite-plus-ts`):
+The migration started on `migrate/vite-plus-ts` and continued on `migrate/solid`.
 
 0. Porting workflow (this section, the skill, the script). Upstream base `e4a68a9`.
-1. Bun and Vite+ for the frontend (`vp dev`, `vp build`, `vp test`, `vp check`).
-2. TypeScript base: `tsconfig`, type checks in `vp check`, JS and TS side by side (pilot:
-   `lib/onerm.ts`).
-3. TanStack Router in place of react-router-dom (done; see "Routing" below).
-4. TypeScript conversion by layer: `lib/`, `store/`, `components/`, `views/`, then `sheets.jsx`.
+1. Bun and Vite+ for the frontend (`vp dev`, `vp build`, `vp test run`).
+2. TypeScript base with JS and TS side by side, starting with `lib/onerm.ts`.
+3. Moved frontend routes into a route table.
+4. TypeScript conversion by layer across helpers, stores, components, views and sheets.
 5. The api on Bun and Hono, in TypeScript, with its OpenAPI 3.2 spec in code (below).
+6. Solid 2 and `@solidjs/router`. See [the migration plan](migration-plan.md) for batch history.
 
 `mcp/` runs TypeScript directly on Node. `packages/api/` is TypeScript on Bun, routed by Hono; its
 handlers keep upstream's shape so upstream's api commits stay portable.
@@ -148,10 +151,9 @@ now zod (via `@hono/zod-openapi`), and the document is generated from it as **Op
   served by the api: the web container's CSP allows only same-origin scripts, and a LAN-only
   instance may have no internet). `bun run openapi` writes the same document to `packages/api/openapi.json`;
   a test fails when that file is stale.
-- **Orval:** the frontend client is to be generated from `packages/api/openapi.json` (a file, so the
-  frontend build needs no running api). Checked with Orval 8.46: a fetch client and every model,
-  0 errors under strict TypeScript. Orval names the error model `Error`; rename it in the Orval
-  config (`override.components.schemas`) if that clashes in the frontend.
+- **Orval** generates typed fetch functions and models from `packages/api/openapi.json`.
+  The frontend build can generate the client without a running API. The server data layer in
+  `packages/frontend/src/data/` uses the client with Solid's async memos and the router's query cache.
 - **Requests are validated** (`openapi/validate.ts`), the shape only: a value of the wrong JSON
   type, or outside an enum, is a 400 `{ error, code: 'invalid-request', issues }`. A missing or
   null field, and lengths, sizes, patterns and formats, stay the handler's to answer in its own
@@ -170,31 +172,30 @@ now zod (via `@hono/zod-openapi`), and the document is generated from it as **Op
 
 ### Routing
 
-`packages/frontend/src/router/`: TanStack Router (hash history, `#/home` as before).
+The frontend uses `@solidjs/router` with hash URLs such as `#/home`.
 
-- `routes.ts` is the route table: path, the screen it shows (`view`) and who may see it (`gate`:
-  a module, signed in, admin). App.jsx maps each view to its lazily loaded screen (`VIEWS`).
-- App.jsx draws the page itself rather than through `<Outlet>`: during an edge swipe back the
-  page underneath is drawn at its own location next to the current one (`Page`, `RoutePage`).
-- `hooks.tsx` keeps react-router's call shapes, backed by TanStack: `useNavigate()` (`navigate('/x')`,
-  `navigate(path, { replace, state })`, `navigate(-1)`), `useLocation()`, `useParams()`,
-  `useSearchParams()`, `useNavigationType()`, `<Navigate>`. A view converted to TypeScript can use
-  TanStack's typed `router.navigate({ to: '/plan/r/$id', params })` (`useAppRouterInstance()`).
-- Only navigations made through these hooks, and the browser's back and forward, move the app; a
-  raw `history.pushState` (a sheet's own entry, Modals.jsx) does not, as with react-router.
-  History entries are numbered by `__TSR_index` (`lib/nav.js historyIndex()`).
-- Tests wrap a screen in `<TestRouter initialEntries={['/plan/r/r1']}>` (`router/testing.tsx`) and
-  mock `router/hooks.tsx` where they mocked `react-router-dom`.
-- Porting an upstream route change: a `<Route>` added in upstream's App.jsx becomes a line in
-  `routes.ts` plus its entry in `VIEWS`; `react-router-dom` imports become `router/hooks.tsx`.
+- `router/app-routes.ts` defines paths and route metadata (`view`, optional `gate`, or a
+  redirect). Add a new screen to the shell's view registry as well as the route table.
+- The shell uses `Page` and `RoutePage` to match a pathname, check module and account gates, and
+  draw the screen. During an edge swipe back it draws the previous page at its own location beneath
+  the current one. Screens receive `pathname` and `params` as props.
+- `RouterBridge` connects the router to the app's location store. Use `nav(to, opts)` from
+  `lib/nav.ts` for navigation, including `nav(-1)` for Back. Read the current location with
+  `useAppLocation()` and query parameters with `useSearchParam(name)` from `router/`.
+- The hash history adapter in `router/app-history.ts` keeps entry numbers and keys for back
+  gestures and scroll restoration. A sheet's own `history.pushState` entry leaves the current
+  route in place.
+- Screen tests can install `createMemoryLocationStore(['/plan/r/r1'])` with
+  `setAppLocationStore(store)` and wire navigation with `setNav(store.navigate)`.
 
 ### Converting a file to TypeScript
 
 ```bash
 cd packages/frontend
-node scripts/ts-convert.ts src/lib/foo.js src/lib/foo.test.js   # git mv + rewrite every import
-vp check                                                         # types (strict), lint, format
-vp fmt src/lib/foo.ts src/lib/foo.test.ts
+node scripts/ts-convert.ts src/lib/foo.js src/lib/foo.test.js  # git mv + rewrite every import
+bun run typecheck
+bun run typecheck:tests
+vp lint src/lib/foo.ts src/lib/foo.test.ts
 vp test run src/lib/foo
 ```
 
@@ -207,8 +208,8 @@ vp test run src/lib/foo
   fields optional: old backups and other devices carry older shapes.
 - `tsconfig.json` is strict with `noUncheckedIndexedAccess`. Legacy modules that still need types
   carry `@ts-nocheck`. Remove the directive after typing the module and checking its callers.
-- A converted file is formatted by Oxfmt (single quotes, no semicolons, 120 columns); the JS
-  stays in upstream's hand-set style until its turn.
+- Format a converted file with Oxfmt directly (single quotes, no semicolons, 120 columns).
+  The JS keeps upstream's style until its turn. See [the frontend checks](CLAUDE.md#commands).
 - Names that are plain strings rather than imports (`mcp/scripts/check-node-loadable.ts`'s module
   list) are printed by the codemod; update them by hand.
 

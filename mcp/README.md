@@ -8,9 +8,9 @@ openGym server, and log a workout you describe to it.
 It runs locally as a stdio process spawned by the LLM client. An optional container serves
 the same tools over HTTPS. Both use a scoped API token which determines the tools available.
 
-The numbers it answers with are computed by the **same pure functions the React UI uses**
-(`packages/frontend/src/lib/*.js`) — `estimate1RM`, `loadOfWorkouts`, `effectiveRoutine`, etc. — so a
-"what's my bench 1RM?" answer matches the Stats screen exactly.
+The MCP server uses the **same pure functions as the Solid frontend**, including `estimate1RM`,
+`loadOfWorkouts` and `effectiveRoutine` from `packages/frontend/src/lib/`. A "what's my bench
+1RM?" answer matches the Stats screen.
 
 > Phase 1 of a multi-phase plan, plus the first write tool. See **Roadmap** below.
 
@@ -168,13 +168,9 @@ as an optional container: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md).
 
 ## How it reuses the training logic
 
-The MCP server imports the training helpers under `packages/frontend/src/lib/` directly as Node ESM
-and calls the same functions the React UI does (`history.js`, `onerm.js`, `muscles.js`,
-`exercises.js`). The numbers it returns match what the Stats screen shows, because they are
-the same code.
-
-`exercises.ts` has a one-line `import.meta.env || {}` guard so it loads under plain Node. No new
-dependencies landed in `packages/frontend/`, no public exports changed.
+Node loads the TypeScript helpers directly as ES modules, including `history.ts`, `onerm.ts`,
+`muscles.ts` and `exercises.ts`. The latter uses `import.meta.env ?? {}` so it also loads outside
+Vite.
 
 ## Design constraints honoured
 
