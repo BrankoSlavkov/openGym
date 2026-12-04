@@ -8,7 +8,7 @@ filtered production installs remain complete; shared Zod versions come from the 
 applications; reusable domain models and coach functions live in `packages/shared`.
 
 - `bun run dev`: API watch mode and frontend development server.
-- `bun start`: regenerate OpenAPI and Orval hooks, then start the API.
+- `bun start`: regenerate OpenAPI and the Orval fetch client, then start the API.
 - `bun run generate`: regenerate the API schema and frontend client without a server.
 - `bun run build`: regenerate and build the frontend.
 - `bun run --cwd packages/frontend typecheck:tests`: check converted frontend tests and their imports.
@@ -16,6 +16,11 @@ applications; reusable domain models and coach functions live in `packages/share
 - `bun run test:api` / `bun run test:web` / `bun run test:mcp`: application suites.
 
 The API and frontend root test commands cap workers at two to avoid memory contention.
+From `packages/frontend`, use `vp dev` for the development server, `vp test run --maxWorkers=2`
+for the suite, and `vp build` followed by `bun run bundle:check` to build and check the bundle.
+Run `bun run typecheck`, `bun run typecheck:tests`, and `node scripts/solid-check.ts` there
+to check app types, test types, and Solid conventions.
+
 Compiler defaults are shared in `tsconfig.base.json`; application configs retain runtime-specific
 libraries and existing strictness settings. MCP production code and shared code are strict.
 
@@ -23,20 +28,22 @@ libraries and existing strictness settings. MCP production code and shared code 
 so API restarts through `bun run dev` regenerate the client too. Generation failure prevents
 startup. Direct `bun packages/api/server.ts` is a low-level test entrypoint that bypasses generation.
 
-Orval reads the checked-in OpenAPI schema without a running server. Generated TanStack Query
-hooks use the existing session, subpath, cancellation and error handling through the typed
-API transport. `main.tsx` supplies the QueryClient; configuration loading uses generated query
-options. Offline-first Zustand state still manages local workout data.
+Orval reads the checked-in OpenAPI schema without a running server and generates typed fetch
+functions that use the app's API transport for session, subpath, cancellation and error handling.
+The Solid stores built on `store/create-store.ts` manage offline-first workout data and transient
+UI state. Components subscribe to store slices with `select`.
 
 Docker application builds use the repository root as context, for example:
 `docker build -f packages/api/Dockerfile .`. Compose supplies this context. The API image regenerates
 on startup; the web image regenerates during its build. MCP copies shared code for its imports.
 
 MCP production modules, provider HTTPS adapters, and the frontend API helpers are now
-TypeScript. Tokens, calendar feeds, trainer/member sharing and community-library reads use
-generated TanStack query options; writes invalidate relevant queries. Coach operations use the
-generated client while preserving the existing polling cadence. Queries are cleared and
-in-flight reads cancelled when the account or paired server changes.
+TypeScript. Frontend reads for tokens, calendar feeds, trainer/member sharing and the Community
+library use `dataQuery` in `src/data/`, built on the Solid router's `query()`. Writes through
+`dataAction` revalidate affected reads. `src/lib/query-client.ts` supplies a small standalone
+cache for imperative reads such as configuration loading. Coach operations use the generated
+client with the existing polling cadence. Account changes clear cached reads and cancel those
+in flight.
 
 Application sources and tests use `.ts` and `.tsx`. Previously unchecked modules that still
 need types carry an explicit `@ts-nocheck` directive. Frontend production and MCP keep their
