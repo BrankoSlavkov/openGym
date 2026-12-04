@@ -67,13 +67,13 @@ export interface HoverPoint {
   note: string | undefined
 }
 
-export interface YTick {
+interface YTick {
   key: string
   y: number
   label: string
 }
 
-export interface XTick {
+interface XTick {
   key: string
   x: number
   txt: string
@@ -88,7 +88,7 @@ export interface Dot {
   opacity?: number
 }
 
-export interface SeriesLine {
+interface SeriesLine {
   key: string
   color: string
   width: number

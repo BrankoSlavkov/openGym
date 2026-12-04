@@ -33,7 +33,7 @@ export type StartTimed = (
   opts?: { startedAt?: number | null },
 ) => void
 
-export interface TimedHolds {
+interface TimedHolds {
   startTimed: StartTimed
   /** What a hold hands back to its row (exported for tests). */
   holdDone: (owner: HoldRow, plan: number, onFocusProgress?: FocusProgress) => WorkDone

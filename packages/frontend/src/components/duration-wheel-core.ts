@@ -36,7 +36,7 @@ export function keyRow(key: string, index: number, count: number, step: number):
   return to === undefined ? undefined : clampRow(count, to)
 }
 
-export interface WheelHooks {
+interface WheelHooks {
   /** The number of rows, read when needed (it may change). */
   count: () => number
   /** The row the parent holds. */

@@ -18,7 +18,7 @@ const openIncoming = (item: Incoming) =>
     ? import('../components/routine-share/routine-links.ts').then((m) => m.openRoutinePayload(item.payload))
     : import('../components/LibraryLink.ts').then((m) => m.openLibraryLink(item.link))
 
-export interface ShellWork {
+interface ShellWork {
   /** Boot has the profile. */
   ready: () => boolean
   /** Signed in or a guest. */

@@ -39,8 +39,8 @@ export const isOnline = () => typeof navigator === 'undefined' || navigator.onLi
    `online` whether the device has a network, which decides whether "offline" is the device or the
    server. Every state that is not 'ok' says the changes are kept on this device: that is the one
    thing the person needs to hear first. */
-export type ConnectionTone = 'ok' | 'wait' | 'off' | 'bad' | 'quiet'
-export type ConnectionAction = 'retry' | 'signin'
+type ConnectionTone = 'ok' | 'wait' | 'off' | 'bad' | 'quiet'
+type ConnectionAction = 'retry' | 'signin'
 /** One state of `sync`, in words (see above). */
 export interface ConnectionView {
   tone: ConnectionTone

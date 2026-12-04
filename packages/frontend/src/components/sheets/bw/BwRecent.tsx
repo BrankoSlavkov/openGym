@@ -6,7 +6,7 @@ import Button from '../../Button.tsx'
 import WeighInRow from '../WeighInRow.tsx'
 import { weighInsSheet } from '../WeighInsSheet.tsx'
 
-export interface BwRecentProps {
+interface BwRecentProps {
   recent: (WeighIn & { d: string })[]
   more: boolean
   unit: WeightUnit

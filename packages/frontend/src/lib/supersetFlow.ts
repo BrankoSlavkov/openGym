@@ -7,7 +7,7 @@ import type { EntryTarget, SetRow, WorkoutEntry } from './domain-types.ts'
 /** The kind of a rest: after a warm-up, a work set, a superset round, or before the next exercise. */
 export type RestKind = 'exercise' | 'superset' | 'warmup' | 'work'
 /** The rest fields of a slot or entry target. */
-export type RestTarget = Partial<
+type RestTarget = Partial<
   Pick<
     EntryTarget,
     | 'restSec'
@@ -23,7 +23,7 @@ export type RestTarget = Partial<
   >
 >
 /** An entry as the flow helpers read it. */
-export type FlowEntry = Pick<WorkoutEntry, 'sets'> & { target?: RestTarget | null }
+type FlowEntry = Pick<WorkoutEntry, 'sets'> & { target?: RestTarget | null }
 
 const hasWork = (entries: readonly (FlowEntry | null | undefined)[], idx: number): boolean =>
   !!entries[idx]?.sets?.some((set) => !set.done)

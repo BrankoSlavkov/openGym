@@ -23,15 +23,15 @@ export interface MeasurementField {
   custom?: boolean
   unit?: CustomMeasurementUnit
 }
-export type BuiltinMeasurementField = MeasurementField & { key: MeasurementKey }
+type BuiltinMeasurementField = MeasurementField & { key: MeasurementKey }
 /** Any value read back as a check-in (a stored entry, a backup row): every field unchecked. */
-export type MeasurementInput = { d?: unknown; t?: unknown; note?: unknown; other?: unknown; [key: string]: unknown }
+type MeasurementInput = { d?: unknown; t?: unknown; note?: unknown; other?: unknown; [key: string]: unknown }
 type MeasurementState = Pick<AppState, 'measurements' | 'measurementEnabled' | 'customMeasurements' | 'measureUnit' | 'unit'>
 /** Something carrying a unit to read (a custom field, a stored reading). */
 type HasUnit = { unit?: unknown } | null | undefined
 type UnitField = { key?: string; unit?: unknown } | null | undefined
 type BloodPressure = { sys: number | null; dia: number | null; pulse: number | null }
-export interface MeasurementPoint {
+interface MeasurementPoint {
   t: number
   d: string
   y: number

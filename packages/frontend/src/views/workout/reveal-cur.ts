@@ -8,7 +8,7 @@ import { afterScrollRestore } from '../../components/modals/scroll-restore.ts'
 import type { Box } from './box.ts'
 import type { unitScroller } from './scroll-to-unit.ts'
 
-export interface RevealCurInput {
+interface RevealCurInput {
   /** Set by the tick that finished a unit; taken (cleared) here. */
   revealCur: Box<boolean>
   listMode: boolean

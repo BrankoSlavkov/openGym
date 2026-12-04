@@ -20,7 +20,7 @@ export const hasLoad = (load: MuscleLoad) => MUSCLES.some((m) => (load[m] || 0) 
 // A secondary muscle counts as part of a set (bench is 0.4 of a set for the shoulders), which is
 // right for the bar but reads odd as "1/11.2". The numbers say whole sets; a little that would
 // round to nothing says "<1", so a muscle on the list never reads as 0 planned.
-export const wholeSets = (v: number) => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
+const wholeSets = (v: number) => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
 
 /** Rows shown before Show more. */
 export const SESSION_ROWS = 6

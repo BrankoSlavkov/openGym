@@ -34,8 +34,8 @@ export const viewOf = (col: NumCol, value: number | undefined) => (col.view && v
 // A column that reads its value from the whole row (cardio distance, #887: speed × time on a row
 // logged by speed) has `get`; the others read their own field.
 /** The number fields one side of a per-side row has. */
-export type SideNumField = 'w' | 'r' | 'rir' | 'rpe' | 'sec'
-export const isSideField = (f: SetNumField): f is SideNumField =>
+type SideNumField = 'w' | 'r' | 'rir' | 'rpe' | 'sec'
+const isSideField = (f: SetNumField): f is SideNumField =>
   f === 'w' || f === 'r' || f === 'rir' || f === 'rpe' || f === 'sec'
 export const sideNum = (sd: SetSide, f: SetNumField) => (isSideField(f) ? sd[f] : undefined)
 

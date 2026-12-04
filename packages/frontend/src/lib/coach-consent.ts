@@ -15,9 +15,9 @@
 const KEY = 'gym_coach_ai_consent'
 
 /** Where a request would send training data: 'server' (its admin's provider) or 'device'. */
-export type ConsentVia = 'server' | 'device' | (string & {})
+type ConsentVia = 'server' | 'device' | (string & {})
 /** A provider as the coach's disclosure describes it. */
-export interface ProviderInfo {
+interface ProviderInfo {
   provider?: string | null
   host?: string | null
   providerLabel?: string | null
@@ -32,7 +32,7 @@ export interface ConsentTarget {
   local: boolean
 }
 /** A remembered yes. */
-export interface ConsentRecord {
+interface ConsentRecord {
   via: ConsentVia
   provider: string
   host: string | null

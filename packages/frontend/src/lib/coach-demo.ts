@@ -26,19 +26,19 @@ import type { BundleRoutine, ReviewChange } from './coach.ts'
 import type { CoachToday } from './coach-context.ts'
 
 /** The job the demo is running, in the server's status shape. */
-export interface DemoJob {
+interface DemoJob {
   id: string
   kind: string
   state: 'running'
   startedAt: number
 }
 /** A job that ended without a proposal, in the server's shape. */
-export interface DemoJobError {
+interface DemoJobError {
   errorClass: string
   detail: string
 }
 /** What demoAdapt is asked: the running session, which exercise, and why. */
-export interface DemoAdaptAsk {
+interface DemoAdaptAsk {
   today?: CoachToday | null
   entry?: number
   reason?: string

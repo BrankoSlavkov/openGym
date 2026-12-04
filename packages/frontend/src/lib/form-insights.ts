@@ -24,7 +24,7 @@ import type { FormReading } from './daily-form.ts'
 import type { AppState, ISODate } from './domain-types.ts'
 
 /** How one workout went, each against your own recent normal; null where it cannot be told. */
-export interface WorkoutPerformance {
+interface WorkoutPerformance {
   id: string | null | undefined
   d: ISODate | null
   strength: number | null
@@ -32,11 +32,11 @@ export interface WorkoutPerformance {
   effort: number | null
 }
 /** A check-in answer the insights compare by. */
-export type FormFactor = 'sleep' | 'energy' | 'sore' | 'stress' | 'form'
+type FormFactor = 'sleep' | 'energy' | 'sore' | 'stress' | 'form'
 /** A way a workout is measured. */
-export type PerformanceMetric = 'strength' | 'volume' | 'effort'
+type PerformanceMetric = 'strength' | 'volume' | 'effort'
 /** How sure a gap is. */
-export type InsightConfidence = 'chance' | 'maybe' | 'consistent'
+type InsightConfidence = 'chance' | 'maybe' | 'consistent'
 /** One comparison (formInsights). */
 export interface FormInsight {
   factor: FormFactor

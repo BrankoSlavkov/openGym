@@ -25,13 +25,13 @@ import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
 //   forecast(owner)          the holds after it, for the alerts a locked phone rings
 //   stop()                   "Stop auto": off for the rest of this workout
 /** A set row of the running workout: the entry's index, the row's index, the entry's exercise id. */
-export interface SetRef {
+interface SetRef {
   idx: number
   i: number
   id: string
 }
 /** A set row flagged once (the swipe hint, a copy's flash); `id` changes to replay it. */
-export interface RowFlash {
+interface RowFlash {
   idx: number
   i: number
   id: number
@@ -93,7 +93,7 @@ export interface CountIn {
 }
 /** Called when a hold ends: the seconds held, and how it ended. */
 export type WorkDone = (elapsed: number, info?: { chimed?: boolean; endedAt?: number; abandoned?: boolean }) => void
-export type SheetKind = 'sheet' | 'center' | 'viewer'
+type SheetKind = 'sheet' | 'center' | 'viewer'
 export interface SheetEntry {
   id: string
   /** The sheet's content, drawn by the sheet host (components/Modals.tsx). */
@@ -112,13 +112,13 @@ export interface SheetHandle {
   close: () => void
   lock: (v: boolean) => void
 }
-export type ToastAction = { label: string; run: () => void; id: number }
-export interface ToastOptions {
+type ToastAction = { label: string; run: () => void; id: number }
+interface ToastOptions {
   action?: string
   onAction?: () => void
   ms?: number
 }
-export interface StartRestOptions {
+interface StartRestOptions {
   kind?: string
   forSet?: number
   rest?: string

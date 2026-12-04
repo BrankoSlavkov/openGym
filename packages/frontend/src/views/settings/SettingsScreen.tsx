@@ -10,7 +10,7 @@ import { settingsCtx, settingsPreview } from './settings-ctx.ts'
 import SettingsPage from './SettingsPage.tsx'
 import SettingsRoot from './SettingsRoot.tsx'
 
-export interface SettingsScreenProps {
+interface SettingsScreenProps {
   /** The open page; null for the root. */
   page: PageId | null
   /** A row a search hit asked for, scrolled to and flashed. */

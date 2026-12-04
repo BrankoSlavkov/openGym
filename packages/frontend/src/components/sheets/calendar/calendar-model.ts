@@ -34,7 +34,7 @@ export type Cell =
 const pad = (n: number) => String(n).padStart(2, '0')
 export const monthPrefix = (y: number, mo: number) => y + '-' + pad(mo + 1)
 
-export function workoutsByDay(st: ProfileState): Record<string, Workout[]> {
+function workoutsByDay(st: ProfileState): Record<string, Workout[]> {
   const byDay: Record<string, Workout[]> = {}
   st.workouts.forEach((w) => {
     const day = workoutDay(w)
@@ -53,7 +53,7 @@ export function monthTotals(st: ProfileState, y: number, mo: number) {
   }
 }
 
-export interface MonthInput {
+interface MonthInput {
   y: number
   mo: number
   today: string

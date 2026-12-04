@@ -52,7 +52,7 @@ export interface MuscleSource {
 }
 
 /** What exerciseMuscleSnapshot freezes into a logged entry. */
-export interface MuscleSnapshotOut {
+interface MuscleSnapshotOut {
   mv?: number
   n?: string
   bp?: string
@@ -455,7 +455,7 @@ export function exerciseMuscleSnapshot(ex?: MuscleSource | null | undefined): Mu
 }
 
 /** One line of loadOf: an exercise id, how many sets, and the exercise (or entry) as logged. */
-export interface LoadItem {
+interface LoadItem {
   id?: string
   sets?: number
   ex?: MuscleSource | null

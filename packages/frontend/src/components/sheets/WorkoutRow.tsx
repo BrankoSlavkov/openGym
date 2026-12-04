@@ -11,7 +11,7 @@ import { tappable } from '../../solid/tappable.ts'
 import Icon from '../Icon.tsx'
 import { mediaCountLabel, workoutMediaCount, workoutRowLine } from './workout-row-model.ts'
 
-export interface WorkoutRowProps {
+interface WorkoutRowProps {
   w: Workout
   onClick?: () => void
   tour?: string

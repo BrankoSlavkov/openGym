@@ -33,7 +33,7 @@ import type { FetchExpect } from './media-sync.ts'
 import type { ZipEntry, ZipInput } from './zip.ts'
 
 /** A zip entry of a backup's media that its state refers to, not yet checked. */
-export interface BackupFile {
+interface BackupFile {
   hash: string
   entry: ZipEntry
 }

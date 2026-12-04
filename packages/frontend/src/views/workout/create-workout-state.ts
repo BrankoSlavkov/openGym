@@ -24,7 +24,7 @@ import { createSupersetScroll } from './createSupersetScroll.ts'
 import { createListScroll } from './createListScroll.ts'
 
 /** The store's write, read when it runs (a test may put its own in the store). */
-export const storeUpdate: Update = (fn, push) => useStore.getState().update(fn, push)
+const storeUpdate: Update = (fn, push) => useStore.getState().update(fn, push)
 
 /** A box whose writes also bump a signal: the Focus pointer epoch the workout's functions bump. */
 function epochBox(): { box: Box<number>; epoch: () => number } {

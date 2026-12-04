@@ -3,13 +3,13 @@ import type { SharingConnectBody, SharingUpdateBody } from '../generated/models/
 import { todayISO } from '../lib/format.ts'
 import { dataAction, dataQuery, readFresh } from './session.ts'
 
-export const getSharing = dataQuery('/api/sharing/overview', (signal) => api.sharingOverview({ signal }))
+const getSharing = dataQuery('/api/sharing/overview', (signal) => api.sharingOverview({ signal }))
 export const getSharingLog = dataQuery('/api/sharing/log', (signal, before?: number | null) =>
   api.sharingLog({ limit: 50, ...(before ? { before } : {}) }, { signal }),
 )
 export const getSharingExport = dataQuery('/api/sharing/export', (signal) => api.sharingExport({ signal }))
-export const getSharingInbox = dataQuery('/api/sharing/inbox', (signal) => api.sharingInbox({ signal }))
-export const previewGrant = dataQuery('/api/sharing/preview', (signal, id: string, today: string) =>
+const getSharingInbox = dataQuery('/api/sharing/inbox', (signal) => api.sharingInbox({ signal }))
+const previewGrant = dataQuery('/api/sharing/preview', (signal, id: string, today: string) =>
   api.sharingPreview({ grant: id, today }, { signal }),
 )
 

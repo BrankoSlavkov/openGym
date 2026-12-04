@@ -17,7 +17,7 @@ import { MB } from './media-limits.ts'
 
 type RecorderCtor = typeof MediaRecorder
 /** The parts of lib/media-limits.ts's limits read here. */
-export interface ShrinkLimits {
+interface ShrinkLimits {
   videoMB?: number
   videoSec?: number
 }
@@ -25,7 +25,7 @@ export interface ShrinkLimits {
 export const MAX_EDGE = 1280 // px, the long edge of a shrunk clip
 export const MAX_BITRATE = 2_500_000 // bit/s: 1280 px of gym footage looks fine at this
 export const MIN_BITRATE = 400_000
-export const SHRINK_ABOVE_MB = 12 // an MP4 clip smaller than this is kept as it is
+const SHRINK_ABOVE_MB = 12 // an MP4 clip smaller than this is kept as it is
 const FPS = 30
 
 const MP4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4']

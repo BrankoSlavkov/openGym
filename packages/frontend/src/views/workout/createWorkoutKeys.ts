@@ -4,7 +4,7 @@
 import { onSettled, untrack } from 'solid-js'
 import { attachWorkoutKeys, type WorkoutKeysCtx } from './workout-keys.ts'
 
-export type WorkoutKeysInput = Omit<WorkoutKeysCtx, 'listMode'> & { listMode: () => boolean }
+type WorkoutKeysInput = Omit<WorkoutKeysCtx, 'listMode'> & { listMode: () => boolean }
 
 export function createWorkoutKeys(input: WorkoutKeysInput): void {
   onSettled(() => attachWorkoutKeys(() => ({ ...input, listMode: untrack(input.listMode) })))

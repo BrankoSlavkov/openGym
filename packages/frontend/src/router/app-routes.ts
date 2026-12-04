@@ -11,7 +11,7 @@
 import { createRouter, defineRoutes, type RouterHistory } from '@solidjs/router'
 
 /** Who may see a route. Modules are Settings → Modules (lib/modules.ts `isOn`). */
-export type RouteGate = 'community' | 'body' | 'coach' | 'user' | 'admin'
+type RouteGate = 'community' | 'body' | 'coach' | 'user' | 'admin'
 
 /** The screens the shell knows how to draw. */
 export type ViewName =
@@ -54,7 +54,7 @@ const Empty = () => null
 const route = <const P extends string>(path: P, view: ViewName, gate?: RouteGate) =>
   ({ path, component: Empty, info: gate ? { view, gate } : { view } }) as const
 
-export const appRoutes = defineRoutes([
+const appRoutes = defineRoutes([
   route('/home', 'Home'),
   route('/plan', 'Plan'),
   route('/plan/r/:id', 'RoutineEdit'),
@@ -93,12 +93,11 @@ export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routes: appRoutes, ...(history ? { history, scrollRestoration: false } : {}) })
 }
 
-export type AppRouter = ReturnType<typeof createAppRouter>
 
 /** Matching only: the table without a history, for code that asks what a pathname shows. */
 const matcher = createAppRouter()
 
-export interface RouteMatchInfo {
+interface RouteMatchInfo {
   pattern: string
   params: Record<string, string>
   view?: ViewName

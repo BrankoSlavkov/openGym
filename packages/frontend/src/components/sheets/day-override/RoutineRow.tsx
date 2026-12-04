@@ -7,7 +7,7 @@ import { glyphOf } from '../../../lib/glyphs.ts'
 import { tappable } from '../../../solid/tappable.ts'
 import Icon from '../../Icon.tsx'
 
-export interface RoutineRowProps {
+interface RoutineRowProps {
   r: Routine
   iso: string
   pinnedOn: string | undefined

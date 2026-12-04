@@ -19,7 +19,7 @@ import SettingsRootGroups from './SettingsRootGroups.tsx'
 // results back, while Settings opened afresh from anywhere (the gear, a tab) starts at the root.
 let lastQuery: { q: string; key: string | null } = { q: '', key: null }
 
-export interface SettingsRootProps {
+interface SettingsRootProps {
   ctx: Accessor<SettingsCtx>
   preview: Accessor<Preview>
   /** The router's key for this history entry (the entry before, for the page under an edge swipe). */

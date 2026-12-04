@@ -42,7 +42,7 @@ function Tab(props: {
   )
 }
 
-export interface TabBarProps {
+interface TabBarProps {
   onStart: (ids: RoutineId[]) => void
   onPick?: () => void
 }

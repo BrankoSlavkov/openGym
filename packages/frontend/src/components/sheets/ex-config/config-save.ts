@@ -35,7 +35,7 @@ export const PLAN_MAX_SETS = 50
 export const PLAN_MAX_REPS = 1000
 
 /** What the sheet decided about the draft as it stands. */
-export interface SaveShape {
+interface SaveShape {
   ex: Ex
   mode: ExerciseMode
   cardio: boolean

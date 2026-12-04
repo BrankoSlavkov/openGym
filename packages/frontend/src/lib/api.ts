@@ -159,7 +159,7 @@ export interface MediaFetchResponse {
   blob: () => Promise<Blob>
   body?: { getReader: () => { read: () => Promise<ReadableStreamReadResult<Uint8Array<ArrayBuffer>>> } } | null
 }
-export type MediaFetch = (path: string, options: RequestInit) => Promise<MediaFetchResponse>
+type MediaFetch = (path: string, options: RequestInit) => Promise<MediaFetchResponse>
 
 export async function apiBlob(
   path: string,

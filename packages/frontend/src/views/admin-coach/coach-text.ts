@@ -57,7 +57,7 @@ export const credentialHint = (auth: AdminCoachAuth | undefined, meta: CoachProv
   return meta.signIn === 'chatgpt' ? 'Sign-in needed' : meta.setupToken ? 'Token or API key needed' : 'API key needed'
 }
 
-export const CREDENTIAL_LABEL: Record<string, string> = {
+const CREDENTIAL_LABEL: Record<string, string> = {
   'cli-token': 'Claude Code setup token',
   'chatgpt-cli': 'ChatGPT CLI login',
   oauth: 'sign-in',
@@ -66,7 +66,7 @@ export const CREDENTIAL_LABEL: Record<string, string> = {
 export const credentialLabel = (type: string | null | undefined) => (type && CREDENTIAL_LABEL[type]) || 'credential'
 
 // The failure classes jobs.js emits, in words an operator can act on.
-export const FAILURE_TITLE: Record<string, string> = {
+const FAILURE_TITLE: Record<string, string> = {
   timeout: 'The provider took longer than the job budget (COACH_JOB_TIMEOUT_MS, default 10 minutes)',
   missing: 'The provider runtime or key is missing',
   auth: 'The provider rejected the credential',

@@ -30,7 +30,7 @@ import { VIEWS } from './views.ts'
 const ScreenFailed = lazy(() => import('./ScreenFailed.tsx').then((m) => ({ default: m.ScreenFailed })))
 import type { pageMotion } from '../lib/page-motion.ts'
 
-export interface PageProps {
+interface PageProps {
   path: string
   under: boolean
   scrollY: number

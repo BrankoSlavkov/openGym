@@ -6,7 +6,7 @@ import { omit, Show, type Element as JSXElement } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
 import Icon from './Icon.tsx'
 
-export type ButtonProps = ComponentProps<'button'> & {
+type ButtonProps = ComponentProps<'button'> & {
   variant?: string
   size?: string
   icon?: string

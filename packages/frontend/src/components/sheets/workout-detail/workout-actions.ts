@@ -24,7 +24,7 @@ import { workoutDateSheet } from '../workout-edit/WorkoutDateSheet.tsx'
 import { workoutDurationSheet } from '../workout-edit/WorkoutDurationSheet.tsx'
 import { entryName } from './detail-model.ts'
 
-export interface DetailContext {
+interface DetailContext {
   w: Workout
   close: () => void
   /** The note as it stands in the box, which may not be saved yet. */

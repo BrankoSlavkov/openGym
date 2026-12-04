@@ -11,7 +11,7 @@ export const addDays = (iso: string, n: number) => {
   d.setDate(d.getDate() + n)
   return isoOf(d.getFullYear(), d.getMonth(), d.getDate())
 }
-export const addMonths = (iso: string, n: number) => {
+const addMonths = (iso: string, n: number) => {
   const [y = 0, m = 1, d = 1] = iso.split('-').map(Number)
   const first = new Date(y, m - 1 + n, 1, 12)
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()

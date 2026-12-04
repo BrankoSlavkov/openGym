@@ -12,7 +12,7 @@ const refreshers = new Set<() => void>()
 /** Re-reads every mock store's snapshot into its slices. */
 export const refreshMockStores = () => refreshers.forEach((refresh) => refresh())
 
-export interface MockStore<T> {
+interface MockStore<T> {
   <U>(selector?: (state: T) => U): U
   getState: () => T
   subscribe: StoreApi<T>['subscribe']

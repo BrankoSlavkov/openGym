@@ -27,7 +27,7 @@ export interface MenuSectionOf<N> {
   more?: MenuSectionOf<N>[]
   label?: string
 }
-export interface MenuGroupOf<N> {
+interface MenuGroupOf<N> {
   title?: N
   items: MenuItemOf<N>[]
   /** The first group of an opened fold: it takes the focus. */

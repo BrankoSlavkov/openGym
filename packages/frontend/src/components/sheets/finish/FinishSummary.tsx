@@ -25,7 +25,7 @@ import { S } from '../shared/store.ts'
 import KeepInRoutine, { type RoutineAddition } from './KeepInRoutine.tsx'
 import { CardioDone, LastAndNext } from './LastAndNext.tsx'
 
-export interface FinishSummaryOptions {
+interface FinishSummaryOptions {
   w: Workout
   prs: string[]
   e1prs?: ReturnType<typeof sessionPrs>['e1prs']

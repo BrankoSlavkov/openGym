@@ -8,7 +8,7 @@ import { sx } from '../../solid/sx.ts'
 import { styles } from '../DurationWheel.styles.ts'
 import { attachWheel, keyRow, type WheelController } from '../duration-wheel-core.ts'
 
-export interface WheelColumnProps {
+interface WheelColumnProps {
   count: number
   index: number
   onPick: (index: number) => void

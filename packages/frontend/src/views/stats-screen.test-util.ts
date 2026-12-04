@@ -15,7 +15,7 @@ export function drawStats(root: TestRoot, S: AppState) {
 }
 
 /** The card with this heading. */
-export function cardNamed(host: ParentNode, title: string) {
+function cardNamed(host: ParentNode, title: string) {
   const card = $$(host, '.card').find((c) => c.querySelector('h2')?.textContent.trim() === title)
   if (!card) throw new Error('no card named ' + title)
   return card

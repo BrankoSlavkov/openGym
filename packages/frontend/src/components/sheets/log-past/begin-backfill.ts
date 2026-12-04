@@ -13,7 +13,7 @@ import { buildCombinedEntries, deriveSessionName } from '../../../lib/session-me
 import { backfillStart, historyAsOf } from '../../../lib/backfill.ts'
 import { S, update } from '../shared/store.ts'
 
-export interface BackfillStart {
+interface BackfillStart {
   iso: string
   time: string
   durationMin: number

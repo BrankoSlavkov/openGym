@@ -24,7 +24,7 @@ export const SAME = '≈'
 export const PAGE = 50
 
 /** What the picker is opened with; read once, they never change while it is open. */
-export interface PickerSetup {
+interface PickerSetup {
   like?: string | null
   backups?: readonly string[] | null
 }

@@ -9,7 +9,7 @@ import { supersetUnits, modeOf } from '../../lib/history.ts'
 import { advanceAfterTimedRest } from '../../lib/supersetFlow.ts'
 import type { Update } from './store-types.ts'
 
-export interface AutoAdvanceInput {
+interface AutoAdvanceInput {
   readyRestEnds: number | undefined
   listMode: boolean
   editing: boolean

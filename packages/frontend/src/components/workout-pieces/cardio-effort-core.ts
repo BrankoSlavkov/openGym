@@ -3,7 +3,7 @@
 import { fmtNum } from '../../lib/format.ts'
 import { effortColor } from '../../lib/effort.ts'
 
-export interface CardioEffortView {
+interface CardioEffortView {
   rated: boolean
   tint: string | null
   text: string

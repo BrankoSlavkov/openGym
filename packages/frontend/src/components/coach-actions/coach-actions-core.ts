@@ -5,7 +5,7 @@ import { EXIDX } from '../../lib/exercises.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 
 /** One exercise of a one-off workout the Coach offered. */
-export interface CoachActionItem {
+interface CoachActionItem {
   id: string
   sets: number
   sec?: number
@@ -32,7 +32,7 @@ const toItem = (v: unknown): CoachActionItem | null =>
     : null
 
 /** A stored chat line's action (unknown JSON) as a typed one, or null when it is not one we draw. */
-export function toCoachAction(a: unknown): CoachAction | null {
+function toCoachAction(a: unknown): CoachAction | null {
   if (!isRow(a)) return null
   switch (a.type) {
     case 'workout':

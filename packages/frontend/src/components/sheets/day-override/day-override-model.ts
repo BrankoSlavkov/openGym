@@ -65,4 +65,3 @@ export function dayOverrideView(st: ProfileState, iso: string, today: string) {
     loggable: iso <= today,
   }
 }
-export type DayOverrideView = ReturnType<typeof dayOverrideView>

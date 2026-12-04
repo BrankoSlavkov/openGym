@@ -29,8 +29,8 @@ import type { MediaLimits } from './media-limits.ts'
 import type { Sniffed } from './media-sniff.ts'
 import type { MediaRef } from './domain-types.ts'
 
-export type MediaErrorCode = 'type' | 'too-large' | 'too-long' | 'photo-too-big' | 'unreadable' | 'silent'
-export interface MediaErrorExtra {
+type MediaErrorCode = 'type' | 'too-large' | 'too-long' | 'photo-too-big' | 'unreadable' | 'silent'
+interface MediaErrorExtra {
   mb?: number
   sec?: number
 }
@@ -56,16 +56,16 @@ export interface DecodedPicture {
   close: () => void
 }
 /** An encoded still: the blob and what it is. */
-export interface EncodedImage {
+interface EncodedImage {
   blob: Blob
   mime: string
   width: number
   height: number
 }
-export interface DocOption {
+interface DocOption {
   doc?: Document | undefined
 }
-export interface VideoProbe {
+interface VideoProbe {
   width: number
   height: number
   duration: number
@@ -79,7 +79,7 @@ export interface IngestDeps {
   playType: (mime: string) => string
   doc?: Document | undefined
 }
-export interface ProbeOptions extends DocOption {
+interface ProbeOptions extends DocOption {
   timeoutMs?: number
   encode?: IngestDeps['encodeImage']
 }
@@ -93,12 +93,12 @@ interface IngestPart {
   warnings?: string[]
 }
 /** One blob to keep in the local store. */
-export interface IngestBlob {
+interface IngestBlob {
   hash: string
   blob: Blob
   mime: string
 }
-export interface IngestResult {
+interface IngestResult {
   media: MediaRef
   blobs: IngestBlob[]
   warnings: string[]

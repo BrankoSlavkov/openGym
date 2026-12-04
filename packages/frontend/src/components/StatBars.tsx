@@ -15,7 +15,7 @@ import { tappable } from '../solid/tappable.ts'
 import { componentStyles, styles } from './StatBars.styles.ts'
 import { bandBox, barRowClass, pct, stackLabel, swatchStyle, tickStart } from './stat-bars-core.ts'
 
-export type LegendItem = {
+type LegendItem = {
   key?: string
   label: string
   mark?: string

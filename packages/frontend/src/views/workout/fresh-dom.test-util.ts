@@ -18,7 +18,7 @@ const KEYS: [object, PropertyKey][] = [
 const saved = KEYS.map(([target, key]) => ({ target, key, desc: Object.getOwnPropertyDescriptor(target, key) }))
 
 /** Puts back everything KEYS lists as it was when this module loaded. */
-export function restoreDom() {
+function restoreDom() {
   for (const { target, key, desc } of saved) {
     if (desc) Object.defineProperty(target, key, desc)
     else Reflect.deleteProperty(target, key)

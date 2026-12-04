@@ -13,7 +13,7 @@ import type { ActiveEntry, ActiveSession, AppState, BuiltEntry, ExerciseId, Musc
 /** A finished entry: id and rows always written. */
 export type FinishedEntry = WorkoutEntry & { sets: SetRow[] }
 /** A finished workout (buildCompletedWorkout). */
-export type FinishedWorkout = Workout & { end: number; entries: FinishedEntry[]; routineIds: string[]; prs: ExerciseId[] }
+type FinishedWorkout = Workout & { end: number; entries: FinishedEntry[]; routineIds: string[]; prs: ExerciseId[] }
 
 type FinishOptions = {
   end?: number

@@ -26,7 +26,7 @@ import { ADAPT_REASONS, adaptErrorText, adaptReasonOf, type AdaptReason } from '
 import AdaptProposal from './workout-coach/AdaptProposal.tsx'
 import { styles as w } from './WorkoutCoachSheet.styles.ts'
 
-export interface WorkoutCoachSheetProps {
+interface WorkoutCoachSheetProps {
   entryIdx: number
   reason?: string | null
   close: () => void

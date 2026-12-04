@@ -284,7 +284,7 @@ export const withNoDumbbells = (
  * moves in pairs (2 × each weight); every other meaning moves one bell at a time.
  */
 /** The settings the owned-weight helpers read. */
-export type OwnedState = Pick<AppState, 'unit' | 'dumbbells' | 'dbLoad' | 'stackWeights'>
+type OwnedState = Pick<AppState, 'unit' | 'dumbbells' | 'dbLoad' | 'stackWeights'>
 export function ownedWeightsFor(S?: OwnedState | null | undefined, cfg?: BellCfg | null | undefined): number[] | null {
   const bw = cfg?.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg?.id)
   if (bw) return null

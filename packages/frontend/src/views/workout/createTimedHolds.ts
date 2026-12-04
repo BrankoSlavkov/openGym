@@ -6,7 +6,7 @@ import type { ActiveSession } from '../../lib/domain-types.ts'
 import { timedHolds, type StartTimed, type TimedHoldsCtx } from './timed-holds.ts'
 import type { ProfileState } from './store-types.ts'
 
-export type TimedHoldsInput = Omit<TimedHoldsCtx, 'A' | 'S' | 'editing'> & {
+type TimedHoldsInput = Omit<TimedHoldsCtx, 'A' | 'S' | 'editing'> & {
   A: () => ActiveSession
   S: () => ProfileState
   editing: () => boolean

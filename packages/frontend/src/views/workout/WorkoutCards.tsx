@@ -15,7 +15,7 @@ import type { ExerciseChip } from '../../lib/exercise-chips.ts'
 import type { WorkoutState } from './create-workout-state.ts'
 import { supersetTitle } from './workout-screen-core.ts'
 
-export interface WorkoutCardsProps {
+interface WorkoutCardsProps {
   w: WorkoutState
   /** A tap on a chip (pick-chip.ts). */
   onPickChip: (chip: ExerciseChip) => void

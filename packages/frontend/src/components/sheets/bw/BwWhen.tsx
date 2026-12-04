@@ -3,7 +3,7 @@
 import { todayISO } from '../../../lib/format.ts'
 import DateField from '../../DateField.tsx'
 
-export interface BwWhenProps {
+interface BwWhenProps {
   date: string
   time: string
   onDate: (d: string) => void

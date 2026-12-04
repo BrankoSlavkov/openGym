@@ -46,20 +46,6 @@ const TYPES = [
   },
 ]
 export const TYPE = Object.fromEntries(TYPES.map((x) => [x.id, x]))
-/** The words of each kind: [tab, one]. */
-export const typeWords = () => ({
-  exercise: ['Exercises', 'Exercise'],
-  plan: ['Plans', 'Plan'],
-  sound: ['Sounds', 'Sound'],
-  equipment: ['Gyms', 'Gym'],
-  tip: ['Tips', 'Tip'],
-  look: ['Looks', 'Look'],
-  measures: ['Measurements', 'Measurement set'],
-  photo: ['Photos', 'Photo'],
-  progress: ['Progress', 'Progress photo'],
-  formvideo: ['Form checks', 'Form check'],
-})
-
 /** The tabs this server offers (the profile picture is a switch, not a tab). */
 export const browseTypes = (lib?: { types?: readonly string[] | null } | null | undefined) => TYPES.filter((x) => (lib?.types || []).includes(x.id))
 

@@ -72,7 +72,7 @@ export const JOB_ERRORS = {
 // The same failures on a phone that brought its own key: there is no instance owner to
 // check anything, the person reading this is the operator, and the provider's own words
 // are the only thing that lets them fix it (a spent quota, a wrong model, a rejected key).
-export const BYOK_ERRORS = {
+const BYOK_ERRORS = {
   get auth() {
     return 'Your AI provider rejected the key on this phone. Check it under Settings → AI Coach.'
   },

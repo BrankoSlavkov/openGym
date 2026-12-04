@@ -66,7 +66,7 @@ export interface CardSwipeState {
   workKey?: unknown
 }
 
-export interface CardSwipeHost {
+interface CardSwipeHost {
   surface: () => HTMLElement | null
   card: () => HTMLElement | null
   /** The neighbour's preview, drawn while a direction is set. */
@@ -77,7 +77,7 @@ export interface CardSwipeHost {
 }
 
 /** The fields the gesture reads of a pointer event, native or a framework's own. */
-export type SwipePointerEvent = Pick<
+type SwipePointerEvent = Pick<
   PointerEvent,
   'pointerId' | 'pointerType' | 'clientX' | 'clientY' | 'timeStamp' | 'target'
 >
@@ -291,5 +291,3 @@ export function createCardSwipe(host: CardSwipeHost) {
     },
   }
 }
-
-export type CardSwipe = ReturnType<typeof createCardSwipe>

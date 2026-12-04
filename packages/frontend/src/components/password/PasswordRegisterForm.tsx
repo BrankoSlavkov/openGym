@@ -7,7 +7,7 @@ import Button from '../Button.tsx'
 import { MIN_PASSWORD, passwordError, registered, registerProblem } from './password-core.ts'
 import { codeStyle, errStyle, field } from './password-fields.ts'
 
-export interface PasswordRegisterFormProps {
+interface PasswordRegisterFormProps {
   close: () => void
   inviteOnly: boolean
   name: string

@@ -13,7 +13,7 @@ import Icon from '../Icon.tsx'
 import { createMediaUrl } from '../create-media-url.ts'
 import { fullScreen, mute, playerMessage, SPEEDS, speedText, stageRatio } from './set-video-core.ts'
 
-export interface FormVideoPlayerProps {
+interface FormVideoPlayerProps {
   m: MediaRef
   label?: string
   onRemove?: () => void

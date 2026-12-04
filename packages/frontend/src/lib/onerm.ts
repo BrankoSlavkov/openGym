@@ -154,7 +154,7 @@ export function estimate1RM(
 // `topW` is ignored on purpose: it records the working weight a user confirmed after the
 // exercise, with no rep count attached, so it cannot produce an estimate.
 /** The set behind an estimate. */
-export interface BestSet {
+interface BestSet {
   est: number
   w: number
   r: number

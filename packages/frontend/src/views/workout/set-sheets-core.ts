@@ -8,7 +8,7 @@ import type { MenuSectionOf, MenuEntryOf } from '../../components/sheets/menu-mo
 import type { BlockCtx } from './block-ctx.ts'
 
 /** What a menu sheet is opened with, `N` the framework's element type. */
-export interface MenuData<N> {
+interface MenuData<N> {
   title?: N
   titleClass?: string
   subtitle?: N

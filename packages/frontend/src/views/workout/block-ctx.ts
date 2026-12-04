@@ -29,10 +29,10 @@ export interface ExerciseBlockProps extends BlockCallbacks {
   onSetRowRef?: (setIdx: number, el: HTMLElement | null) => void
 }
 
-export type BlockEdits = ReturnType<typeof blockEdits>
-export type BlockColumns = ReturnType<typeof blockColumns>
-export type BlockPlates = ReturnType<typeof blockPlates>
-export type BlockSay = ReturnType<typeof blockSay>
+type BlockEdits = ReturnType<typeof blockEdits>
+type BlockColumns = ReturnType<typeof blockColumns>
+type BlockPlates = ReturnType<typeof blockPlates>
+type BlockSay = ReturnType<typeof blockSay>
 
 export interface BlockCtx extends ExerciseBlockProps, BlockEdits, BlockColumns, BlockPlates, BlockSay {
   S: AppState

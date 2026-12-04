@@ -19,7 +19,7 @@ export interface ExerciseMenuSheets {
   barWeightSheet: (exId: string, cfg?: SlotCfg | null) => unknown
 }
 
-export interface ExerciseMenu {
+interface ExerciseMenu {
   title: string
   titleClass: string
   sections: MenuSectionOf<string>[]

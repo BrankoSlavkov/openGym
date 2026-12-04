@@ -4,7 +4,7 @@ import { componentStyles } from '../DateField.styles.ts'
 import { sx } from '../../solid/sx.ts'
 import Icon from '../Icon.tsx'
 
-export interface PickerHeadProps {
+interface PickerHeadProps {
   prevLabel: string
   nextLabel: string
   onPrev: () => void

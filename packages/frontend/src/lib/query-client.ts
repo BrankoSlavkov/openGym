@@ -4,9 +4,9 @@
 // and clear() aborts every read in flight so it cannot satisfy the next account (query-session.ts).
 // Mutations are never replayed: nothing here retries.
 
-export type QueryKey = readonly unknown[]
+type QueryKey = readonly unknown[]
 
-export interface FetchQueryOptions<T> {
+interface FetchQueryOptions<T> {
   queryKey: QueryKey
   queryFn: (context: { signal: AbortSignal }) => Promise<T>
   /** How long an answer is reused, in ms (0: every call asks, though one in flight is shared). */
@@ -16,7 +16,6 @@ export interface FetchQueryOptions<T> {
 }
 
 interface Entry {
-  queryKey: QueryKey
   has: boolean
   data: unknown
   updatedAt: number
@@ -41,7 +40,7 @@ export function createQueryClient() {
     const hash = hashKey(queryKey)
     let entry = entries.get(hash)
     if (!entry) {
-      entry = { queryKey, has: false, data: undefined, updatedAt: 0, pending: null, controller: null, gc: null }
+      entry = { has: false, data: undefined, updatedAt: 0, pending: null, controller: null, gc: null }
       entries.set(hash, entry)
     }
     return entry
@@ -90,11 +89,6 @@ export function createQueryClient() {
     setQueryData<T>(queryKey: QueryKey, data: T): void {
       Object.assign(entryFor(queryKey), { has: true, data, updatedAt: Date.now() })
     },
-    /** Marks the matching answers stale: the next fetch asks the server. */
-    invalidateQueries({ predicate }: { predicate: (query: { queryKey: QueryKey }) => boolean }): Promise<void> {
-      for (const entry of entries.values()) if (predicate(entry)) entry.updatedAt = -Infinity
-      return Promise.resolve()
-    },
     /** Drops every answer and aborts every read in flight. */
     clear(): void {
       const all = [...entries.values()]
@@ -104,8 +98,6 @@ export function createQueryClient() {
         entry.controller?.abort()
       }
     },
-    /** How many queries are held (tests). */
-    size: () => entries.size,
   }
 }
 

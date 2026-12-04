@@ -5,7 +5,7 @@ import { Show, type Element as JSXElement } from 'solid-js'
 import { tappable } from '../../../solid/tappable.ts'
 import Icon from '../../Icon.tsx'
 
-export interface LogBoxProps {
+interface LogBoxProps {
   /** The row's own classes: `act` (activities) or `rec` (recovery). */
   kind: 'act' | 'rec'
   icon: string

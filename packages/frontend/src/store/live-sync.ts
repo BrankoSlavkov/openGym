@@ -19,7 +19,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const errStatus = (e: unknown) => (isObj(e) ? e.status : undefined)
 
 /** The store this rides on: what it reads of it and how it is told of changes. */
-export type LiveStore = Pick<StoreApi<StoreState>, 'getState' | 'subscribe'>
+type LiveStore = Pick<StoreApi<StoreState>, 'getState' | 'subscribe'>
 
 export function startLiveSync(store: LiveStore): void {
   let uid: string | null = null // the profile being synced; null while signed out

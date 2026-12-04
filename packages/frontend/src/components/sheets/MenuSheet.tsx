@@ -13,7 +13,7 @@ import { styles } from '../../sheets.styles.ts'
 import Icon from '../Icon.tsx'
 import { menuGroups, type MenuEntryOf, type MenuItemOf, type MenuSectionOf } from './menu-model.ts'
 
-export type MenuItem = MenuItemOf<JSXElement>
+type MenuItem = MenuItemOf<JSXElement>
 export type MenuSection = MenuSectionOf<JSXElement>
 export interface MenuOptions {
   title?: JSXElement

@@ -28,7 +28,7 @@ export const loadCtx = (ex: Ex, cfg?: SlotCfg | null) => ({ ...(cfg || {}), id: 
 // a dumbbell's cfg-less 'none' is what a dumbbell row derives, and storing it would freeze
 // 'none' onto the exercise everywhere, override the 'single' an added-weight entry derives,
 // and leave no pick that takes the key off again.
-export function loadKindDefaults(ex: Ex, cfg?: SlotCfg | null): LoadKind[] {
+function loadKindDefaults(ex: Ex, cfg?: SlotCfg | null): LoadKind[] {
   const ctx = loadCtx(ex, cfg)
   return cfg
     ? [loadKindFor(null, ctx)]
@@ -80,7 +80,7 @@ export const loadKindNote = (kind: LoadKind) =>
       ? 'One stack: a belt, a landmine, a plate-loaded machine, a sled.'
       : 'No plate line under the sets.'
 
-export interface BarNoteInput {
+interface BarNoteInput {
   noBar: boolean
   bar: boolean
   explicit: boolean

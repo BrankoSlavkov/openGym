@@ -76,9 +76,9 @@ export interface MediaSyncStore {
   subscribe(fn: (s: MediaSyncAppState) => void): () => void
 }
 /** The local media store, as far as the sync uses it. */
-export type MediaSyncMedia = Pick<MediaStore, 'markSynced' | 'markRejected' | 'get' | 'put' | 'has' | 'list' | 'remove'> &
+type MediaSyncMedia = Pick<MediaStore, 'markSynced' | 'markRejected' | 'get' | 'put' | 'has' | 'list' | 'remove'> &
   Partial<Pick<MediaStore, 'isHeld'>>
-export interface LockLike {
+interface LockLike {
   request<T>(name: string, fn: () => Promise<T>): Promise<T>
 }
 /** What one sync talks to; every one injectable (media-sync.test.ts). */
@@ -95,7 +95,7 @@ export interface MediaSyncDeps {
   storage?: Pick<Storage, 'getItem'> | null
   store?: MediaSyncStore | null
 }
-export interface SyncOptions {
+interface SyncOptions {
   force?: boolean
   retryRejected?: boolean
 }
@@ -105,7 +105,7 @@ export interface FetchExpect {
   size?: unknown
 }
 /** A media error code the sync throws or reads. */
-export type MediaSyncError = Error & { code: string }
+type MediaSyncError = Error & { code: string }
 
 // A caught error as the transports throw them (lib/api.ts ApiError); anything else reads as empty.
 interface ErrorLike {
@@ -724,7 +724,7 @@ export function createMediaSync(deps: Partial<MediaSyncDeps> = {}) {
 }
 
 // The app's own instance, made on first use so importing this module costs nothing.
-export type MediaSync = ReturnType<typeof createMediaSync>
+type MediaSync = ReturnType<typeof createMediaSync>
 let shared: MediaSync | null = null
 const inst = (): MediaSync => shared || (shared = createMediaSync())
 export const startMediaSync = (appStore: MediaSyncStore): (() => void) => inst().start(appStore)

@@ -9,7 +9,7 @@ import { circuitLine } from '../../lib/circuit-copy.ts'
 import { fmtRest } from '../../lib/duration.ts'
 import { isWarmupRow } from '../../lib/workout-model.ts'
 
-export type ScreenView = 'cards' | 'list' | 'compact' | 'focus'
+type ScreenView = 'cards' | 'list' | 'compact' | 'focus'
 
 /** The layout: the session's own choice, else the profile's; anything unknown reads as cards. */
 export function screenView(A: Pick<ActiveSession, 'workoutView'>, S: Pick<AppState, 'workoutView'>) {

@@ -10,7 +10,7 @@ import { INERT, loadOfRoutine, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
 export type Selection = string | readonly string[] | null
 
 /** Fixed steps for an absolute scale (the recovery views). */
-export type LoadThresholds = readonly { at: number; level: number; exclusive?: boolean }[]
+type LoadThresholds = readonly { at: number; level: number; exclusive?: boolean }[]
 
 export interface BodyMapOptions {
   load?: Record<string, number>
@@ -46,7 +46,7 @@ export const muscleClass = (
   selected: Selection | undefined,
 ) => 'bm-m l' + regionLevel(levels, slug, view) + (isSel(selected, slug) ? ' sel' : '')
 
-export interface MuscleShape {
+interface MuscleShape {
   key: string
   slug: string
   d: string

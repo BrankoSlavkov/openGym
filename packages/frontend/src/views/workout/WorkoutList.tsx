@@ -14,7 +14,7 @@ import SupersetCard from './SupersetCard.tsx'
 import type { WorkoutState } from './create-workout-state.ts'
 import { supersetTitle } from './workout-screen-core.ts'
 
-export interface WorkoutListProps {
+interface WorkoutListProps {
   w: WorkoutState
   focusUnit: (firstIdx: number) => void
   pairAt: (first: number, second: number) => void

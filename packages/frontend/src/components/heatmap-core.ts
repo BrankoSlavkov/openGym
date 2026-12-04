@@ -18,7 +18,7 @@ export interface HeatCell {
   tap: boolean
 }
 
-export interface HeatmapModel {
+interface HeatmapModel {
   months: string[]
   dayLabels: string[]
   cols: { key: number; cells: HeatCell[] }[]
@@ -26,7 +26,7 @@ export interface HeatmapModel {
   more: string
 }
 
-export interface HeatmapInput {
+interface HeatmapInput {
   S: AppState
   metric: Metric
   counts?: Readonly<Record<string, number>>

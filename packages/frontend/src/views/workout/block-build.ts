@@ -25,7 +25,7 @@ import { blockColumns } from './set-columns.ts'
 import { blockEdits } from './block-edits.ts'
 import type { ExerciseBlockProps, BlockCtx } from './block-ctx.ts'
 
-export interface BlockInput {
+interface BlockInput {
   props: ExerciseBlockProps
   /** The profile as stored (S). */
   live: AppState

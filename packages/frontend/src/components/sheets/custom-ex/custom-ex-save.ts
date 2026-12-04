@@ -34,7 +34,7 @@ export function seedSecondaries(existing: CustomExercise | null | undefined): st
 }
 
 /** Everything the form holds when Save is tapped. */
-export interface CustomExDraft {
+interface CustomExDraft {
   n: string
   aliases: string
   bp: string

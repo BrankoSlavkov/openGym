@@ -27,7 +27,7 @@ import Icon from './Icon.tsx'
 
 type Haspopup = 'false' | 'true' | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog'
 
-export interface CardHeadProps {
+interface CardHeadProps {
   icon?: string
   tint?: string
   glyph?: JSXElement

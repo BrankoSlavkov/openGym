@@ -3,7 +3,7 @@
 // only with the trophy, so each kind reads as the claim it is.
 
 /** The words for one record kind. On an assistance machine the load is help, so less is more. */
-export function recordKindLabel(kind: string, assisted = false) {
+function recordKindLabel(kind: string, assisted = false) {
   if (kind === 'weight') return assisted ? 'Least help yet' : 'Heaviest yet'
   if (kind === 'reps') return assisted ? 'Most reps with this help' : 'Most reps at this weight'
   if (kind === 'e1rm') return 'Best e1RM'

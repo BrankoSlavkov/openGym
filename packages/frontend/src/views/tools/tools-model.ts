@@ -18,7 +18,7 @@ export interface LiftOption {
 }
 
 // The big three for a powerlifting total, by catalogue id (as lib/strength-level.js grades them).
-export const TOTAL_LIFTS = { squat: ['0043', '3593'], bench: ['0025'], deadlift: ['0032', '0117'] }
+const TOTAL_LIFTS = { squat: ['0043', '3593'], bench: ['0025'], deadlift: ['0032', '0117'] }
 export const MI_KM = 1.609344
 
 export const BMI_LABEL: Record<NonNullable<ReturnType<typeof bmiBand>>, string> = {

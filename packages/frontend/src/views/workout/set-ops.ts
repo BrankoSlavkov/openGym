@@ -45,7 +45,7 @@ export function setNumberAt(sets: readonly SetRow[], i: number) {
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set
  *  always stays (removeRowAt); the editor of a saved workout may take them all. */
 /** What Undo needs to put removed rows back (deleteActiveSet). */
-export interface DeletedSet {
+interface DeletedSet {
   activeId: string | null | undefined
   idx: number
   entryId: string | undefined

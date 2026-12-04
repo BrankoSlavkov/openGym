@@ -6,7 +6,7 @@ import { sx } from '../../solid/sx.ts'
 import { styles } from '../DateField.styles.ts'
 import { monthKey, monthOut } from '../date-field-core.ts'
 
-export interface MonthGridProps {
+interface MonthGridProps {
   y: number
   m: number
   today: string

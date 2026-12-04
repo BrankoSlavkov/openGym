@@ -13,7 +13,7 @@ import PickRow, { type RowKit } from './PickRow.tsx'
 /** The catalogue's exercise type, which only catalogue rows carry. */
 const catOf = (e: Exercise | null | undefined) => (e && 'cat' in e ? e.cat : undefined)
 
-export function RowList(props: { list: Exercise[]; kit: RowKit; cards: boolean }) {
+function RowList(props: { list: Exercise[]; kit: RowKit; cards: boolean }) {
   return (
     <div class={['list', { 'ex-grid': props.cards }]}>
       <For each={props.list}>{(e) => <PickRow ex={e} kit={props.kit} />}</For>

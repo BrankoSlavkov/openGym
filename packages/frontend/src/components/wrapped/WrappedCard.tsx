@@ -10,7 +10,7 @@ import { styles as x } from '../Wrapped.styles.ts'
 import { createCountUp } from './create-count-up.ts'
 import BodyMap from '../BodyMap.tsx'
 
-export interface WrappedCardProps {
+interface WrappedCardProps {
   card: StoryCard
   index: number
   total: number

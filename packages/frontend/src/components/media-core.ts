@@ -62,7 +62,7 @@ export function mediaSource(ex: Exercise, body: string | null | undefined, play:
   const clip = hasAnimation(ex) && isVideoSrc(gif) ? gif : null
   return { anim, key, at, gif, clip, showGif: play.playing && play.failed == null && !anim.still }
 }
-export type MediaSource = ReturnType<typeof mediaSource>
+type MediaSource = ReturnType<typeof mediaSource>
 
 /** A source that will not load hands over to the next; the last one shows the still, then the tile. */
 export function afterMediaError(play: MediaPlay, src: MediaSource): MediaPlay {

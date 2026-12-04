@@ -7,7 +7,7 @@ import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { openSheet } from '../../shell/open-sheet.ts'
 import Icon from '../../components/Icon.tsx'
 
-export function RemoveExercisePick(props: {
+function RemoveExercisePick(props: {
   A: ActiveSession
   unit: number[]
   onPick: (idx: number) => void

@@ -74,8 +74,8 @@ const sleepAfter = (endSec: number): void => {
 // struck, glassy ring. The browser normalises a periodic wave to a peak of 1, so the gain alone
 // decides how loud it gets. Built once per context; a browser without createPeriodicWave gets
 // the nearest built-in shape.
-export type Timbre = 'bright' | 'bell'
-export const TIMBRES: Record<Timbre, number[]> = { bright: [1, 0.6, 0.35, 0.2], bell: [1, 0.25, 0.5, 0.1, 0.3] }
+type Timbre = 'bright' | 'bell'
+const TIMBRES: Record<Timbre, number[]> = { bright: [1, 0.6, 0.35, 0.2], bell: [1, 0.25, 0.5, 0.1, 0.3] }
 let waves: Partial<Record<Timbre, PeriodicWave>> = {}
 let wavesCtx: AudioContext | null = null
 const setTimbre = (ctx: AudioContext, o: OscillatorNode, name: Timbre) => {
@@ -200,7 +200,7 @@ const USER_TONE = /^u:([0-9a-f]{64})$/
 const ownBuffers = new Map<string, AudioBuffer>()
 let ownCtx: AudioContext | null = null
 /** Where a sound of one's own comes from: a Blob, or a stored record holding one. */
-export type OwnSoundSource = (hash: string) => Promise<Blob | { blob?: Blob } | null | undefined>
+type OwnSoundSource = (hash: string) => Promise<Blob | { blob?: Blob } | null | undefined>
 let loadOwnBlob: OwnSoundSource = async (hash) => {
   const { mediaStore } = await import('./media-store.ts')
   return mediaStore.get(hash)

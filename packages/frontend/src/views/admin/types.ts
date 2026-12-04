@@ -23,7 +23,7 @@ export type UserDetailAnswer = Omit<AdminUserDetail, 'workouts' | 'roles'> & {
   measurements?: unknown[]
   roles?: TrainerRolesInfo
 }
-export type ShownWorkout = Workout & { entries: WorkoutEntry[] }
+type ShownWorkout = Workout & { entries: WorkoutEntry[] }
 // An entry that lacks its sets has nothing to show (see UserDetail).
 export const drawable = (w: unknown): w is ShownWorkout =>
   !!w &&

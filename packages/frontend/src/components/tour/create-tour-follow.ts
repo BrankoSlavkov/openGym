@@ -6,7 +6,7 @@ import { createEffect, untrack, type Accessor } from 'solid-js'
 import { visiblePart, type Box, type Context, type Step } from '../../lib/tour.ts'
 import { bandBox, findAnchor, viewBand, type Band, type Insets } from './tour-frame.ts'
 
-export interface FollowRun {
+interface FollowRun {
   steps: readonly Step[]
   readyKey: Accessor<number>
   insets: Insets

@@ -13,7 +13,7 @@ import { SETTINGS_PAGE_VIEWS } from './settings-page-views.ts'
 
 const ScreenFailed = lazy(() => import('../../shell/ScreenFailed.tsx').then((m) => ({ default: m.ScreenFailed })))
 
-export interface SettingsPageProps {
+interface SettingsPageProps {
   page: PageId
   /** A row a search hit asked for, scrolled to and flashed. */
   find: string | null

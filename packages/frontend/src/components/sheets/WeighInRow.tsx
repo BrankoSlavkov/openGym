@@ -15,7 +15,7 @@ import { bwSheet } from './BwSheet.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { ui, update, updateGet } from './shared/store.ts'
 
-export interface WeighInRowProps {
+interface WeighInRowProps {
   d: string
   r: WeighIn
   unit: WeightUnit

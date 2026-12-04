@@ -58,7 +58,7 @@ export const LOGO_SVG =
   '<rect x="396" y="199" width="36" height="114"/></g></svg>'
 
 // "Page 2 of 5" as the content of an @page margin box, the numbers from CSS counters.
-export function pageNumberContent() {
+function pageNumberContent() {
   return `${cssStr('Page ')} counter(page) ${cssStr(' of ')} counter(pages)`
 }
 

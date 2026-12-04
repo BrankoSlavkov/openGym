@@ -193,13 +193,10 @@ export function installSwipeRows() {
 }
 
 /** What the gesture reads off a pointer event: a React one or a DOM one both have it. */
-export type SwipePointer = Pick<
-  PointerEvent,
-  'pointerId' | 'pointerType' | 'target' | 'clientX' | 'clientY' | 'timeStamp'
->
+type SwipePointer = Pick<PointerEvent, 'pointerId' | 'pointerType' | 'target' | 'clientX' | 'clientY' | 'timeStamp'>
 
 /** The row's four elements, read when needed (they come from refs). */
-export type SwipeParts = {
+type SwipeParts = {
   outer: () => HTMLDivElement | null
   front: () => HTMLDivElement | null
   del: () => HTMLDivElement | null
@@ -507,5 +504,3 @@ export function swipeRowController(
     dispose,
   }
 }
-
-export type SwipeRowController = ReturnType<typeof swipeRowController>

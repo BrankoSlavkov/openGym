@@ -29,7 +29,7 @@ export interface WorkoutKeysCtx {
 }
 
 /** What a key press does on the workout screen; true when the screen took it. */
-export function workoutKeyHandler(ctx: () => WorkoutKeysCtx, tabbed: Box<boolean>) {
+function workoutKeyHandler(ctx: () => WorkoutKeysCtx, tabbed: Box<boolean>) {
   // In the list the "current" exercise can be off screen. A key that moves it brings it into
   // view the way opening the list does; ticking and tapping never scroll it.
   const showCurrent = () => {

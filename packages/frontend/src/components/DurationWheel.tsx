@@ -83,7 +83,7 @@ export default function DurationWheel(props: DurationWheelProps) {
   )
 }
 
-export interface DurationSheetOptions {
+interface DurationSheetOptions {
   title: JSXElement
   value?: number | string | null
   min?: number

@@ -21,7 +21,7 @@ import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf } from './exercises.ts'
 import type { AppState, Exercise } from './domain-types.ts'
 
 /** What the browser says about the connection (navigator.connection, Chromium only). */
-export interface ConnectionInfo {
+interface ConnectionInfo {
   saveData?: boolean
   type?: string
   effectiveType?: string
@@ -33,7 +33,7 @@ export interface PrefetchNavigator {
   standalone?: boolean
   serviceWorker?: Pick<ServiceWorkerContainer, 'controller' | 'addEventListener' | 'removeEventListener'>
 }
-export interface PrefetchWindow {
+interface PrefetchWindow {
   matchMedia?: (query: string) => MediaQueryList
   navigator?: PrefetchNavigator
 }
@@ -44,7 +44,7 @@ export interface PlanStore {
   getState(): { S: PlanSource | null | undefined }
   subscribe(fn: (st: { S: PlanSource | null | undefined }) => void): () => void
 }
-export interface PrefetchResult {
+interface PrefetchResult {
   wanted: number
   missing: number
   fetched: number

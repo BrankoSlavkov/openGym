@@ -47,7 +47,7 @@ export function todayOf(S: ProfileState, today: string) {
 export type TodayInfo = ReturnType<typeof todayOf>
 
 /** One day of the week strip: its date, and the dot that says how it went or what is planned. */
-export interface StripDay {
+interface StripDay {
   iso: string
   weekday: number
   date: number

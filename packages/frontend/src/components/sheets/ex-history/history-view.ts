@@ -13,7 +13,7 @@ import { liveRecordsOn, savedEntryRecords, type RecordKind } from '../../../lib/
 export type History = ReturnType<typeof exerciseHistory>
 type Formula = ReturnType<typeof formulaOf>
 /** A point of the Bodyweight curve, in percent. */
-export interface RelPoint {
+interface RelPoint {
   t: number
   d: RelativePoint['d']
   y: number
