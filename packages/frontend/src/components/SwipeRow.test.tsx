@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Covers swipe width, the release position, and which actions are available with the pane open.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createSignal } from 'solid-js'
 import SwipeRow from './SwipeRow.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -63,6 +64,15 @@ async function swipe(moves: number[], upX: number) {
 }
 
 describe('SwipeRow (Solid)', () => {
+  it('resets a shut row on a timer change without measuring its width', () => {
+    const [closeKey, setCloseKey] = createSignal(0)
+    interact(() => root.render(() => <SwipeRow closeKey={closeKey()} />))
+    reads = 0
+    interact(() => setCloseKey(1))
+    expect(reads).toBe(0)
+    expect($(host, '.swfront').style.transform).toBe('')
+  })
+
   it('reads the row width once per swipe, not once per move', async () => {
     interact(() =>
       root.render(() => (

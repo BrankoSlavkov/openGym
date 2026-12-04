@@ -4,6 +4,7 @@ import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 import { bindOwnExercise } from './exercise-name.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.ts'
+import { searchEditDistance as editDistance } from './search-edit-distance.ts'
 import type { AppState, CatalogueExercise, CustomExercise, Exercise, ExerciseBase } from './domain-types.ts'
 
 export { EXDB }
@@ -135,10 +136,7 @@ export function categoriesOf(list: readonly ExerciseLike[]): string[] {
 // The Type chip row's filter, shared by the Library and the exercise picker (issue #521): the
 // options left in `list`, the choice still in effect, and the list narrowed to it. A choice the
 // search or body part has narrowed away is ignored for now, never a dead end.
-export function byCategory<T extends ExerciseLike>(
-  list: T[],
-  cat: string,
-): { opts: string[]; on: string; list: T[] } {
+export function byCategory<T extends ExerciseLike>(list: T[], cat: string): { opts: string[]; on: string; list: T[] } {
   const opts = categoriesOf(list)
   const on = opts.includes(cat) ? cat : ''
   return { opts, on, list: on ? list.filter((e) => e.cat === on) : list }
@@ -170,10 +168,7 @@ export const isBuiltinEx = (ex: unknown): boolean => BUILTIN.has(ex)
 // stored its exercises without the flag, and those were left with no Edit, no Delete and a
 // broken thumbnail. A built-in catalogue entry is never custom, even if a custom one shadows its id.
 export const isCustomEx = (ex?: ExerciseLike | null | undefined): boolean =>
-  !!ex &&
-  typeof ex === 'object' &&
-  !BUILTIN.has(ex) &&
-  (ex.custom === true || (ex.id != null && customIds.has(ex.id)))
+  !!ex && typeof ex === 'object' && !BUILTIN.has(ex) && (ex.custom === true || (ex.id != null && customIds.has(ex.id)))
 // The name of your own exercise is shown as typed (lib/exercise-name.ts exerciseNameClass).
 bindOwnExercise(isCustomEx)
 
@@ -456,8 +451,7 @@ interface Corpus {
   s: string
   name: string
   aliases: unknown
-  joined: string
-  starts: Set<number>
+  joined?: ReturnType<typeof joinedOf>
   nameWords: string[]
 }
 const corpusCache = new WeakMap<object, Corpus>()
@@ -481,36 +475,11 @@ function corpusOf(e: ExerciseLike): Corpus {
     s,
     name,
     aliases: aliasSnapshot(),
-    ...joinedOf(name),
     nameWords: name.split(/[\s\-‐-―()/,]+/).filter(Boolean),
   }
   for (const w of entry.nameWords) VOCAB.add(w)
   corpusCache.set(e, entry)
   return entry
-}
-
-// How many single-character edits (insert, delete, substitute, swap two neighbours) apart two
-// words are, or `max + 1` as soon as it is clear they are further apart than `max`.
-function editDistance(a: string, b: string, max: number): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1
-  // Rows of the edit table; every index read below is inside the row it reads.
-  const at = (row: number[], j: number) => row[j] ?? Infinity
-  let prev2: number[] | null = null,
-    prev = Array.from({ length: b.length + 1 }, (_, j) => j)
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i]
-    let rowMin = i
-    for (let j = 1; j <= b.length; j++) {
-      let v = Math.min(at(prev, j) + 1, at(cur, j - 1) + 1, at(prev, j - 1) + (a[i - 1] === b[j - 1] ? 0 : 1))
-      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, at(prev2, j - 2) + 1)
-      cur.push(v)
-      if (v < rowMin) rowMin = v
-    }
-    if (rowMin > max) return max + 1
-    prev2 = prev
-    prev = cur
-  }
-  return at(prev, b.length)
 }
 
 // Typos allowed in a query word against a name word: none below four letters ("row" and "curl"
@@ -643,8 +612,9 @@ function joinedOf(name: string) {
 
 function joinedHit(entry: Corpus, tok: string) {
   const needle = joinWords(tok)
-  for (let at = entry.joined.indexOf(needle); at !== -1; at = entry.joined.indexOf(needle, at + 1)) {
-    if (entry.starts.has(at)) return true
+  const { joined, starts } = (entry.joined ??= joinedOf(entry.name))
+  for (let at = joined.indexOf(needle); at !== -1 && at < joined.length; at = joined.indexOf(needle, at + 1)) {
+    if (starts.has(at)) return true
   }
   return false
 }
@@ -846,7 +816,8 @@ const STRETCHY = new Set<string | undefined>(['stretching', 'mobility', 'rehab',
  * and a lift before a stretch, the same signals the search breaks ties with. Higher is more
  * familiar; the session builder (lib/session-builder.js) leans on it.
  */
-export const everydayScore = (e?: ExerciseLike | null | undefined): number => (e ? (STAPLES.has(e.id) ? 6 : 0) + priorOf(e) : 0)
+export const everydayScore = (e?: ExerciseLike | null | undefined): number =>
+  e ? (STAPLES.has(e.id) ? 6 : 0) + priorOf(e) : 0
 export const isClassicEx = (e?: ExerciseLike | null | undefined): boolean => !!e && CLASSIC.has(e.id)
 // Body part and target muscle words of an exercise, in English and in the reader's language.
 const bodyWordsOf = (e: ExerciseLike) =>
@@ -872,7 +843,8 @@ function wholeNameScore(plain: string, typedForms: string[]) {
 // "barbell squat" before its six variations), and the list's own order after that: custom
 // exercises, which callers put first, stay first among equal matches.
 function rankByRelevance<T extends ExerciseLike>(found: T[], tokens: string[]): T[] {
-  const ctx = queryContext(tokens)
+  // Only rank the matching rows. The per-search near-word cache covers repeated words without
+  // scanning the whole vocabulary just to rank a few results.
   // The query as typed, and with each word in its singular: "pull ups" is the name "pull-up".
   const typedForms = [
     ...new Set(
@@ -894,7 +866,7 @@ function rankByRelevance<T extends ExerciseLike>(found: T[], tokens: string[]): 
       const trains = tokens.every((tok) => formsOf(tok).some((f) => bw.has(f)))
       const named = Math.min(
         60,
-        tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0),
+        tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, null), 0),
       )
       const score =
         (trains ? 70 : named) +
@@ -911,7 +883,7 @@ function rankByRelevance<T extends ExerciseLike>(found: T[], tokens: string[]): 
     return {
       e,
       i,
-      score: tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0) + priorOf(e) + whole - extra,
+      score: tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, null), 0) + priorOf(e) + whole - extra,
       len: entry.nameWords.length,
     }
   })

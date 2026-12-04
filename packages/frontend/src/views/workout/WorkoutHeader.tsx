@@ -22,7 +22,7 @@ export default function WorkoutHeader(props: {
 }) {
   const w = props.w
   const menu = () => props.act.menu()
-  const width = () => (w.total() ? (w.done() / w.total()) * 100 : 0) + '%'
+  const progress = () => `scaleX(${w.total() ? w.done() / w.total() : 0})`
   onCleanup(() => (w.hdrRef.current = null))
   return (
     // In list mode the whole session scrolls under the header, so it stays pinned.
@@ -105,13 +105,13 @@ export default function WorkoutHeader(props: {
         when={w.weight().weighable}
         fallback={
           <div class="wprog">
-            <i style={{ width: width() }} />
+            <i style={{ transform: progress() }} />
           </div>
         }
       >
         <div class="wprog-row">
           <div class="wprog">
-            <i style={{ width: width() }} />
+            <i style={{ transform: progress() }} />
           </div>
           <span {...sx('wvol', styles.wvol)} data-session-volume>
             {fmtVol(w.weight().vol, w.S().unit)}

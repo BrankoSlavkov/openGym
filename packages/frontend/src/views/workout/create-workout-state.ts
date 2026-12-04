@@ -59,7 +59,11 @@ export function createWorkoutState() {
   createEffect(paused, (p) => {
     if (p) useUI.getState().pauseAuto()
   })
-  const units = createMemo(() => supersetUnits(entries()))
+  // Ticking a set replaces the entries array, but the list's grouping only changes when its
+  // exercises move, are added or removed, or a superset is paired or split.
+  const units = createMemo(() => supersetUnits(entries()), {
+    equals: (a, b) => a.length === b.length && a.every((unit, i) => unit.join('-') === b[i]?.join('-')),
+  })
   const cur = createMemo(() => clampCur(A()))
   const unit = createMemo(() => (entries().length ? unitOf(units(), cur()) : []))
   const unitIdx = createMemo(() => units().findIndex((u) => u === unit()))

@@ -68,6 +68,16 @@ export function createBlockProps(w: WorkoutState, act: WorkoutActions) {
   type Actions = ReturnType<typeof actions>
   const blockProps = (at: number | (() => number)): BlockCallbacks => {
     const idx = typeof at === 'function' ? at : () => at
+    let boundAt: number
+    let boundActions: Actions
+    const actionsAt = () => {
+      const x = idx()
+      if (!boundActions || x !== boundAt) {
+        boundAt = x
+        boundActions = actions(x)
+      }
+      return boundActions
+    }
     const props = {
       get editing() {
         return editing()
@@ -105,7 +115,7 @@ export function createBlockProps(w: WorkoutState, act: WorkoutActions) {
       },
     } as BlockCallbacks
     for (const key of Object.keys(actions(0)) as (keyof Actions)[]) {
-      Object.defineProperty(props, key, { enumerable: true, get: () => actions(idx())[key] })
+      Object.defineProperty(props, key, { enumerable: true, get: () => actionsAt()[key] })
     }
     return props
   }

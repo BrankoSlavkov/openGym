@@ -7,7 +7,7 @@
 // floating as a card over the next set's row; elsewhere it sits on top of the tab bar. The progress
 // runs along its top edge, so it takes no width from the buttons, and it shrinks by transform, not
 // width: a scaled bar is the compositor's alone, a width transition lays the page out every frame.
-import { createEffect, Match, Switch } from 'solid-js'
+import { createEffect, createMemo, Match, Switch } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 import CountInBar from './rest-timer/CountInBar.tsx'
 import WorkBar from './rest-timer/WorkBar.tsx'
@@ -20,7 +20,7 @@ export default function RestTimer() {
   const work = useUI.select((s) => s.work)
   const countIn = useUI.select((s) => s.countIn)
   const autoSay = useUI.select((s) => s.autoSay)
-  const on = () => !!(countIn() || work() || timer())
+  const on = createMemo(() => !!(countIn() || work() || timer()))
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
   // the Finish button can scroll clear of it.
   createEffect(on, (v) => {

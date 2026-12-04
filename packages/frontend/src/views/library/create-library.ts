@@ -1,12 +1,13 @@
 // The Library's state and its list (Solid, migration-plan.md C2). Each step is its own memo, so a
 // keystroke redoes the search once and a filter chip redoes only what follows it; the rows are drawn
 // by a keyed <For> over `page`, so a row that stays in the list is kept, not drawn again.
-import { createEffect, createMemo, createSignal } from 'solid-js'
+import { createMemo, createSignal } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { allExercises, byCategory, equipmentOf, searchExercises, similarExercises } from '../../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../../lib/equipment.ts'
 import { sortFavouritesFirst, sortYoursFirst, usageOf } from '../../lib/favourites.ts'
 import { sameCatalogInputs } from '../../components/muscle-explorer-model.ts'
+import { createSimilarQuery } from '../../components/exercise-list/create-similar-query.ts'
 import type { AppState, Exercise } from '../../lib/domain-types.ts'
 
 export const PAGE = 40
@@ -69,11 +70,7 @@ export function createLibrary() {
   // Close but not exact (a typo too many, most of the words, a similar name), under the results once
   // they are all on screen, so a search almost never ends on "No match". Worked out a beat behind the
   // typing: the list itself never waits for it.
-  const [qLate, setQLate] = createSignal('')
-  createEffect(q, (v) => {
-    const t = setTimeout(() => setQLate(v), 0)
-    return () => clearTimeout(t)
-  })
+  const qLate = createSimilarQuery(q)
   const similar = createMemo(() => {
     const text = q()
     const f = list()

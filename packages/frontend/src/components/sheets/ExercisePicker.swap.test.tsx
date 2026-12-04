@@ -226,11 +226,11 @@ describe('gym selection in a swap', () => {
       requiredTestValue(setter).call(input, 'dumbbell curl')
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
-    // the close matches are worked out a beat behind the typing
-    await interactAsync(() => new Promise((r) => setTimeout(r, 0)))
     expect(suggestedNames(host)).toEqual([])
     expect(host.textContent).toContain('Search results')
-    expect(rows(host).length).toBeGreaterThan(0)
-    expect(rows(host).some((s) => s.startsWith('Biceps'))).toBe(true)
+    await vi.waitFor(async () => {
+      await interactAsync(() => {})
+      expect(rows(host).some((s) => s.startsWith('Biceps'))).toBe(true)
+    })
   })
 })

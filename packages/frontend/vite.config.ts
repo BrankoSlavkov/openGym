@@ -170,6 +170,18 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1500,
     target: ["safari15", "chrome100", "firefox100", "edge100"],
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Group the entry's static dependencies while retaining a separately cached catalogue.
+          // Dynamic routes and sheet content keep their lazy entry points.
+          groups: [
+            { name: 'exercises', tags: ['$initial'], test: /[\\/]exercises-data\.ts$/ },
+            { name: 'startup', tags: ['$initial'] },
+          ],
+        },
+      },
+    },
   },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   test: {

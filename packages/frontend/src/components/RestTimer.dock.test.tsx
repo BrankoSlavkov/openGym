@@ -92,6 +92,17 @@ describe('the docked rest bar', () => {
   })
 
   it('shows Skip as an icon, named in full, when its label does not fit, and Dismiss as × once Ready', () => {
+    let measure: (() => void) | undefined
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const rect = Element.prototype.getBoundingClientRect
     Element.prototype.getBoundingClientRect = function () {
@@ -103,6 +114,8 @@ describe('the docked rest bar', () => {
       interact(() => useUI.getState().startRest(1, 0))
       mount()
       const skip = host.querySelector<HTMLElement>('#timer .skip')
+      expect(requiredTestValue(skip).classList.contains('icon-only')).toBe(false)
+      interact(requiredTestValue(measure))
       expect(requiredTestValue(skip).classList.contains('icon-only')).toBe(true)
       expect(requiredTestValue(skip).getAttribute('aria-label')).toBe('Skip')
       expect(requiredTestValue(skip).querySelector<HTMLElement>('.on')).toBeNull()
@@ -113,6 +126,7 @@ describe('the docked rest bar', () => {
       expect(useUI.getState().timer).toBeNull()
     } finally {
       Element.prototype.getBoundingClientRect = rect
+      vi.unstubAllGlobals()
     }
   })
 

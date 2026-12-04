@@ -5,12 +5,16 @@
 // Seeds one account with a year of history, then measures, on the built app against the real api:
 //   - startup: navigation start to the first page drawn (boot logo gone, Home visible)
 //   - interactions: the Event Timing durations (input to next paint) of ticking sets in a
-//     running workout, opening the exercise picker and typing into its search
+//     running workout and typing into Library and picker search
+//   - navigation: click to the first frame with the picker or Stats overview
 // Numbers go to the console and, with PERF_OUT, to a JSON file. Each run is noisy; compare runs
 // made on the same machine, three of each.
 import { writeFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { startStack } from './stack.ts'
+
+// Playwright's action snapshots traverse the workout DOM around every measured click.
+test.use({ trace: 'off' })
 
 const DAY = 86_400_000
 const EXERCISES = ['0001', '0002', '0003', '0004', '0005', '0006']
@@ -67,6 +71,35 @@ const summary = (events: { duration: number }[]) => {
   return { count: d.length, p50: at(0.5), p75: at(0.75), max: d.at(-1) ?? 0 }
 }
 
+async function clickToScreen(button: Locator, content: string) {
+  const page = button.page()
+  await expect(page.locator(content)).toHaveCount(0)
+  await button.evaluate((element, selector) => {
+    const w = window as Window & { __screenMs?: Promise<number> }
+    element.addEventListener(
+      'click',
+      (event) => {
+        w.__screenMs = new Promise((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (!document.querySelector(selector)) return
+            observer.disconnect()
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - event.timeStamp)))
+          })
+          observer.observe(document.body, { childList: true, subtree: true })
+        })
+      },
+      { capture: true, once: true },
+    )
+  }, content)
+  await button.click()
+  await expect(page.locator(content)).toBeVisible()
+  return page.evaluate(() => {
+    const timing = (window as Window & { __screenMs?: Promise<number> }).__screenMs
+    if (!timing) throw new Error('The screen timing click was not observed')
+    return timing
+  })
+}
+
 test('performance probe', async ({ page, context }) => {
   test.setTimeout(180_000)
   const stack = await startStack()
@@ -85,34 +118,58 @@ test('performance probe', async ({ page, context }) => {
     // Startup, three times: the first fills the HTTP cache and the service worker, like a returning visit.
     const starts: number[] = []
     for (let i = 0; i < 3; i++) {
-      await page.goto(stack.url + '/#/home')
+      if (i === 0) await page.goto(stack.url + '/#/home')
+      else await page.reload()
       await expect(page.locator('#app .page').first()).toBeVisible()
       starts.push(await page.evaluate(() => performance.now()))
     }
     result.startupMs = starts
 
-    // A running workout: tick every set of the routine.
+    // A running workout: tick the first twelve sets of the routine.
     await page.goto(stack.url + '/#/workout')
     await page.getByText('Perf day', { exact: true }).first().click()
-    const noWeighIn = page.getByRole('button', { name: 'Start without weighing in' })
-    if (await noWeighIn.isVisible().catch(() => false)) await noWeighIn.click()
+    await page.getByRole('button', { name: 'Start without weighing in' }).click()
     await expect(page.getByTestId('workout-list')).toBeVisible()
     await takeEvents(page)
-    const boxes = page.getByRole('checkbox', { name: /^set \d+ done\b/i })
-    const n = Math.min(await boxes.count(), 12)
-    for (let i = 0; i < n; i++) await boxes.nth(i).click()
+    const boxes = page.getByTestId('workout-list').getByRole('checkbox', { name: /^set \d+ done\b/i })
+    expect(await boxes.count()).toBeGreaterThanOrEqual(12)
+    for (let i = 0; i < 12; i++) await boxes.nth(i).click()
     await page.waitForTimeout(300)
     result.tickSets = summary(await takeEvents(page))
+    await expect(boxes.and(page.getByRole('checkbox', { checked: true }))).toHaveCount(12)
 
-    // The exercise picker, opened from Library's search, typed into.
+    // Library's search. Keep the S0 query and key pacing.
     await page.goto(stack.url + '/#/library')
-    const search = page.getByRole('searchbox').or(page.getByPlaceholder(/search/i)).first()
+    const search = page
+      .getByRole('searchbox')
+      .or(page.getByPlaceholder(/search/i))
+      .first()
     await expect(search).toBeVisible()
     await takeEvents(page)
     await search.click()
     await search.pressSequentially('bench press', { delay: 60 })
     await page.waitForTimeout(500)
     result.librarySearch = summary(await takeEvents(page))
+
+    await page.goto(stack.url + '/#/workout')
+    result.pickerOpenMs = await clickToScreen(
+      page.getByRole('button', { name: 'Add exercise', exact: true }),
+      '.picker-search',
+    )
+    const pickerSearch = page.locator('.picker-search').getByPlaceholder(/^Search/)
+    await pickerSearch.click()
+    await page.waitForTimeout(300)
+    await takeEvents(page)
+    await pickerSearch.pressSequentially('bench press', { delay: 60 })
+    await page.waitForTimeout(500)
+    result.pickerSearch = summary(await takeEvents(page))
+
+    await page.goto(stack.url + '/#/library')
+    result.statsOpenMs = await clickToScreen(
+      page.getByRole('button', { name: 'Stats', exact: true }),
+      '#stats-overview',
+    )
+    await expect(page.getByRole('button', { name: 'All 150', exact: true })).toBeVisible()
 
     console.log('PERF', JSON.stringify(result))
     if (process.env.PERF_OUT) writeFileSync(process.env.PERF_OUT, JSON.stringify(result, null, 2))

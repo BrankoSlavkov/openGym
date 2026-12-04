@@ -23,8 +23,12 @@ export default function RestBar(props: { t: RestTimer }) {
       const fits = skipFitsIn(el)
       if (fits !== null) setSkipFits(fits)
     }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
+    // The observer delivers an initial size after layout, before paint. An immediate read here
+    // forces layout of the workout while the set and timer are still being updated.
+    if (typeof ResizeObserver === 'undefined') {
+      measure()
+      return
+    }
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
