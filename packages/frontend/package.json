@@ -20,12 +20,12 @@
     "typecheck:tests": "node scripts/api-client.ts && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@lucide/solid": "1.87.0",
+    "@lucide/solid": "1.90.0",
     "@solidjs/router": "2.0.1",
-    "@solidjs/web": "2.0.4",
+    "@solidjs/web": "2.0.5",
     "@stylexjs/stylex": "0.19.2",
-    "orval": "8.51.0",
-    "solid-js": "2.0.4",
+    "orval": "8.52.0",
+    "solid-js": "2.0.5",
     "solid-sonner": "1.0.0"
   },
   "devDependencies": {

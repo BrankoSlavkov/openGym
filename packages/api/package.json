@@ -2,9 +2,9 @@
   "name": "gym-api",
   "version": "1.4.5",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "main": "server.ts",
-  "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "bun run ../scripts/start.ts",
     "test": "bun test --parallel=2 --timeout 120000 ./test/",
@@ -19,18 +19,18 @@
     "@asteasolutions/zod-to-openapi": "9.1.0",
     "@hono/node-server": "2.1.11",
     "@hono/zod-openapi": "1.6.4",
-    "@simplewebauthn/server": "14.1.0",
+    "@simplewebauthn/server": "14.2.0",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
-    "postgres": "4.2.0",
+    "hono": "5.0.1",
+    "postgres": "4.3.0",
     "swagger-ui-dist": "5.36.0",
     "web-push": "4.0.0",
     "zod": "catalog:"
   },
-  "optionalDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.337"
-  },
   "devDependencies": {
     "drizzle-kit": "0.31.11"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.341"
   }
 }
